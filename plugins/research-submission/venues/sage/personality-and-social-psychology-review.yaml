@@ -1,0 +1,403 @@
+--- # research-submission venue record
+# 內容擷取自 Sage Journals 的本刊作者須知、概況與指標頁、編輯委員會頁，與 Sage Choice 頁及其 2026 年價目表，2026-11-29；
+# 收錄資料取自 Clarivate MJL，SCImago 頁取分區。全部經 Safari 讀頁面文字（document.body.innerText）取得。
+#
+# 本刊期刊代碼是 PSR，頁面內文與投稿網址自稱 PSPR（portal 代碼 pspr）。須知頁的內容全部藏在 "Show all sections" 後面，見 warnings。
+# 概況頁與編輯委員會頁在主編人選上不一致，見 warnings。本記錄沒有讀期刊首頁（/home/PSR）。
+
+schema_version: 1
+id: sage/personality-and-social-psychology-review
+kind: journal
+family: sage-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: author_instructions
+    role: authoritative
+    url: https://journals.sagepub.com/author-instructions/PSR
+    note: >-
+      期刊代碼大寫（PSR）。規定本體預設收合在 "Show all sections" 之後：收合時 innerText 只有約 3.3 KB（沒有任何規定），
+      點開後約 29.7 KB。用 Safari 讀時要先點頁內的 "Show all sections"（一次點開全部）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5490 bytes 的 Cloudflare 挑戰頁（title 為 'Just a moment...'）"
+      validity:
+        must_contain: "publishes original theoretical papers and conceptual review articles in personality and social psychology"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_overview
+    role: supporting
+    url: https://journals.sagepub.com/overview-metric/PSR
+    note: >-
+      概況與指標頁。頁首的決定時間與接受率預設可見；JCR、Scopus、Google Scholar 的數值在 "Metrics" 分頁底下，
+      還要點開 "Journal Citation Reports" 等三個摺疊區才讀得到；收錄資料庫在 "Abstracting and indexing" 分頁；
+      "Aims and scope" 分頁要在分頁載入完成後點，太早點會讀到空白。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Time from submission to acceptance"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: editorial_board
+    role: supporting
+    url: https://journals.sagepub.com/editorial-board/PSR
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Outgoing Editor"
+        min_extracted_chars: 800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_choice
+    role: supporting
+    url: https://www.sagepub.com/journals/information-for-authors/publishing-options/hybrid-open-access-sage-choice
+    note: >-
+      Sage 的 Hybrid Open Access（Sage Choice）說明頁，作者須知頁的 "Sage Choice program" 連結（https://www.sagepub.com/sage-choice-msg）轉址到此。
+      頁面說明 Sage Choice 只在稿件錄取後提供，並附 2026 年各刊 APC 的價目表（見 apc_price_list）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 47667 bytes 的 'Request blocked | Sage' 頁"
+      validity:
+        must_contain: "Hybrid Open Access (Sage Choice) APCs 2026"
+        min_extracted_chars: 1800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: apc_price_list
+    role: supporting
+    url: https://www.sagepub.com/docs/default-source/rp-pages/info-for-authors/hybrid-oa-sage-choice/sage-choice-price-list-2026---external.xlsx?sfvrsn=4e6e819b_8
+    note: >-
+      sage_choice 頁的 "Download XLSX"（Sage Choice 價目表 2026，115 KB）。檔案對 curl 回 403，所以是在已載入 sage_choice 頁的 Safari 分頁內以
+      同源 XHR 取回檔案後，用 Python 解開 xlsx 讀；欄位為 Journal Title、Journal Code、ISSN、EISSN、Division、2026 OA APC ($)、2026 OA APC (£)、Journal URL。
+      本刊那一列：Journal Code J565、ISSN 1088-8683、EISSN 1532-7957、Division HSS、US$4170、£3057.861。
+      這是二進位檔，verify.py 抽不出文字，重新驗證要由人或代理重取並讀。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 46553 bytes 的 HTML 擋頁（不是 xlsx）"
+      validity:
+        must_contain: "2026 OA APC ($)"
+        min_extracted_chars: 100000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 1088-8683）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以沒有取得 JCR 類別與分區；
+      IF 與名次改用 Sage 概況頁（journal_overview）的 JCR 區塊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼，查詢結果不在 HTML 裡"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=12812&tip=sid&clean=0
+    note: SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋 1088-8683 的結果取得 sid 12812；搜尋結果同時列出 Journal of the American Mathematical Society，是 ISSN 搜尋的誤配，不是本刊）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5586 bytes 的 Cloudflare 挑戰頁"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Personality and Social Psychology Review
+  abbreviation: PSPR
+  publisher: Sage
+  publisher_evidence: >-
+    MJL 出版社欄 "SAGE PUBLICATIONS INC , 2455 TELLER RD, THOUSAND OAKS, USA, CA, 91320"；期刊在 Sage Journals 平台；投稿走 Sage Track（ScholarOne）。
+  owner: Society for Personality and Social Psychology (SPSP)（須知頁與概況頁："As an official publication of SPSP" 、"an official journal of SPSP"）
+  issn: {print: "1088-8683", electronic: "1532-7957", src: [mjl, apc_price_list]}
+  issn_cross_check: "MJL 搜尋 1088-8683 得 ISSN / eISSN 1088-8683 / 1532-7957；SCImago 頁 ISSN 10888683, 15327957；Sage 價目表同。三處一致。"
+  homepage: https://journals.sagepub.com/home/PSR
+  open_access:
+    value: hybrid
+    src: author_instructions
+    note: 'Key information 寫 "Access: Subscription"；"Optional open access publishing is available for a fee via the Sage Choice program"'
+  frequency: {status: not_found, checked: 2026-11-29, src: [author_instructions, journal_overview], note: 作者須知與概況頁沒有寫每年出幾期；未讀期刊首頁}
+  editor:
+    name: Eranda Jayawickreme
+    affiliation: Wake Forest University, USA
+    title: Editor
+    src: editorial_board
+    note: >-
+      編輯委員會頁的姓名與所屬；同頁列 Jonathan M. Adler（Olin College of Engineering, USA）為 "Outgoing Editor"。本記錄不收編輯的信箱。
+      概況頁仍把 Adler 寫成要聯絡的 Editor，見 warnings。
+  editorial_office:
+    status: not_published
+    checked: 2026-11-29
+    src: [author_instructions, journal_overview]
+    note: >-
+      作者須知頁 Contact us 與概況頁列出的都是個別編輯的個人信箱（概況頁那位是前任主編），沒有公務信箱；投稿本身走 Sage Track，不是寄到那些信箱。要寄信時看來源頁。
+  external_ids:
+    crossref: "1088-8683"
+    openalex: issn:1088-8683
+    scimago: "12812"
+  indexing:
+    web_of_science:
+      scie: false
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 1088-8683 得 1 筆 Exact Match Found（PERSONALITY AND SOCIAL PSYCHOLOGY REVIEW），Web of Science Core Collection 欄只列 "Social Sciences Citation Index"；
+        Additional 欄列 Current Contents Social And Behavioral Sciences、Essential Science Indicators。沒有 SCIE、ESCI、AHCI。
+        搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選），所以缺席是有效的負面結果。
+    publisher_stated:
+      list: [PsycINFO, Scopus, Social SciSearch, Social Sciences Citation Index (Web of Science)]
+      src: journal_overview
+      note: Sage 概況頁 "Abstracting and indexing" 分頁的清單，是出版社自述；SSCI 一項已用 MJL 核對相符。
+  metrics:
+    impact_factor:
+      value: 14.6
+      system: JCR
+      provider: Clarivate
+      label: 2 year impact factor
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+      note: '概況頁 Metrics 分頁寫 "Sources: Journal Citation Reports from Clarivate, 2025"（Sage 沒說這是 JCR 的哪一年資料）；頁首與 Metrics 分頁都是 14.6。'
+    impact_factor_5yr:
+      value: 16.1
+      system: JCR
+      provider: Clarivate
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+    category_rank:
+      - {system: JCR, year: 2025, category: "Psychology, Social", rank: "1 out of 78", metric: 2-year impact factor, src: journal_overview}
+      - {system: JCR, year: 2025, category: "Psychology, Social", rank: "1 out of 78", metric: 5-year impact factor, src: journal_overview}
+    jci: {value: 3.92, rank: "1 out of 77", category: "Psychology, Social", system: JCR, year: 2025, as_of: 2026-11-29, src: journal_overview}
+    immediacy_index: {value: 0.400, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    eigenfactor: {value: 0.00388, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    article_influence: {value: 6.299, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    citescore:
+      value: 22.8
+      provider: Scopus
+      ranks: ["Social Psychology 3 out of 315"]
+      as_of: 2026-11-29
+      src: journal_overview
+      note: 頁面標 "Scopus®, 2024 release"
+    sjr:
+      value: 6.292
+      year: 2025
+      h_index: 204
+      as_of: 2026-11-29
+      src: [scimago, journal_overview]
+      note: SCImago 頁 "SJR 2025 6.292 Q1"，H-Index 204；Sage 頁的 SJR 也是 6.292（Social Psychology 2 out of 315，Scopus 2024 release 的總數，與 SCImago 2025 的 318 不同）。
+    quartiles:
+      - {system: SJR, category: Social Psychology, quartile: Q1, year: 2025, rank: "2 of 318", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#2 of 318 in Social Psychology (Q1, 2025)'"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: [mjl, journal_overview]
+      note: >-
+        Sage 頁給的是 JCR 名次（見 category_rank），沒有分區；MJL 的 "View profile page" 需登入，本次未查 JCR 本身。
+        上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate:
+      value: 7.2
+      unit: percent
+      basis: >-
+        Sage 頁定義："The percentage of manuscripts accepted out of all submissions that received a final decision (accept or reject) within the previous calendar year.
+        This includes all article types."
+      as_of: 2026-11-29
+      src: journal_overview
+    time_to_first_decision:
+      value: 4
+      unit: days
+      statistic: median
+      basis: >-
+        Sage 頁定義："The median number of days between submission and first editorial decision. The first editorial decision is defined as desk rejection,
+        referral to another journal, or invitation of peer reviewers." 這不是審稿結果的時間。頁面說明該區的數值是前 12 個月、每季更新、涵蓋所有稿件類型。
+      as_of: 2026-11-29
+      src: journal_overview
+    time_in_peer_review:
+      value: 104
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days a paper spends in the first round of peer review, calculated by the date peer review invitations are sent and the date a peer review decision is rendered."'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_submission_to_acceptance:
+      value: 333
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days between the date of submission of a manuscript and the date of editorial acceptance."；前 12 個月、每季更新'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_acceptance_to_publication: {value: 66, unit: days, statistic: median, as_of: 2026-11-29, src: journal_overview}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      "PSPR aims to publish theory that makes a difference in the real world. The journal is especially interested in theory that speaks to the experiences of people who are marginalized or oppressed
+      by prevailing power structures. PSPR papers must be grounded in personality and social psychology, but the journal is welcoming to scholarship that demonstrate the ways in which these fields connect
+      to other disciplines, both within psychology, and beyond to disciplines in the social sciences, humanities, arts, medicine, nursing, and life sciences."
+    aims_verbatim_src: journal_overview
+    scope_statement: >-
+      作者須知頁："Personality and Social Psychology Review (PSPR) publishes original theoretical papers and conceptual review articles in personality and social psychology."
+      "PSPR is intended as a forum for integrative theoretical pieces that initiate new lines of research and theory or synthesize existing theory and fields of research.
+      The journal prioritizes manuscripts that present novel theoretical insights that emerge from a deep integration of previously-published empirical research."
+    priorities_and_exclusions: >-
+      "This means that straightforward summaries of a single research lab’s body of work, or theory aimed at a very narrow set of scholars, does not meet our priorities.
+      Manuscripts relying on quantitative methods, such as meta-analyses and systematic reviews, must do more than summarize their findings, but also use those findings to substantially advance theory.
+      Alternative approaches to theory development (e.g., participatory action research approaches, ...) are welcome. The journal does not publish methodological papers unless they make a direct
+      and substantial contribution to theory."
+    scope_statement_src: author_instructions
+    note: 概況頁（Description 分頁）寫 "the premiere outlet for original theoretical papers in all areas of personality and social psychology"。
+
+  article_types:
+    - id: theoretical_paper
+      label: Original theoretical papers 與 conceptual review articles
+      src: author_instructions
+    - id: other_society_pieces
+      label: 偶爾刊出的其他稿件
+      note: 'special topical issues、selected symposia、invited addresses（"particular interest to members of the Society"）'
+      src: author_instructions
+    - {id: methodological_papers, accepted: conditional, note: 'only if they make "a direct and substantial contribution to theory"', src: author_instructions}
+
+  length_limit: {status: not_published, checked: 2026-11-29, src: author_instructions, note: 須知頁沒有寫正文字數或頁數上限}
+
+  abstracts:
+    - id: main
+      max_words: 150
+      structure: unstructured
+      required_at: submission
+      placement: 標題與正文之間
+      src: author_instructions
+      note: '"Please include a unstructured abstract of 150 words"；含臨床試驗者須在摘要末尾附註冊機構名稱、網址與註冊號，否則不予考慮。'
+  keywords:
+    min: 3
+    src: author_instructions
+    note: '頁面寫 "a minimum of 3 keywords, listed after the abstract"，沒有寫上限。'
+
+  formatting:
+    style_manual: {name: APA reference style, src: author_instructions, note: '"The journal follows the APA reference style."；頁面沒有寫 APA 版次'}
+    file_formats: {preferred: Word, template: "不必用範本，但標題層級與段落要清楚", src: author_instructions}
+    spacing: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    line_numbers: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    figures: {resolution_dpi: 300, numbering: 依文中出現順序連續編號, src: author_instructions}
+    title_page:
+      required: true
+      contents: [文章標題, 全部作者姓名與所屬, 通訊作者聯絡資訊, 謝辭, 利益衝突聲明, 經費聲明, 倫理核准與知情同意聲明, 資料可得性聲明, 其他可能洩漏身分的資訊]
+      note: 去識別的稿件檔與 Title Page 分開上傳；檔名與頁首頁尾不得含作者姓名。
+      src: author_instructions
+    reporting_guidelines: {status: not_found, checked: 2026-11-29, src: author_instructions, note: 須知頁沒有 EQUATOR 或其他報告指引的一節}
+
+  review:
+    type: double_anonymized
+    reviewers_required: 2
+    statement: >-
+      "The journal adheres to a rigorous double-anonymized reviewing policy in which the identity of both the reviewer and author are always concealed from both parties.
+      Two independent reviews are required for a manuscript to reach a Revise or Accept decision."
+    author_may_suggest_reviewers: false
+    author_suggestion_note: '"we assign reviewers and cannot accept author recommendations."'
+    requirements:
+      - 稿件須完全去識別；作者資訊只放在另檔的 Title Page
+      - 檔名不得含作者姓名；頁首頁尾不得含姓名
+    src: author_instructions
+
+  openness:
+    data_sharing:
+      required: true
+      statement: >-
+        "As a condition of publication, authors are required to: Share your research data in a relevant public data repository; Include a data availability statement ...;
+        Cite data in your research." 無法分享時要與編輯部商量（"If you cannot share your data and this is a requirement of publication, consult the journal editorial office"）。
+      note: 審稿人可能被要求審查研究資料檔或資料政策的遵守情形；需要為審查去識別資料時參照 Sage 的 Research Data Sharing FAQs。
+      src: author_instructions
+    preregistration: {status: not_found, checked: 2026-11-29, src: author_instructions}
+
+  authorship:
+    contributions_statement: 投稿系統會請列出每位作者的貢獻；稿件的 Author Contributions 標題放在 Acknowledgements 之後。
+    ai: 'AI chatbot（例：ChatGPT）不得列為作者'
+    orcid: 投稿者的 ORCID 必填；共同作者強烈建議在錄取前連結 ORCID（錄取後無法補）。
+    src: author_instructions
+
+  submission:
+    portal: http://mc.manuscriptcentral.com/pspr
+    portal_src: journal_overview
+    system: Sage Track（ScholarOne）
+    system_src: author_instructions
+    compliance_check: '"Compliance with these policies is verified upon submission of manuscripts. Failure to comply with the policies will prevent submission and review of manuscripts."'
+    cover_letter: 要附，說明為何適合本刊（"please indicate why you think the manuscript suitable for publication"）
+    preprints: {accepted: true, note: 稿件可已貼在 preprint server；投稿時填 preprint DOI；審查期間不得更新預印本版本, src: author_instructions}
+
+  fees:
+    submission: {value: 0, note: '"There are no fees payable to submit or publish in this journal."', src: author_instructions}
+    apc:
+      amount: 4170
+      currency: USD
+      mandatory: false
+      currency_rates:
+        - {currency: USD, value: 4170}
+        - {currency: GBP, value: 3057.861}
+      as_of: 2026-11-29
+      year: 2026
+      src: [apc_price_list, sage_choice]
+      note: >-
+        Sage Choice（錄取後才可選的混合開放取用）價目表 2026：本刊 US$4170、£3057.861（價目表欄位 "2026 OA APC ($)" 與 "2026 OA APC (£)"，Division HSS）。
+        須知頁寫 "Optional open access publishing is available for a fee via the Sage Choice program, and Open Access agreements"；
+        協議資格以通訊作者所屬機構、錄取時為準。開放取用費不含頁面費與彩色圖費，另計（"Open access fees do not cover page or color charges and are charged separately."）。
+        價目表是否涵蓋所有稿件類型，頁面沒寫。
+    color_print:
+      first_image: 800
+      each_additional: 200
+      currency: USD
+      note: '彩色圖線上一律彩色且免費；印刷版彩色 "the following fees apply: $800 for the first color image, $200 for any additional color images"。'
+      src: author_instructions
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai: 須知頁只寫 AI chatbot 不得列為作者，並指向 Sage 的 ChatGPT 與生成式 AI 政策頁（細節沒有讀）
+    ethics: >-
+      Title Page 須有 Statements and Declarations：Ethical considerations（含審查委員會全名、所屬機構與核准號，或豁免）、
+      Consent to participate、Consent for publication、Declaration of conflicting interest、Funding statement、Data availability；不適用的也要寫 "Not applicable"。
+    clinical_trials: 須依 ICMJE 在 WHO 認可的登錄機構註冊，註冊資訊放在摘要末尾
+    permissions: 須取得並提供所有非自己持有的著作的轉載許可
+    copyright: 錄取後簽 Sage 的 Journal Contributor’s Publishing Agreement（專屬授權，作者保有著作權）
+    src: author_instructions
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - >-
+    作者須知頁的規定預設收合；只讀頁面的收合狀態會讀到一個沒有任何規定的 3 KB 頁面。重新驗證時要先點 "Show all sections"。
+  - >-
+    本刊只收理論與概念性稿件：官方寫 "straightforward summaries of a single research lab’s body of work" 與只對很窄讀者群的理論不符合優先順序；
+    方法論文除非對理論有直接且實質的貢獻，否則不刊；使用後設分析或系統性回顧的稿件必須用結果實質推進理論。
+  - >-
+    資料分享是刊出條件（"As a condition of publication, authors are required to: Share your research data in a relevant public data repository"），不只是鼓勵；
+    頁面還寫投稿時會檢查是否符合政策，不符合會無法送件。無法分享資料時要先與編輯部商量。
+  - >-
+    主編人選不一致。編輯委員會頁寫 Eranda Jayawickreme 為 Editor、Jonathan M. Adler 為 "Outgoing Editor"；作者須知頁的聯絡人是 Jayawickreme，
+    但概況頁仍寫 "see the Editor’s incoming editorial" 並把 Adler 列為要聯絡的 Editor。要聯絡編輯時以編輯委員會頁為準，並確認。
+  - >-
+    須知頁沒有寫正文字數或頁數上限；投稿前向編輯部確認，或參考近期刊出文章的長度。
+  - >-
+    投稿網址的代碼是 pspr（http://mc.manuscriptcentral.com/pspr），與 Sage 頁面網址的 PSR 不同。
+  - >-
+    審稿中位時間很長：第一輪審查 104 天、投稿到錄取 333 天（概況頁的前 12 個月中位數）。接受率 7.2%。

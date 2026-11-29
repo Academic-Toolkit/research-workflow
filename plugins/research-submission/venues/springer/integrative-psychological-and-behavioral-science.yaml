@@ -1,0 +1,484 @@
+--- # research-submission venue record
+# 內容擷取自 Springer Nature Link 的 Integrative Psychological and Behavioral Science 官方頁面（期刊首頁、aims and scope、
+# submission guidelines、how to publish with us、ethics & disclosures、editorial board、journal updates 的主編任命公告）
+# 與 SCImago、Clarivate Master Journal List，2026-11-29。
+# 讀取方式：Springer 的 HTML 頁用 Safari 讀（document.body.innerText）；curl 可取得完整頁面（200），Python urllib 只拿到約 3 KB 的挑戰頁。
+# SCImago 與 MJL 用 Safari 讀（MJL 是 JS 單頁應用，只能在頁內查詢）。
+# 這本刊沒有 Instructions for Authors PDF：投稿規定全部寫在 submission-guidelines 這一個 HTML 頁。
+# 這本刊正處於主編交接期：submission guidelines 與首頁、editorial board 說的主編不同，見 warnings。
+# 收錄緣由：語料庫缺這本；補錄理論與文化心理學期刊，供 choose-venue 比較用。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊；Springer 頁尾含讀者的 IP 與機構授權名單，這些不放進記錄。
+
+schema_version: 1
+id: springer/integrative-psychological-and-behavioral-science
+kind: journal
+family: springer-journals
+status: active
+
+sources:
+  - id: submission_guidelines_page
+    role: authoritative
+    url: https://link.springer.com/journal/12124/submission-guidelines
+    note: >-
+      投稿規定本體：審稿制度、Types of papers、Manuscript Submission、Title Page（摘要、關鍵字）、Text、References、Tables、
+      Artwork、Supplementary Information、Ethical Responsibilities、Authorship、Competing Interests、Research Data Policy、After acceptance、
+      Open Choice 都在這一個頁面（Safari 讀到約 73 KB 文字）。頁面沒有連到 PDF 版。
+      頁尾含讀者的 IP 位址與機構授權名單，抽取文字的 hash 會隨連線改變，verify.py 回報 CHANGED 時先排除這個因素。
+      抓取方式（適用所有 link.springer.com 的 HTML 來源）：curl 可取得完整頁面（200），但 Python urllib 只會拿到約 3 KB 的
+      Client Challenge 頁（HTTP 200，2026-11-29 實測本刊首頁與本頁皆 3038 bytes），所以記為 browser／http_viable: false，
+      verify.py 只會回 NEEDS_AGENT；重新驗證時用 Safari 或 curl 讀頁面，確認 must_contain 仍在。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200、約 328 KB），但 Python urllib（verify.py 的抓取器）只拿到約 3 KB 的 Client Challenge 頁（HTTP 200，3038 bytes）"
+      validity:
+        must_contain: "Please provide an abstract of 150 to 250 words"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://link.springer.com/journal/12124
+    note: >-
+      期刊首頁：Publishing model、Overview、Editor-in-Chief、Journal metrics（IF、5 年 IF、首次決定中位數、下載數）、最新文章、
+      Journal updates、ISSN、收錄資料庫清單。指標與最新文章每週都在變，hash 會因此變動；比對時看 must_contain 與指標那幾行即可。
+      「Submit your manuscript」連到 https://submission.nature.com/new-submission/12124/3（由頁面連結讀出）。
+      頁面依讀者 IP 顯示機構名稱與 OA 經費提示，這些不放進記錄。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200、約 207 KB），但 Python urllib（verify.py 的抓取器）只拿到約 3 KB 的 Client Challenge 頁（HTTP 200，3038 bytes）"
+      validity:
+        must_contain: "Submission to first decision (median)"
+        min_extracted_chars: 2500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: aims_and_scope
+    role: authoritative
+    url: https://link.springer.com/journal/12124/aims-and-scope
+    note: 一段 scope 文字（約 1,300 字元）。期刊首頁的 Overview 是它的改寫版，兩者文字不完全相同。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200），但 Python urllib 只拿到約 3 KB 的 Client Challenge 頁（HTTP 200）"
+      validity:
+        must_contain: "dedicated to the advancement of basic knowledge in the social and behavioral sciences"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: how_to_publish
+    role: authoritative
+    url: https://link.springer.com/journal/12124/how-to-publish-with-us
+    note: 出版模式（hybrid）、APC 金額與幣別、Creative Commons 授權。APC 以接受日期當天的價格為準。頁面依讀者 IP 顯示機構與 OA 經費提示，這些不放進記錄。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200），但 Python urllib 只拿到約 3 KB 的 Client Challenge 頁（HTTP 200）"
+      validity:
+        must_contain: "The current APC for Integrative Psychological and Behavioral Science is"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: ethics_disclosures
+    role: authoritative
+    url: https://link.springer.com/journal/12124/ethics-and-disclosures
+    note: 載明審稿模式（single-anonymous）、COPE 會員身分、相似度偵測軟體、competing interest policy。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200），但 Python urllib 只拿到約 3 KB 的 Client Challenge 頁（HTTP 200）"
+      validity:
+        must_contain: "peer reviewed (single-anonymous)"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://link.springer.com/journal/12124/editorial-board
+    note: Editor-in-Chief（三位）、Co-Editors 與編委名單（只記主編與共同主編）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200），但 Python urllib 只拿到約 3 KB 的 Client Challenge 頁（HTTP 200）"
+      validity:
+        must_contain: "Vladimer Lado Gamsakhurdia PhD"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: eic_announcement
+    role: authoritative
+    url: https://link.springer.com/journal/12124/updates/53733022
+    note: >-
+      Journal updates 的公告 "Announcement: Introducing Vladimer Lado Gamsakhurdia and Pina Marsico, Incoming Editors-in-Chief"：
+      現任主編 Valsiner 任到 2026-12-31，新任主編 2027-01-01 起，2026 年第四季起處理新投稿。公告頁沒有標發布日期。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 取得完整頁面（200），但 Python urllib 只拿到約 3 KB 的 Client Challenge 頁（HTTP 200）"
+      validity:
+        must_contain: "incoming Editors-in-Chief"
+        min_extracted_chars: 2500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=10600153338&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（每個類別各一）、H-index、Scope。sid 10600153338 由
+      journalsearch.php?q=1936-3567&tip=iss 的搜尋結果取得（搜尋頁只列這一筆）。
+      curl 回 403 挑戰頁（2026-11-29 實測本刊網址：HTTP 403、5604 bytes），只能用瀏覽器讀。
+      頁面的 How to publish 欄列有一個信箱，那是 SCImago 轉載的資料，不是期刊官網，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5604-byte challenge page"
+      validity:
+        must_contain: "Integrative Psychological and Behavioral Science"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼（2026-11-29 實測：HTTP 200、11428 bytes），沒有任何期刊資料。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Integrative Psychological and Behavioral Science
+  abbreviation: IPBS
+  publisher: Springer Nature (Springer Science+Business Media, LLC, part of Springer Nature)
+  publisher_src: journal_home（頁尾 "© Springer Science+Business Media, LLC, part of Springer Nature"）
+  issn: {print: "1932-4502", electronic: "1936-3567"}
+  issn_src: journal_home
+  issn_note: 'MJL 的結果列同樣顯示 "ISSN / eISSN: 1932-4502 / 1936-3567"。'
+  homepage: https://link.springer.com/journal/12124
+  open_access:
+    value: hybrid
+    src: [journal_home, how_to_publish]
+    note: >-
+      原文："Integrative Psychological and Behavioral Science is a hybrid journal. Once the article is accepted for publication, authors will have the option to choose how their article is published"
+      （訂閱模式或開放取用）。
+  editors_in_chief:
+    - {name: Vladimer Lado Gamsakhurdia, affiliation: "Tbilisi State University, Tbilisi, Georgia", role: incoming Editor-in-Chief（任期 2027-01-01 起，2026 年第四季起處理新投稿）, src: [editorial_board, eic_announcement]}
+    - {name: Pina Marsico, affiliation: "University of Salerno, Fisciano, Italy", role: incoming Editor-in-Chief（任期 2027-01-01 起，2026 年第四季起處理新投稿）, src: [editorial_board, eic_announcement]}
+    - {name: Jaan Valsiner, affiliation: "Aalborg University, Aalborg, Denmark", role: 現任 Editor-in-Chief（任到 2026-12-31）, src: [editorial_board, eic_announcement]}
+  co_editors:
+    - {name: Sergio Salvatore, affiliation: "Sapienza University of Rome, Rome, Italy", src: editorial_board}
+    - {name: Miki Takasuna, affiliation: "Tokyo International University, Kawagoe, Japan", src: editorial_board}
+  editorial_office: {status: not_published, checked: 2026-11-29, src: [submission_guidelines_page, journal_home, editorial_board],
+                     note: 頁面沒有編輯部的公務信箱；submission guidelines 的 General Inquiries 段指向現任主編個人的信箱，依規則不記個人信箱，要寄信時看來源頁}
+  external_ids:
+    crossref: "1932-4502"
+    openalex: issn:1932-4502
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "1936-3567"
+      mjl_title_string: "INTEGRATIVE PSYCHOLOGICAL AND BEHAVIORAL SCIENCE"
+      mjl_publisher_string: "SPRINGER , ONE NEW YORK PLAZA, SUITE 4600 , NEW YORK, United States, NY, 10004"
+      src: mjl
+      note: >-
+        搜尋 1936-3567 得 1 筆 "Exact Match Found"（ISSN / eISSN 1932-4502 / 1936-3567），Web of Science Core Collection 欄只列
+        Social Sciences Citation Index；沒有 SCIE、AHCI、ESCI。Additional Web of Science Indexes 欄只列 Essential Science Indicators。
+    publisher_stated:
+      src: journal_home
+      note: 出版社頁面自述的收錄清單含 Social Science Citation Index、PsycINFO、Medline、SCOPUS 等；SSCI 以上方 MJL 為準。
+      list: [ANVUR, Baidu, CLOCKSS, CNKI, CNPIEC, Chinese Academy of Medical Science (CAMS), Dimensions, EBSCO, EMCare, Gale, Google Scholar, Japanese Science and Technology Agency (JST), Medline, Naver, OCLC WorldCat Discovery Service, Ovid Discovery, Portico, ProQuest, PsycINFO, Psyndex, SCImago, SCOPUS, Social Science Citation Index, TD Net Discovery Service, Wanfang, eLibrary.ru]
+  metrics:
+    impact_factor:
+      value: 1.4
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_home
+      note: >-
+        期刊首頁 Journal metrics 自述 "Journal Impact Factor 1.4 (2025)"。頁面沒有說明 2025 是 JCR 發布年或資料年，
+        也沒有標明來源是 JCR，本次未另以 JCR 核對（JCR 需登入）。
+    five_year_impact_factor:
+      value: 1.5
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_home
+      note: 同頁 "5-year Journal Impact Factor 1.5 (2025)"，標示方式同上。
+    sjr: {value: 0.593, year: 2025, as_of: 2026-11-29, src: scimago}
+    h_index: {value: 48, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: "Philosophy", subject_area: Arts and Humanities, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Behavioral Neuroscience", subject_area: Neuroscience, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Applied Psychology", subject_area: Psychology, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Experimental and Cognitive Psychology", subject_area: Psychology, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Neuropsychology and Physiological Psychology", subject_area: Psychology, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Social Psychology", subject_area: Psychology, quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Anthropology", subject_area: Social Sciences, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Cultural Studies", subject_area: Social Sciences, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago}
+    quartile_note: >-
+      SCImago 頁首總覽只顯示一個 Q1（Cultural Studies 類別，#90 of 1,459）；八個類別 2025 年分別為 Q1、Q3、Q3、Q3、Q3、Q2、Q1、Q1。subject_area 依頁面「Subject Area and Category」的排列判讀。 以上是 SJR 分區，不是 JCR。
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: >-
+        JCR 分區與名次需登入 Clarivate JCR，本次未查；出版社頁面只自述 IF，沒有列分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {status: not_published, checked: 2026-11-29, src: [journal_home, submission_guidelines_page],
+                      note: Springer 期刊首頁、submission guidelines、ethics 頁、how-to-publish 頁皆未列接受率或拒絕率}
+    time_to_first_decision:
+      value: 9
+      unit: days
+      statistic: median
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        Springer 期刊首頁 "Submission to first decision (median) 9 days"；未標統計期間，也未說明是否含不送外審的直接退稿。
+    time_submission_to_acceptance:
+      status: not_published
+      checked: 2026-11-29
+      src: journal_home
+      note: Springer 首頁 Journal metrics 只列首次決定中位數，沒有投稿到接受；submission guidelines 也沒有。
+    downloads: {value: "329.6k (2025)", as_of: 2026-11-29, src: journal_home}
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [aims_and_scope, journal_home]
+    aims_and_scope_verbatim:
+      - >-
+        IPBS: Integrative Psychological & Behavioral Science is an international interdisciplinary journal dedicated to the advancement of basic knowledge in the social and behavioral sciences.
+      - >-
+        IPBS covers such topics as cultural nature of human conduct and its evolutionary history, anthropology, ethology, communication processes between people, and within-- as well as between-- societies.
+      - >-
+        A special focus will be given to integration of perspectives of the social and biological sciences through theoretical models of epigenesis.
+      - >-
+        It contains articles pertaining to theoretical integration of ideas, epistemology of social and biological sciences, and original empirical research articles of general scientific value.
+    overview_verbatim: >-
+      首頁 Overview 另有一句 "IPBS covers the history of the social sciences as relevant for development of theoretical perspectives and empirical elaborations within the social and biological sciences. It integrates knowledge from many fields in a new synthesis of universal social science – overcoming the post-modernist fragmentation of ideas."
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [aims_and_scope, journal_home, submission_guidelines_page],
+                                note: 三處文字都沒有列出排除的主題}
+    theory_vs_empirical: >-
+      scope 明列兩類稿件：理論整合與認識論的文章，與 "original empirical research articles of general scientific value"（有普遍科學價值的原創實證研究）。
+      官方沒有說兩類各佔多少，也沒有說實證稿件的方法要求。
+
+  article_types:
+    labels: [Original Article, Review Article, Commentary]
+    src: submission_guidelines_page
+    note: >-
+      原文 "Types of papers: Original Article, Review Article, Commentary"，沒有各類型的規格（字數、結構）。
+
+  length_limit:
+    status: not_published
+    checked: 2026-11-29
+    src: submission_guidelines_page
+    note: >-
+      submission guidelines 全頁沒有正文字數或頁數上限，也沒有表圖數或參考文獻數的上限；與篇幅有關的只有摘要 150–250 字與關鍵字 4–6 個。
+      投稿系統是否另設硬性上限，本記錄無法得知（需登入，或問編輯部）。
+
+  abstracts:
+    - id: single
+      applies_to: all_manuscripts
+      min_words: 150
+      max_words: 250
+      note: >-
+        原文："Please provide an abstract of 150 to 250 words. The abstract should not contain any undefined abbreviations or unspecified references."（不是結構化摘要；沒有要求分段）
+      src: submission_guidelines_page
+
+  keywords: {min: 4, max: 6, purpose: indexing, src: submission_guidelines_page}
+
+  title_page:
+    required_fields:
+      - 標題（"concise and informative"）
+      - 作者姓名
+      - 作者單位（機構、（系所）、城市、（州）、國家）
+      - 通訊作者的明確標示與可用的 email
+      - 有的話，作者的 16 位數 ORCID
+    note: >-
+      感謝（Acknowledgments，含補助與經費）放在標題頁的獨立一節，經費機構名稱要寫全名。
+      暫時沒有單位的作者，Springer 只記錄居住城市與國家，不記 email（除非特別要求）。
+    src: submission_guidelines_page
+
+  formatting:
+    file_formats: [Word（.docx 或 .doc）, LaTeX（含數學內容時可用，建議用 Springer Nature 的 LaTeX 範本）]
+    text: >-
+      原文："Manuscripts should be submitted in Word." 內文用一般字型（例："10-point Times Roman"）、自動頁碼、不用欄位函數、
+      縮排用定位點、表格用表格功能、公式用公式編輯器或 MathType。
+    source_files: >-
+      原文："Please ensure you provide all relevant editable source files at every submission and revision. Failing to submit a complete set of editable source files will result in your article not being considered for review."
+    language_and_spacing: >-
+      原文："All manuscripts should be in English. All manuscript pages (including figure-caption list, tables, and References list) should be double-spaced and use generous margins on all sides." 實證稿件要有標準章節（Introduction、Methods、Results、Discussion）。
+    headings: 標題最多三層
+    footnotes: 用腳註不用尾註；腳註不能只放一筆引用，也不能放完整書目資料，不放圖表
+    abbreviations: 首次出現時定義，之後一致使用
+    tables: 阿拉伯數字連續編號並依序在正文引用；每表要有標題；引用已發表資料要在標題後附來源文獻；表註用上標小寫字母
+    figures:
+      vector: EPS（建議）；字型要嵌入
+      halftone: TIFF；MSOffice 檔也接受
+      resolution_dpi: {line_art: 1200, halftone: 300, combination: 600}
+      color: 線上版免費；紙本彩色由作者分擔費用（金額未列）
+      captions: 放在正文檔，不放圖檔；以粗體 "Fig." 加編號開頭
+      size_mm: {large_journal_double_column: 84, large_journal_single_column: 174, small_journal: 119, note: 該刊屬哪一型未標}
+      naming: 檔名用 Fig 加編號，例 Fig1.eps
+    supplementary_information: >-
+      可附影音與其他補充檔；稱為 "Online Resource" 並在正文引用；補充檔不經轉換或編輯，照原樣刊出。影音最大 2 GB；文字與簡報用 PDF；
+      試算表用 .csv 或 .xlsx；特殊格式可附 ".nb (Mathematica notebook), and .tex"；多檔可打包成 .zip 或 .gz。
+    src: submission_guidelines_page
+
+  references:
+    style: 作者年份式（正文括號內放作者姓與年份；清單依第一作者姓氏字母排序）；格式照 APA
+    rules:
+      - 正文引用範例 "(Thompson, 1990)"、"Becker and Seligman (1996)"、"(Abbott, 1991; Barakat et al., 1995; Kelso & Smith, 1998; Medvec et al., 1999)"
+      - 清單只列已發表或已被接受的文獻；私人通訊與未發表作品只在正文提及
+      - 有 DOI 的要附完整 DOI 連結
+      - 期刊名與書名用斜體
+      - 鼓勵照 APA 第 7 版的作者人數規則（列到 20 位；超過列前 19 位加刪節號與最後一位），作者自己用 et al. 縮短時照留
+    apa_edition_conflict: >-
+      同一頁自己前後不一致：References 段寫 "Authors are encouraged to follow official APA version 7 guidelines"，
+      APA style 段卻寫 "In general, the journal follows the recommendations of the 2009 Publication Manual of the American Psychological Association (6th ed.)"。
+    src: submission_guidelines_page
+
+  statements_and_declarations:
+    required: >-
+      原文："The following statements should be included under the heading "Statements and Declarations" for inclusion in the published paper. Please note that submissions that do not include relevant declarations will be returned as incomplete."
+    competing_interests: 要揭露與投稿工作直接或間接相關的財務與非財務利益；開始工作前 3 年內的都要報；原創研究與綜述都要有聲明
+    funding: 經費資訊要在投稿系統填，也要在正文 Declarations 段寫
+    at_submission_interface: >-
+      原文："Author Contribution information and Competing Interest information must be provided at submission via the submission interface. Only the information submitted via the interface will be used in the final published version."
+    author_contributions: 建議（"recommends"）附貢獻聲明，可用自由文字或 CRediT；放在標題頁
+    other_declarations_named: [Funding, Competing interests, Ethics approval, Consent, "Data, Materials and/or Code availability", Authors' contribution]
+    src: submission_guidelines_page
+
+  data_sharing:
+    statement_required: >-
+      原文："Sharing of all relevant research data is strongly encouraged and authors must add a Data Availability Statement to original research articles."
+    policy: 遵循 Springer Nature research data policy；公開存放資料 "strongly encouraged"，不是強制；不能公開時，聲明要說明取得方式與使用條件
+    on_request: >-
+      原文："Upon request authors should be prepared to send relevant documentation or data in order to verify the validity of the results presented."（機密或專有資料除外）
+    software_and_code_text: >-
+      Authorship principles 的 Data transparency 段原文："All authors are requested to make sure that all data and materials as well as software application or custom code support their published claims and comply with field standards."（"requested"，不是強制）
+    code: {status: not_published, checked: 2026-11-29, src: submission_guidelines_page, note: 研究資料政策段沒有單獨規定程式碼；只有 Data transparency 段與 Declarations 清單提到 code}
+    src: submission_guidelines_page
+
+  review:
+    type: single_anonymized
+    text: >-
+      原文："This journal follows a single-blind reviewing procedure. Author identities are known to reviewers; reviewer identities are not known to authors. Thus, manuscripts should not be blinded."
+    reviewer_suggestions: >-
+      可以建議審稿人，也可以要求排除某些人；建議的審稿人要與工作完全無關，且要附機構 email 或其他可驗證身分的連結；期刊不一定採用。
+    number_of_reviewers: {status: not_published, checked: 2026-11-29, src: [ethics_disclosures, submission_guidelines_page]}
+    src: [submission_guidelines_page, ethics_disclosures]
+
+  integrity:
+    plagiarism_screening: 期刊可能使用軟體篩檢抄襲（"may use software to screen for plagiarism"；ethics 頁："may use plagiarism detection software"）。
+    ethics_bodies: COPE 會員。
+    duplicate_submission: >-
+      原文："The manuscript should not be submitted to more than one journal for simultaneous consideration." 提交即表示工作未曾發表、未在他處審查中。
+    originality: >-
+      原文："The submitted work should be original and should not have been published elsewhere in any form or language (partially or in full), unless the new work concerns an expansion of previous work." 要說明材料重用。
+    salami_slicing: 不得把單一研究拆成多篇投稿。
+    authorship_changes: 錄用後不接受增減作者、改通訊作者或改作者順序；修訂階段 "generally not permitted"。
+    preprints: {status: not_published, checked: 2026-11-29, src: [submission_guidelines_page, aims_and_scope, ethics_disclosures, how_to_publish, journal_home],
+                note: 本刊五個頁面都沒有 preprint 條文；Springer Nature 全品牌政策頁本次沒有讀}
+    ai_policy: >-
+      submission guidelines："Large Language Models (LLMs), such as ChatGPT, do not currently satisfy our authorship criteria. ... Use of an LLM should be properly documented in the Methods section ... The use of an LLM (or other AI-tool) for "AI assisted copy editing" purposes does not need to be declared." 圖與補充檔另要求遵守 Springer 的生成式 AI 圖像政策。
+    src: [submission_guidelines_page, ethics_disclosures]
+
+  submission:
+    portal: https://submission.nature.com/new-submission/12124/3
+    system: >-
+      Springer Nature 的線上投稿系統（入口網址在 submission.nature.com，由首頁「Submit your manuscript」連結讀出）。頁面沒有說出系統名稱；
+      本記錄沒有登入，投稿前以實際登入畫面為準。
+    cover_letter_items: >-
+      通訊作者要在給編輯的信（cover letter）說明重複使用的材料，並提及稿中任何未發表的材料（例如已被接受但未刊出的稿件）。
+    at_submission:
+      - 上傳全部可編輯的原始檔（Word，或含數學內容時用 LaTeX）
+      - 在投稿介面填作者貢獻與利益衝突
+      - 建議或排除審稿人（選填）
+    after_acceptance: >-
+      錄用後會收到兩封信：一封要確認單位、選出版模式、處理權利與費用；另一封在排版完成後附校樣連結。
+      版權：開放取用作者保留版權；訂閱模式下依期刊所有權授予出版社專屬授權或轉讓版權。
+    src: [submission_guidelines_page, journal_home]
+
+  fees:
+    submission:
+      status: not_published
+      checked: 2026-11-29
+      src: [submission_guidelines_page, how_to_publish]
+      note: 兩處都沒有提投稿費或審稿費。
+    apc:
+      mandatory: false
+      amount: 3490
+      currency: USD
+      currency_rates:
+        - {currency: USD, value: 3490}
+        - {currency: GBP, value: 2590}
+        - {currency: EUR, value: 2890}
+      applies_when: 作者在錄用後選擇開放取用（Open Access）；訂閱路徑不收 APC（"Authors can also choose to publish under the subscription publishing model (no APC charges apply)"）
+      price_rule: "The APC price will be determined from the date on which the article is accepted for publication."
+      as_of: 2026-11-29
+      tax: 另依適用情形加 VAT 或當地稅
+      license: CC BY-NC-ND 4.0 或 CC BY 4.0；作者保留版權
+      funding_note: 頁面依讀者所屬機構顯示 OA 協議提示；機構協議因人而異，不記錄。
+      src: how_to_publish
+    color_in_print: {status: not_published, checked: 2026-11-29, src: submission_guidelines_page,
+                     note: 原文 "For color in the print version, authors will be expected to make a contribution towards the extra costs." 沒有列金額；線上版彩色免費}
+    language_editing: 選配，Springer Nature Author Services 的英文編修，另計費；頁面明說不是投稿條件，也不保證送審或錄取
+    src: [how_to_publish, submission_guidelines_page]
+
+cycle:
+  applies_to: null
+
+warnings:
+  - >-
+    主編交接期：首頁與 editorial board 並列三位 Editor-in-Chief（Gamsakhurdia、Marsico、Valsiner）；journal updates 公告說 Valsiner 任到 2026-12-31，
+    Gamsakhurdia 與 Marsico 任期自 2027-01-01 起，2026 年第四季起處理新投稿。submission guidelines 的 General Inquiries 段仍指向 Valsiner
+    個人的信箱，那一段在交接後可能過期。
+  - >-
+    投稿規定很精簡：整個 submission-guidelines 頁沒有字數或頁數上限，只有摘要 150–250 字與關鍵字 4–6 個；文章類型只列 Original Article、
+    Review Article、Commentary 三個名稱，沒有各類規格。不要把別刊的篇幅上限當成本刊的；投稿系統是否另設硬性上限，需登入或問編輯部才知道。
+  - >-
+    審稿是單匿名（審稿人知道作者），稿件不需去識別化。
+  - >-
+    引用格式自相矛盾：同一頁的 References 段說鼓勵照 APA 第 7 版，APA style 段卻說遵循 2009 年的第 6 版；投稿前問編輯部或看近期刊出文章。
+  - >-
+    沒有可編輯的原始檔會連審都不審：原文 "Failing to submit a complete set of editable source files will result in your article not being considered for review"；缺 Declarations 的稿件會被退回為不完整。
+  - >-
+    資料與程式碼：資料可用性聲明是原創研究文章的必要項目，但公開存放資料只是 "strongly encouraged"；官方頁面沒有要求提交或公開程式碼。
+  - >-
+    IF 1.4 與 5 年 IF 1.5 是 Springer 頁面自述，沒有說明系統與年份定義，未另以 JCR 核對；JCR 分區未查（需登入）。記錄裡的分區是 SJR（SCImago），2025 年八個類別有 Q1、Q2、Q3，兩個系統不可互換。
+    首次決定中位數 9 天是首頁自述，未標統計期間，也未說明是否含直接退稿；官方沒有公布投稿到接受的時間，也沒有公布接受率。
+  - >-
+    Springer 的 HTML 頁尾含讀者 IP 與機構授權名單，且 verify.py 的 urllib 只拿到 Client Challenge 頁，所以這份記錄的 Springer 來源都是 browser／http_viable: false，
+    verify.py 只會回 NEEDS_AGENT；不能取代人工用 Safari 或 curl 重讀頁面。

@@ -1,0 +1,309 @@
+--- # research-submission venue record
+# 內容擷取自 Taylor & Francis Online 上 Psychological Inquiry 的官方頁面（期刊首頁、About this journal、Instructions for authors）、
+# SCImago、Clarivate Master Journal List，2026-11-29。期刊代碼 hpli20 由期刊首頁的連結確認（Submit 連結 journalCode=hpli20）。
+# 讀取方式：tandfonline.com 對 curl 回 403（約 5.5 KB 的挑戰頁），SCImago 回 403 挑戰頁，MJL 是 JS 單頁應用，
+# 三者都只能用瀏覽器（Safari）讀 document.body.innerText。
+# Instructions for authors 頁尾 "Updated 16th November 2026"。
+# 本刊的投稿流程與一般期刊不同：只收 Target Article（先審提案，核准後才受邀投全文）與其 Commentary。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: taylor-francis/psychological-inquiry
+kind: journal
+family: taylor-francis-journals
+status: active
+
+sources:
+  - id: instructions
+    role: authoritative
+    url: https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=hpli20
+    note: >-
+      Instructions for authors：About the Journal（可收文章類型與 Target Article 提案流程）、Open Access、Peer Review and Ethics、
+      Preparing Your Paper（結構、字數、Style Guidelines、Checklist）、Submitting Your Paper（Editorial Manager）、Publication Charges。
+      頁尾 "Updated 16th November 2026"。Taylor & Francis 的標準版面，多數段落是全品牌通用文字（本記錄未逐刊比對）；
+      本刊專屬的有：只收 Target Article 與 Commentary、提案流程、無字數上限、"Do not include keywords"、American spelling、Editorial Manager。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,694 bytes 的挑戰頁（兩本期刊的 instructions 頁大小相同，不能用大小區分）"
+      validity:
+        must_contain: "There are no word limits for papers in this journal"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: about
+    role: authoritative
+    url: https://www.tandfonline.com/journals/hpli20/about-this-journal
+    note: >-
+      Aims and scope（含 Target Article 提案規定）、Journal metrics、Editorial board（Editor 與編輯委員）、Abstracting and indexing、Open access。
+      Journal metrics 的數字標 "(2025)"。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,543 bytes 的挑戰頁"
+      validity:
+        must_contain: "Psychological Inquiry is an international journal devoted to advancing theory in psychology"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: supporting
+    url: https://www.tandfonline.com/journals/hpli20
+    note: >-
+      期刊首頁：簡介、投稿系統連結（Editorial Manager，editorialmanager.com/psychinquiry）、最新文章、目前卷期（Volume 37, Issue 2, 2026）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,465 bytes 的挑戰頁"
+      validity:
+        must_contain: "Go to submission site"
+        min_extracted_chars: 4000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=13456&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（Psychology (miscellaneous)）、H-index。
+      sid 13456 由 journalsearch.php?q=1047-840X&tip=iss 的搜尋結果取得（單一結果）。curl 回 403 挑戰頁。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "Psychological Inquiry"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Psychological Inquiry
+  subtitle: An International Journal for the Advancement of Psychological Theory
+  subtitle_src: journal_home
+  publisher: Taylor & Francis（Routledge 品牌；MJL 出版社欄寫 ROUTLEDGE JOURNALS, TAYLOR & FRANCIS LTD）
+  publisher_src: journal_home
+  issn: {print: "1047-840X", electronic: "1532-7965"}
+  issn_src: mjl
+  issn_cross_check: >-
+    T&F 的期刊頁面文字沒有直接寫 ISSN；ISSN 以 MJL 結果列 "ISSN / eISSN: 1047-840X / 1532-7965" 與 SCImago "ISSN 1047840X, 15327965"
+    （2026-11-29）為準，文章 DOI 前綴 10.1080/1047840X 也與印刷版 ISSN 一致。
+  homepage: https://www.tandfonline.com/journals/hpli20
+  open_access:
+    value: hybrid
+    src: journal_home
+    note: >-
+      首頁標 "Open Select: choose to publish open access"；instructions 頁寫 "You have the option to publish open access in this journal via our Open Select publishing program"。
+  editor:
+    name: Igor Grossmann
+    title: Editor
+    affiliation: University of Waterloo, Canada
+    src: about
+  external_ids:
+    scimago: "13456"
+    crossref: "1047-840X"
+    openalex: issn:1047-840X
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "1047-840X"
+      mjl_title_string: "PSYCHOLOGICAL INQUIRY"
+      mjl_publisher_string: "ROUTLEDGE JOURNALS, TAYLOR & FRANCIS LTD , 2-4 PARK SQUARE, MILTON PARK, ABINGDON, ENGLAND, OXON, OX14 4RN"
+      src: mjl
+      note: >-
+        搜尋 1047-840X 得 1 筆 "Exact Match Found"，Web of Science Core Collection 欄只列 Social Sciences Citation Index；
+        沒有 SCIE、AHCI、ESCI。
+    publisher_stated:
+      src: about
+      note: >-
+        出版社頁面的 Abstracting and indexing 在 Thomson Reuters 項下列 Arts and Humanities Search、Current Contents、
+        Social Sciences Citation Index、Web of Science；另列 Scopus、PubMed、PsycINFO、EBSCOhost 系列、JSTOR 等。
+        收錄以 MJL 為準。
+  metrics:
+    impact_factor:
+      value: 4.3
+      year: 2025
+      as_of: 2026-11-29
+      src: about
+      note: About 頁 Journal metrics 標 "4.3 (2025) Impact Factor"；頁面沒有寫來源是 JCR，本次未另以 JCR 核對（JCR 需登入）。
+    impact_factor_5yr: {value: 8.4, year: 2025, as_of: 2026-11-29, src: about}
+    citescore: {value: 6.9, year: 2025, as_of: 2026-11-29, src: about, note: 頁面標 "6.9 (2025) CiteScore (Scopus)"，最佳分區 Q1}
+    snip: {value: 2.519, year: 2025, as_of: 2026-11-29, src: about}
+    sjr: {value: 1.586, year: 2025, as_of: 2026-11-29, src: about, note: SCImago 頁同為 1.586}
+    h_index: {value: 110, as_of: 2026-11-29, src: scimago}
+    annual_downloads: {value: 264000, unit: "annual downloads/views", as_of: 2026-11-29, src: about}
+    quartiles:
+      - {system: SJR, category: Psychology (miscellaneous), subject_area: Psychology, quartile: Q1, rank: "30 of 347", year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 頁首總覽 "#30 of 347 in Psychology (miscellaneous) (Q1, 2025)"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: JCR 需登入，本次未查。出版社 About 頁自述 "Q1 Impact Factor Best Quartile"（沒有寫類別，也沒有說明來源是 JCR），未核對，不列入 quartiles。
+    acceptance_rate:
+      value: 73
+      unit: percent
+      as_of: 2026-11-29
+      src: about
+      basis: >-
+        About 頁標 "73% acceptance rate"（Speed/acceptance 區塊，沒有標年份）；頁面沒有寫分母與統計期間。
+        本刊先審 Target Article 提案、核准後才邀稿，所以這個比例的母體很可能是已受邀的稿件，不是所有提案；官方沒有說明，這裡只記數字。
+    time_to_first_decision:
+      value: 74
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "74 days avg. from submission to first decision"，沒有寫統計期間與是否含提案階段
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: about}
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [about, instructions]
+    aims_and_scope_verbatim: >-
+      Psychological Inquiry is an international journal devoted to advancing theory in psychology. Each issue includes a lengthy target
+      article on a controversial or provocative topic, followed by peer commentaries and a response from the target author(s). The Journal
+      will only consider proposals of potential Target Articles which can be made using the Target Article Proposal Form. Only once a
+      proposal is approved by the Editor following peer review by at least three reviewers will authors be invited to submit their full article.
+    instructions_statement_verbatim: >-
+      The Journal prioritizes proposals that touch on complex, controversial topics and that address the issues involved in a distinct and
+      innovative way.
+    limiting_statements_verbatim:
+      - text: "The Journal will only consider proposals of potential Target Articles which can be made using the Target Article Proposal Form."
+        effect: >-
+          不接受自由投稿的完整論文；先交提案，提案經編輯與至少三位審稿人審查核准後，才會受邀投全文。
+        src: about
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [about, instructions],
+                                note: aims and scope 與 instructions for authors 都沒有列出排除的主題}
+    scimago_subject_areas: [Psychology / Psychology (miscellaneous)]
+    scimago_subject_areas_src: scimago
+
+  article_types:
+    - id: target_article
+      label: Target Article（長篇，主題爭議或具挑釁性；先審提案）
+      src: instructions
+    - id: commentary
+      label: Commentary（針對 Target Article 的評論）
+      src: instructions
+    - id: response
+      label: Target author(s) 對評論的回應
+      src: about
+      note: 屬於 Target Article 作者的後續篇章，不是獨立投稿類型。
+
+  length_limit: {status: not_published, checked: 2026-11-29, src: instructions,
+                 note: 官方明寫 "There are no word limits for papers in this journal"，所以沒有上限的數字可記}
+
+  abstracts:
+    - id: single
+      required: true
+      max_words: {status: not_published, checked: 2026-11-29, src: instructions}
+      src: instructions
+      note: 稿件結構順序列有 abstract，但 instructions 頁沒有寫摘要字數與格式。
+
+  keywords:
+    required: false
+    src: instructions
+    note: >-
+      Checklist 寫 "Do not include keywords."；結構順序一節仍列有 keywords，兩處用語衝突，記錄採 Checklist 的說法，投稿前須向編輯部確認。
+
+  formatting:
+    file_formats: [Word]
+    file_format_note: 原文 "Papers may be submitted in Word format. Figures should be saved separately from the text."；提供 Word 範本。
+    reference_style: T&F 標準 APA 引用格式（"Please use this T&F standard APA reference style"）
+    english_only: true
+    spelling: 美式拼字
+    quotations: 雙引號；長引文縮排且不加引號
+    figures: 1200 dpi 線稿、600 dpi 灰階、300 dpi 彩色；PS、JPEG、TIFF 或 Word
+    src: instructions
+
+  structure:
+    order: 標題頁；摘要；關鍵字（見 keywords 欄的衝突）；正文；致謝；利益聲明；參考文獻；附錄；表（各自一頁）；圖；圖說
+    src: instructions
+
+  review:
+    type: single_anonymized
+    statement: >-
+      instructions 原文（照錄，含文法瑕疵）："it will then be single anonymous peer reviewed by two anonymous."
+      about 原文："All review papers in this journal have undergone editorial screening and peer review."
+      Target Article 的提案階段另由至少三位審稿人審查（about 與 instructions 都寫）。
+    src: [instructions, about]
+
+  submission:
+    portal: https://www.editorialmanager.com/psychinquiry
+    portal_src: journal_home
+    system: Editorial Manager
+    proposal_form: https://files.taylorandfrancis.com/hpli-target-issue-form.pdf
+    proposal_form_src: instructions
+    proposal_form_note: instructions 頁的連結帶有追蹤參數（_ga、_gl），這裡記去掉參數的網址；去掉參數後的網址與 PDF 內容本次都沒有開啟驗證。
+    note: 先交 Target Article Proposal Form，核准並受邀後才在 Editorial Manager 投全文（官方沒有說提案寄到哪裡，本次未開啟表單）。
+
+  fees:
+    submission: {value: 0, note: 原文 "There are no submission fees, publication fees or page charges for this journal."（訂閱路徑）}
+    apc:
+      amount: {status: not_found, checked: 2026-11-29, src: [about, instructions],
+               note: 頁面只寫 "Use our APC finder to view the APC for this journal"，APC finder 是另一個工具，本次未使用}
+      mandatory: false
+      applies_when: 只有選擇 Open Select 開放取用時才付
+      src: instructions
+    color_print:
+      value: 300
+      currency: GBP
+      per: figure
+      note: >-
+        原文 "Charges for color figures in print are £300 per figure ($400 US Dollars; $500 Australian Dollars; €350). For more than 4 color
+        figures, figures 5 and above will be charged at £50 per figure"；線上彩色圖免費。
+      src: instructions
+
+  policies:
+    generative_ai:
+      disclosure_required: true
+      note: 須有聲明（沒用也要寫沒用）
+      src: instructions
+    originality_screening: 使用 Crossref 相似度檢查
+    conflict_of_interest: {disclosure_required: true, name: Disclosure statement, src: instructions}
+    funding_statement_required: true
+    consent: 涉及人類參與者須說明已取得知情同意
+
+cycle:
+  applies_to: null
+  rolling_calls: []
+
+warnings:
+  - >-
+    本刊不收自由投稿的完整論文：只考慮透過 Target Article Proposal Form 提出的提案，編輯在三位以上審稿人審查後核准，才受邀投全文。
+    要把稿件投到本刊，路徑是先寫提案，而不是直接投稿。
+  - >-
+    instructions 頁對關鍵字前後矛盾（結構順序列有 keywords，Checklist 寫 "Do not include keywords"），摘要字數也沒寫；投稿前向編輯部確認。
+  - >-
+    About 頁與 MJL 的收錄不一致：出版社頁面的收錄清單含 Arts and Humanities Search，MJL 的 Web of Science Core Collection 只列 SSCI；以 MJL 為準。
+  - >-
+    Impact Factor 與 "Q1 Impact Factor Best Quartile" 是 T&F 頁面自述，本次沒有在 JCR 核對；引用時要註明出處是出版社頁面。

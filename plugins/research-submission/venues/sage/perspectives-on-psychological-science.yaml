@@ -1,0 +1,328 @@
+--- # research-submission venue record
+# 內容擷取自 APS（Association for Psychological Science）的本刊投稿須知與編輯政策頁，以及 Sage Journals 的本刊頁面，2026-11-29；
+# 收錄資料取自 Clarivate MJL 與 SCImago。
+#
+# 須知放在哪裡：Sage 的 author-instructions/PPS 頁只有一句 "For submission guidelines, please visit the APS site" 加 ORCID 與無障礙說明，
+# 規定本體在 APS 網站（psychologicalscience.org）。Sage 頁指向的舊網址 /index.php/publications/journals/perspectives/pps-submissions
+# 會重新導向到 /publications/perspectives/pps-submissions。
+
+schema_version: 1
+id: sage/perspectives-on-psychological-science
+kind: journal
+family: sage-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: aps_submission
+    role: authoritative
+    url: https://www.psychologicalscience.org/publications/perspectives/pps-submissions
+    note: 投稿須知本體：期刊定位、文章類型、篇幅、摘要、格式、審稿、其他考量。curl 與 Safari 讀到同樣內容。
+    fetch:
+      method: http
+      http_viable: true
+      validity:
+        must_contain: "Perspectives is not a suitable outlet for"
+        min_extracted_chars: 6000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: aps_policies
+    role: authoritative
+    url: https://www.psychologicalscience.org/publications/aps-editorial-policies
+    note: APS 全體期刊的編輯政策（AI、利益衝突、倫理、資金與開放取用、預印本、撤稿）。不是本刊專屬。
+    fetch:
+      method: http
+      http_viable: true
+      validity:
+        must_contain: "Funder Mandates/Open Access"
+        min_extracted_chars: 15000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: aps_home
+    role: supporting
+    url: https://www.psychologicalscience.org/publications/perspectives
+    note: Quick Facts（編輯、ISSN、出刊頻率）。頁面沒有 Impact Factor 與決定時間。
+    fetch:
+      method: http
+      http_viable: true
+      validity:
+        must_contain: "Launched by the Association for Psychological Science in 2006"
+        min_extracted_chars: 5000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_author_instructions
+    role: supporting
+    url: https://journals.sagepub.com/author-instructions/PPS
+    note: 只有指向 APS 網站的一句話、ORCID 與無障礙說明；沒有 "Show all sections" 可展開的規定，也沒有 Key information 區塊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5490 bytes）"
+      validity:
+        must_contain: "For submission guidelines, please visit the APS site"
+        min_extracted_chars: 2500
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_metrics
+    role: supporting
+    url: https://journals.sagepub.com/overview-metric/PPS
+    note: >-
+      指標頁。JCR、Scopus、Google Scholar 的數值在 "Metrics" 分頁底下，要點開三個摺疊區才讀得到；收錄資料庫在 "Abstracting and indexing" 分頁。
+      本刊這一頁沒有 First decision、Peer review、Submission to acceptance、Acceptance rate 的頁首區塊（RGP 的同一頁有）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（Sage 對所有 journals.sagepub.com 頁面皆如此）"
+      validity:
+        must_contain: "Journal Citation Indicator"
+        min_extracted_chars: 3000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_home
+    role: supporting
+    url: https://journals.sagepub.com/home/PPS
+    note: 首頁的標題列只有 "Journal indexing and metrics" 連結，沒有 Impact Factor 數字（RGP 的首頁有）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5424 bytes）"
+      validity:
+        must_contain: "publishes an eclectic mix of provocative reports and articles"
+        min_extracted_chars: 2500
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 1745-6916）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以 JCR 的 IF、類別與分區沒有取得。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=19700182323&tip=sid&clean=0
+    note: SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋結果取得 sid 19700182323）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5598 bytes）"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Perspectives on Psychological Science
+  abbreviation: PPS
+  abbreviation_note: 網址與投稿系統代碼為 pps；官網未另列縮寫
+  publisher: Sage
+  publisher_evidence: >-
+    MJL 出版社欄 "SAGE PUBLICATIONS LTD , 105 Bunhill Row, LONDON, England, EC1Y 8LZ"；期刊在 Sage Journals 平台；投稿走 Sage Track（APS 須知寫 "login to your account on SAGE Track"；投稿網址 mc.manuscriptcentral.com/pps）。
+  owner: Association for Psychological Science（aps_submission："Launched by the Association for Psychological Science in 2006"）
+  issn: {print: "1745-6916", electronic: "1745-6924", src: aps_home}
+  issn_cross_check: "MJL 搜尋 1745-6916 得 ISSN / eISSN 1745-6916 / 1745-6924；SCImago 頁 ISSN 17456916, 17456924。三處一致。"
+  homepage: https://journals.sagepub.com/home/PPS
+  open_access:
+    value: hybrid
+    src: aps_policies
+    note: >-
+      APS 政策頁："The APS journals offer both green and gold open-access options"；gold 為 SAGE Choice（付費、刊出即開放）。
+      Sage 頁沒有 Key information 區塊可核對訂閱制標示。
+  frequency: {value: "bimonthly（6 issues per year）", src: [aps_submission, aps_home]}
+  editor:
+    name: Arturo Hernandez
+    title: Editor
+    src: [aps_home, aps_submission]
+    note: APS 頁 Quick Facts 的 "Editor"；本記錄不收編輯的信箱。
+  external_ids:
+    crossref: "1745-6916"
+    openalex: issn:1745-6916
+    scimago: "19700182323"
+  indexing:
+    web_of_science:
+      scie: false
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 1745-6916 得 1 筆 Exact Match Found（PERSPECTIVES ON PSYCHOLOGICAL SCIENCE），Web of Science Core Collection 欄只列
+        "Social Sciences Citation Index"；Additional 欄列 Current Contents Social And Behavioral Sciences、Essential Science Indicators。
+        沒有 SCIE、ESCI、AHCI。搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選），所以缺席是有效的負面結果。
+    publisher_stated:
+      list: [Current Contents - Social & Behavioral Sciences, SSCI, "EBSCO: Academic Search Complete", "EBSCO: Sales & Marketing Source", ERIC, "Gale: Academic OneFile", "Gale: Expanded Academic ASAP", "Gale: InfoTrac Custom", "Gale: InfoTrac OneFile", "ProQuest: CSA Neurosciences Abstracts", PsycINFO, "PubMed: MEDLINE", Scopus]
+      src: sage_metrics
+      note: Sage 指標頁 "Abstracting and indexing" 分頁的清單，是出版社自述；SSCI 一項已用 MJL 核對相符。
+  metrics:
+    impact_factor:
+      status: not_found
+      checked: 2026-11-29
+      src: [sage_metrics, sage_home]
+      note: >-
+        Sage 本刊頁的標題列沒有 Impact Factor 數字（同樣版型的 RGP 頁有）；指標頁的 Journal Citation Reports 區塊從 Journal Citation Indicator 開始，
+        沒有 2 year impact factor 與 5 year impact factor。APS 頁面也沒有。MJL 需登入才看得到 JCR。所以 IF 沒有取得，不憑記憶補。
+    jci: {value: 3.18, rank: "9 out of 222", category: "Psychology, Multidisciplinary", system: JCR, year: 2025, as_of: 2026-11-29, src: sage_metrics, note: 'Sage 頁 "Sources: Journal Citation Reports from Clarivate, 2025"；JCI 是類別標準化的引用影響力，不是 impact factor'}
+    citescore: {value: 27.4, rank: "4 out of 220", category: Psychology (all), provider: Scopus, as_of: 2026-11-29, src: sage_metrics, note: 頁面標 "Scopus®, 2024 release"}
+    sjr:
+      value: 4.859
+      year: 2025
+      h_index: 213
+      as_of: 2026-11-29
+      src: [scimago, sage_metrics]
+      note: SCImago 頁 "SJR 2025 4.859 Q1"，H-Index 213，涵蓋 2006-2026；Sage 頁的 SJR 也是 4.859（Psychology (all) 5 out of 220）。
+    google_scholar: {h5_index: 106, h5_median: 167, as_of: 2026-11-29, src: sage_metrics}
+    quartiles:
+      - {system: SJR, category: Psychology (miscellaneous), quartile: Q1, year: 2025, rank: "6 of 347", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#6 of 347 in Psychology (miscellaneous) (Q1, 2025)'；逐年表 2022–2025 皆 Q1（涵蓋 2007–2025）"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: [mjl, sage_metrics]
+      note: >-
+        JCR 的類別、分區與 IF 需登入 Clarivate JCR，本次未查；MJL 結果列的 "View profile page" 也標 "* Requires free login."。
+        Sage 頁只給 JCI 與其類別名次，沒有分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {status: not_published, checked: 2026-11-29, src: [aps_submission, sage_metrics]}
+    time_to_first_decision: {status: not_published, checked: 2026-11-29, src: [aps_submission, sage_metrics]}
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: [aps_submission, sage_metrics]}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      Perspectives on Psychological Science seeks to advance the field of psychological science, broadly construed, by publishing high-quality research that meets the following criteria:
+      (a) important: the article advances psychological science in important ways, conveying an informative and significant message to a wide range of readers;
+      (b) original: the contribution is novel and creative; it is not just a rewriting of already-published research;
+      (c) readable: the article is engaging and accessible to psychologists across subdisciplines; and
+      (d) rigorous: the article is logical, sophisticated, and complete.
+    aims_verbatim_src: aps_submission
+    welcomes: >-
+      "Perspectives welcomes submissions from all areas of psychology, as well as from other disciplines of behavioral and social sciences, neuroscience, methodology, and meta-science."
+      刊登主動投稿與編輯邀稿，也刊登依 Call for Papers 的特刊或 activist initiative 的稿件。
+    welcomes_src: aps_submission
+    out_of_scope_hints:
+      - {case: 可投一般實證期刊的單一研究報告, suggested_venue: Psychological Science, statement: '"Reports of single studies that can be published in various outlets for original empirical research (such as Psychological Science)"', src: aps_submission}
+      - {case: 沒有上位理論或後設理論訊息的後設分析, suggested_venue: 專門的回顧期刊, statement: '"Meta-analyses that should be submitted to specialized review journals, unless they rely on a distinct superordinate theoretical or metatheoretical message"', src: aps_submission}
+      - {case: 適合其他期刊的統計與技術方法貢獻, suggested_venue: Advances in Methods and Practices in Psychological Science, statement: '"Contributions to statistics and technical methods issues that fit other journals, such as Advances in Methods and Practices in Psychological Science"', src: aps_submission}
+
+  article_types:
+    - id: stand_alone
+      label: 獨立文章（integrative reviews、新理論構想與研究設計、爭議回顧、方法與科學哲學、歷史與政治反思與後設科學、基礎研究對應用與轉譯、多樣性紀錄）
+      src: aps_submission
+    - {id: brief_report, label: Brief reports（傑出年輕科學家的研究，1,000–1,500 字）, src: aps_submission}
+    - id: cooperative
+      label: Cooperative contributions（特刊或特刊專區、專題集、主文加評論、adversarial collaborations、multilab collaborations）
+      note: 須先提交初步提案（proposal）
+      src: aps_submission
+    - id: miscellaneous
+      label: 傳記與自傳、書評、品質極高的幽默文章
+      note: 須先提交初步提案（proposal）
+      src: aps_submission
+
+  length:
+    value: 1500
+    unit: words
+    limit: none_stated_as_unlimited
+    kind: no_limit_for_stand_alone_brief_report_cap
+    statement: >-
+      "In principle, there are no strict page limitations for stand-alone articles submitted to Perspectives, except for brief reports of outstanding young scientists’ work."
+      Brief reports 是 1,000–1,500 字。
+    exceptions: >-
+      value: 1500 只適用 Brief reports，不是獨立文章的上限；獨立文章官網沒有字數或頁數上限，只勸告 "concise articles are more frequently read and are the most likely to trigger novel insights"。
+    src: aps_submission
+
+  abstracts:
+    - id: main
+      max_words: 200
+      required_at: submission
+      src: aps_submission
+      note: '"All manuscripts must include an abstract of no more than 200 words."'
+  keywords: {status: not_published, checked: 2026-11-29, src: aps_submission}
+
+  formatting:
+    style_manual: {name: APA Publication Manual, edition: 7, note: 'sections、headings（本刊只用四層）、references、縮寫與符號、標點、文風', src: aps_submission}
+    tables_and_figures: 嵌入主文中；為了審稿人方便，可把圖說放在有圖的那一頁
+    file_formats: {status: not_found, checked: 2026-11-29, src: aps_submission}
+    spacing: {status: not_found, checked: 2026-11-29, src: aps_submission}
+    line_numbers: {status: not_found, checked: 2026-11-29, src: aps_submission}
+    src: aps_submission
+
+  review:
+    type: {status: not_published, checked: 2026-11-29, src: aps_submission}
+    note: >-
+      官網沒有寫作者身分是否對審稿人遮蔽，也沒有寫審稿人數。寫了：編輯邀請審稿人；accept 與 reject 由 handling editor 決定，不採審稿人投票；
+      審稿人評價重視 "novelty, originality, creativity, and readability"。
+    author_must_suggest_reviewers: true
+    suggested_reviewers_min: 5
+    suggested_reviewers_statement: >-
+      "Perspectives requires authors to name a minimum of five possible objective reviewers when submitting a project or manuscript. These recommendations should exclude former mentors and teachers,
+      current colleagues, and collaborators. The editor will consider these recommendations but cannot guarantee that they will be honored."
+    prior_review_history: 稿件在別的期刊有審查紀錄時，投稿時附上審查意見與編輯信，可加速決定。
+    proposals: 獨立文章的提案可有可無；編輯對提案的正面回應不等於邀稿，所有投稿經過同樣嚴格的審查。
+    src: aps_submission
+
+  openness:
+    data: >-
+      "When original data are included in the submission, they should be available in a repository, and the author should state in a cover letter that the data were collected
+      in accordance with ethical guidelines pertaining to the use of animal or human subjects."
+    preregistration: {status: not_found, checked: 2026-11-29, src: [aps_submission, aps_policies]}
+    src: aps_submission
+
+  authorship:
+    statement: 列為作者的人都須同意擔任作者並核准投稿稿件。
+    ai: '"AI bots such as ChatGPT should not be listed as an author on your submission."'
+    orcid: Sage Track 連結 ORCID 強烈建議；須在錄取前連結，校稿階段無法補。
+    src: [aps_submission, aps_policies]
+
+  submission:
+    portal: http://mc.manuscriptcentral.com/pps
+    system: Sage Track（投稿網址 mc.manuscriptcentral.com/pps）
+    src: [aps_submission, sage_author_instructions]
+    concurrent_submission: '"Manuscripts under review at another journal cannot be simultaneously submitted to Perspectives."'
+    prior_publication: 稿件不得已在他處發表；作者須告知編輯內容有重疊的已發表文章。
+
+  fees:
+    apc:
+      amount: {status: not_published, checked: 2026-11-29, src: [aps_policies, sage_author_instructions]}
+      mandatory: false
+      note: >-
+        APS 政策頁寫 "Authors who wish to pay to make an article/manuscript publicly available immediately upon publication ... may use the SAGE Choice option (gold open access)"；
+        金額沒有寫在 APS 與 Sage 的本刊頁面；Sage Choice 的價目表沒有讀。
+    other_fees: {status: not_found, checked: 2026-11-29, src: [aps_submission, sage_author_instructions]}
+
+  policies:
+    dual_submission: forbidden
+    preprints:
+      allowed: true
+      note: >-
+        APS 政策頁："Authors may share the version of their manuscript that was submitted to the journal at any time. Upon acceptance, authors may post the final, accepted version of the article
+        on any repository or website, including preprint servers. Authors may not post the final published PDF anywhere without permission."
+      src: aps_policies
+    generative_ai: >-
+      APS 政策頁有專節：LLM 與生成式 AI 可當作產出工具，作者須負責內容正確；AI 不得列為作者（細節見政策頁 Artificial Intelligence 一節）。
+    conflict_of_interest: APS 政策頁有利益衝突專節；作者須揭露可能被視為衝突的活動，不論作者認為是否影響研究。
+    ethics: 作者須說明研究是否經機構審查委員會或同類委員會核准，並符合相關倫理規範（APS 政策頁）。
+    editorial_policies: https://www.psychologicalscience.org/publications/aps-editorial-policies
+    src: aps_policies
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - >-
+    投稿須知在 APS 網站（psychologicalscience.org），不在 Sage 頁面；Sage 的 author-instructions/PPS 只有指向 APS 的一句話。
+  - >-
+    投稿時必須列出至少五位客觀的可能審稿人（排除過去的導師、現任同事與合作者）；官網沒有寫審稿是否遮蔽作者身分。
+  - >-
+    合作型與雜類型稿件（特刊、評論集、adversarial collaboration、傳記、書評等）須先寄初步提案；獨立文章的提案選擇性。
+  - >-
+    本刊首頁與指標頁沒有 Impact Factor 數字；這份記錄的 IF 標為未取得，指標只收有官方頁面來源的數字（JCI、CiteScore、SJR）。

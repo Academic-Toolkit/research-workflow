@@ -1,0 +1,420 @@
+--- # research-submission venue record
+# 內容擷取自 Wiley Online Library 的 Cognitive Science 官方頁面（期刊首頁、About 的 Overview、Author Guidelines、
+# Editorial Board、Open Access、Journal Metrics、Contact）、SCImago 與 Clarivate Master Journal List，2026-11-29。
+# 讀取方式：Wiley 的頁面用 Safari 讀（document.body.innerText）；curl 對本刊網址回 HTTP 403 的挑戰頁。
+# MJL 是 JS 單頁應用，只能在頁內查詢。MJL 查 eISSN 1551-6709 得 1 筆，顯示兩個 ISSN（0364-0213 / 1551-6709）。
+# 收錄緣由：語料庫缺這本；補錄認知科學期刊，供 choose-venue 比較用。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: wiley/cognitive-science
+kind: journal
+family: wiley-journals
+status: active
+
+sources:
+  - id: author_guidelines
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/15516709/homepage/forauthors.html
+    note: >-
+      投稿規定本體：期刊定位與適合的稿件類型、Submission and Peer Review Process（Free Format 投稿、雙匿名、Open Materials Policy、
+      AI 政策）、Article Types 表、After Acceptance。頁面沒有連到 PDF 版。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（約 5.6 KB，2026-11-29 實測）；本記錄所有 Wiley 來源皆如此"
+      validity:
+        must_contain: "Cognitive Science is an online journal of the Cognitive Science Society"
+        min_extracted_chars: 12000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/15516709
+    note: >-
+      期刊首頁：Edited By、Online／Print ISSN、版權歸屬、scope 簡述、Journal Metrics 四項摘要、News。
+      最新文章每週都在變，hash 會因此變動；比對時看 must_contain 與指標那幾行即可。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Cognitive Science publishes articles in all areas of cognitive science"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: overview
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/15516709/homepage/productinformation.html
+    note: Overview、Aims and Scope、Keywords、Abstracting and Indexing Information（出版社自述的收錄清單）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Social Sciences Citation Index (Clarivate Analytics)"
+        min_extracted_chars: 1800
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/15516709/homepage/editorialboard.html
+    note: Executive Editor、Senior Editors、Associate Editors 與編委名單（只記 Executive Editor 與 Senior Editors）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Rick Dale, Department of Communication"
+        min_extracted_chars: 3500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: open_access
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/15516709/homepage/fundedaccess.html
+    note: APC 金額（USD／GBP／EUR）、稅、授權條款（Creative Commons）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Article Publication Charges (APCs)"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_metrics
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/15516709/journal-metrics
+    note: >-
+      Wiley 指標頁：2025 CiteScore（Scopus）、Journal Citation Indicator 與 Journal Impact Factor（Clarivate）、全文瀏覽數、刊出篇數、
+      接受率、投稿到首次決定／接受／刊出的中位數。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Submission to first decision (median)"
+        min_extracted_chars: 1200
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: contact
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/15516709/homepage/contact.html
+    note: >-
+      Wiley 各區域的訂閱與客服窗口（不是投稿窗口），以及 Production Editor 的信箱。頁面列出 Production Editor 的姓名，這裡只記職務信箱。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Production Editor"
+        min_extracted_chars: 1000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=12874&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（每個類別各一）、H-index、Scope。sid 12874 由
+      journalsearch.php?q=1551-6709&tip=iss 的搜尋結果取得（搜尋頁只列這一筆）。
+      curl 回 403 挑戰頁（2026-11-29 實測本刊網址：HTTP 403、5586 bytes），只能用瀏覽器讀。
+      頁面的 How to publish 欄列有一個信箱，那是 SCImago 轉載的資料，不是期刊官網，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "Cognitive Science"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼（2026-11-29 實測：HTTP 200、11428 bytes），沒有任何期刊資料。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Cognitive Science
+  publisher: Wiley（代表 Cognitive Science Society 出版）
+  publisher_src: [journal_home, author_guidelines]
+  issn: {print: "0364-0213", electronic: "1551-6709"}
+  issn_src: [journal_home, mjl]
+  issn_note: '兩個 ISSN 取自期刊首頁，MJL 的結果列同樣顯示 "ISSN / eISSN: 0364-0213 / 1551-6709"。'
+  homepage: https://onlinelibrary.wiley.com/journal/15516709
+  open_access:
+    value: hybrid
+    src: [author_guidelines, open_access]
+    note: >-
+      原文："This journal is a subscription journal that offers an Open Access option. You'll have the option to make your article open access after acceptance, which will be subject to an APC unless a waiver applies."
+  executive_editor: {name: Rick Dale, affiliation: "Department of Communication, University of California, Los Angeles, USA", src: editorial_board, note: '首頁 "Edited By: Rick Dale"'}
+  senior_editors:
+    - {name: Ruth Byrne, affiliation: "Trinity College Dublin, Ireland", src: editorial_board}
+    - {name: Ping Li, affiliation: "The Hong Kong University of Science and Technology, Hong Kong", src: editorial_board}
+  editorial_office:
+    role: Editorial Office（Author Guidelines 的 "For other help with submissions, please contact"）
+    email: COGSeditorial@wiley.com
+    src: author_guidelines
+  production_office:
+    role: Production Editor
+    email: cogs@wiley.com
+    src: contact
+  society: Cognitive Science Society（頁面 "Published on behalf of the Cognitive Science Society"）
+  external_ids:
+    crossref: "1551-6709"
+    openalex: issn:1551-6709
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "1551-6709"
+      mjl_title_string: "COGNITIVE SCIENCE"
+      mjl_publisher_string: "WILEY , 111 RIVER ST, HOBOKEN, USA, NJ, 07030-5774"
+      src: mjl
+      note: >-
+        搜尋 1551-6709 得 1 筆 "Exact Match Found"（ISSN / eISSN 0364-0213 / 1551-6709），Web of Science Core Collection 欄只列
+        Social Sciences Citation Index；沒有 SCIE、AHCI、ESCI。
+    publisher_stated:
+      src: overview
+      note: 出版社頁面自述的收錄清單含 Social Sciences Citation Index、MEDLINE/PubMed、PsycINFO、SCOPUS、PhilPapers、DBLP 等；SSCI 以上方 MJL 為準。
+      list: [Academic Search Alumni Edition (EBSCO Publishing), Biological Science Database (ProQuest), "Current Contents: Social & Behavioral Sciences (Clarivate Analytics)", Health Research Premium Collection (ProQuest), Hospital Premium Collection (ProQuest), Journal Citation Reports/Social Science Edition (Clarivate Analytics), MEDLINE/PubMed (NLM), Natural Science Collection (ProQuest), PASCAL Database (INIST/CNRS), Periodical Index Online (ProQuest), PhilPapers, ProQuest Central (ProQuest), ProQuest Central K-114, Psychology Database (ProQuest), PsycINFO/Psychological Abstracts (APA), Research Library (ProQuest), Research Library Prep (ProQuest), SciTech Premium Collection (ProQuest), SCOPUS (Elsevier), Social Sciences Citation Index (Clarivate Analytics), The DBLP Computer Science Bibliography (University of Trier)]
+  metrics:
+    impact_factor:
+      value: 2.5
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_metrics
+      note: >-
+        Wiley 指標頁標 "2025 Journal Impact Factor (Clarivate): 2.5"；首頁摘要同為 2.5。本次未另以 JCR 核對（JCR 需登入）。
+    journal_citation_indicator: {value: 0.79, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    citescore: {value: 3.8, year: 2025, as_of: 2026-11-29, src: journal_metrics, note: 頁面標示來源為 Scopus}
+    sjr: {value: 0.978, year: 2025, as_of: 2026-11-29, src: scimago}
+    h_index: {value: 146, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: "Artificial Intelligence", subject_area: Computer Science, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Cognitive Neuroscience", subject_area: Neuroscience, quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Experimental and Cognitive Psychology", subject_area: Psychology, quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago}
+    quartile_note: >-
+      SCImago 頁首總覽只顯示一個 Q1（Artificial Intelligence 類別，#111 of 549）；其餘兩個類別 2025 年為 Q2。subject_area 依頁面「Subject Area and Category」的排列判讀。 以上是 SJR 分區，不是 JCR。
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: >-
+        JCR 分區與名次需登入 Clarivate JCR，本次未查；出版社頁面只自述 IF，沒有列分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {value: 15, unit: percent, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                      basis: 'Wiley 指標頁 "2025 Acceptance rate: 15%"；頁面未說明分母（是否含不送外審的直接退稿）'}
+    time_to_first_decision: {value: 10, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                             basis: 'Wiley 指標頁 "2025 Submission to first decision (median): 10 days"；未說明是否含直接退稿'}
+    time_submission_to_acceptance: {value: 249, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                                    basis: 'Wiley 指標頁 "2025 Submission to acceptance (median): 249 days"'}
+    time_acceptance_to_publication: {value: 27, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    articles_published: {value: 127, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    full_text_views: {value: 819761, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [author_guidelines, overview, journal_home]
+    aims_verbatim:
+      - >-
+        Cognitive Science is an online journal of the Cognitive Science Society focusing on the multidisciplinary study of minds and other intelligent systems.
+      - >-
+        It aims to publish the highest quality articles of multidisciplinary concern on cognition from multiple perspectives, including anthropology, artificial intelligence, education, linguistics, neuroscience, philosophy, and psychology. Papers in all areas of cognitive science are welcome. Research reports written for a multidisciplinary audience are given high priority.
+    appropriate_submissions_verbatim:
+      - Theoretical or philosophical analyses of knowledge representation, cognitive processes, or brain theory, especially if these theoretical developments integrate across multiple traditions in cognitive science.
+      - Experimental or ethnographic studies relevant to issues in cognitive science, especially if these studies have implications for multiple areas of cognitive science.
+      - Descriptions of computational or mathematical models that exhibit some human or non-human cognitive process, especially if these models are implemented and tested and relate to observations of behavior in other domains.
+      - Review articles that offer guidance on new problem areas or methodological issues in cognitive science.
+      - Continuing commentary or theoretical notes on articles in the journal or major issues in the field.
+    preference_verbatim: >-
+      "Preference will be given to articles that employ a combination of methodologies (e.g., experimental and computational) or that otherwise demonstrate multidisciplinarity."
+    limiting_statements_verbatim:
+      - text: "Papers which are very general or speculative, which constitute parametric refinements of well-known ideas, or which are accessible to only a narrow or discipline-specific audience, will be given low priority and may be returned to authors without formal review."
+        effect: >-
+          三類稿件優先度低、可能不經正式審查就退回：太籠統或純推測的、只是對熟知想法做參數微調的、只有狹窄或單一學科讀者看得懂的。
+          原文用 "low priority" 與 "may be returned"，不是明文拒收。
+        src: author_guidelines
+    audience: >-
+      原文（Overview）："The audience is primarily researchers in cognitive science and its associated fields, including anthropologists, education researchers, psychologists, philosophers, linguists, computer scientists, neuroscientists, and roboticists."
+    keywords_listed_by_journal: "cognitive, science, cognitive science, artificial intelligence, linguistics, anthropology, psychology, neuroscience, philosophy, education, mind, brain, cognition, CogSci, CSS"
+
+  article_types:
+    - {id: regular_article, label: Regular Articles, word_limit: 12000, abstract: "Yes, unstructured", description: Reports of new research findings or conceptual analyses that make a significant contribution to knowledge, src: author_guidelines}
+    - {id: extended_article, label: Extended Articles, word_limit: 18000, abstract: "Yes, unstructured", description: Particularly noteworthy research that cannot be adequately described within the constraints of a regular article, src: author_guidelines}
+    - {id: brief_report, label: Brief Reports, word_limit: 4000, abstract: "Yes, unstructured", description: Preliminary findings of research in progress or a case report of particular interest, src: author_guidelines}
+    - {id: letter_to_the_editor, label: Letter to the Editor, word_limit: 1000, abstract: "Yes, unstructured", description: Commentaries on articles, responses to commentaries, or discussion items of general relevance to the cognitive science community, src: author_guidelines}
+
+  length:
+    value: 12000
+    unit: words
+    note: >-
+      Regular Articles 的上限；其他類型：Extended 18,000、Brief Report 4,000、Letter to the Editor 1,000。
+      原文："In all cases, the word limits are intended as approximate upper bounds, excluding references. Authors are encouraged to be as concise as possible within reason and should not aim for the upper limit for their category of article."
+      投稿時的 cover letter 須說明為什麼適合用 Extended Article 的長度。
+    src: author_guidelines
+
+  abstracts:
+    - id: single
+      applies_to: all_manuscripts
+      min_words: 150
+      max_words: 250
+      note: 原文（Main Text File）："Abstract of 150 to 250 words"；文章類型表所有類型都寫 "Yes, unstructured"
+      src: author_guidelines
+
+  keywords: {min: 4, max: 8, note: '標題頁（Title Page）段列 "4-8 keywords"', src: author_guidelines}
+
+  formatting:
+    submission_mode: >-
+      Free Format submission：初次投稿不必依期刊格式排版；稿件可為單一可編輯檔（含文字、圖、表）或分檔；參考文獻任何一致的格式都可；
+      補充資訊另檔。原文 "If the manuscript, figures or tables are difficult for you to read, they will also be difficult for the editors and reviewers, and the editorial office will send it back to you for revision."
+    file_formats: [Word（.doc 或 .docx）, LaTeX（.tex，審稿時上傳編譯後的單一 PDF）]
+    title_page: 另附單獨的標題頁檔；內容為標題、作者全名、單位、通訊作者的郵寄地址、4–8 個關鍵字與謝辭。
+    main_text_contents: [標題, "摘要 150–250 字", "正文（章節以阿拉伯數字連號，最深三層）", 表（含標題與註）, 圖說]
+    figures_tables: 初次投稿圖表可嵌入或分檔；進入修訂階段後圖與表必須另存成獨立檔案。
+    reference_style: >-
+      APA 格式，但因為是 Free Format，原文 "this is for information only and you do not need to format the references in your article. This will instead be taken care of by the typesetter."
+    cover_letter: >-
+      須附簡短的 cover letter：(a) 說明為什麼適合本刊而不是單一學科期刊；(b) 延伸稿說明為什麼適合延伸稿與其長度；(c) 確認全體作者已核准投稿；(d) 有資料時確認遵守倫理規範。
+    src: author_guidelines
+
+  statements_and_declarations:
+    entered_at_submission: [data availability statement, funding statement, conflict of interest disclosure, ethics approval statement, permission to reproduce material from other sources]
+    irb: 研究涉及受試者時須附 IRB 聲明（文章類型表）。
+    orcid: 只要求投稿作者（submitting author）有 ORCID。
+    funding: 經費來源列在謝辭（Acknowledgments）。
+    src: author_guidelines
+
+  data_sharing:
+    policy_name: Open Materials Policy
+    open_materials: >-
+      原文："For submissions that include programming code, experimental data, study stimuli, etc., authors are required to share materials so that reviewers gain a clear sense of how a study was conducted, how data were structured and analyzed, how a computational model was implemented, etc. Final, accepted versions of paper must be accompanied by relevant study materials."
+    during_review: >-
+      審稿期間需提供匿名化的材料（可以是部分材料，足以說明研究關鍵特徵，例如資料快照、分析腳本、模型腳本）；可用 Open Science Framework 的匿名連結，或在系統裡當 Supplementary Material 上傳。
+    before_acceptance: >-
+      原文："Before a paper is accepted, any empirical study will require the sharing of data, code (stimulus presentation, data analysis, cognitive model, etc.) and other materials in such a way that the work can be reproduced by others." 列出的儲存庫含 OSF、GitHub、ICSSR、Dataverse；個人與多數系所網站不算儲存庫。
+    exception: 因隱私或專有限制無法分享時，可在投稿系統申請例外並附簡短理由。
+    code: {value: required_for_empirical_studies_before_acceptance, note: 見 before_acceptance；是錄用前的要求，不是投稿時的要求, src: author_guidelines}
+    data_availability_statement: 期刊鼓勵資料分享；須在投稿時填資料可用性聲明（見 statements_and_declarations）。
+    badges: 原文 "Wiley has now retired badges across most of its journals along with Cognitive Science."
+    src: author_guidelines
+
+  review:
+    type: double_anonymized
+    text: >-
+      原文："This journal operates a double-anonymized peer review policy. Except where otherwise stated, manuscripts are peer reviewed by at least two anonymous reviewers and an Associate or Assistant Editor. Papers will only be sent to review if the Editor-in-Chief determines that the paper meets the appropriate quality and relevance requirements."
+    number_of_reviewers: {value: ">= 2 anonymous reviewers plus an Associate or Assistant Editor", src: author_guidelines}
+    anonymizing_guidelines: >-
+      去掉姓名、單位與詳細經費來源；審查期間用第三人稱；去掉或匿名化謝辭；檢查圖與檔名；自引用改成 "(Anonymous, 2005)" 之類的一致格式。
+    preprint_caveat: 公開 preprint 可能損及審查時的匿名性。
+    appeals: 作者可就「對稿件核心的重大誤解」或「處理流程的疑慮」申訴；對新穎性或重要性的看法不同不構成申訴理由；申訴以 email 附稿件編號提出，申訴後的決定為最終。
+    src: author_guidelines
+
+  integrity:
+    plagiarism_screening: 使用 iThenticate 的 CrossCheck 軟體偵測重疊與相似文字。
+    ethics_bodies: 遵循 COPE 核心實務。
+    preprints: >-
+      原文："This journal accepts articles previously published on preprint servers." 並說可在任何時間張貼投稿版本，並請更新 preprint 附上正式版連結。
+    ai_policy: >-
+      AI 工具不能列為作者；用 AI 工具發展稿件任何部分時，須在 Methods 或 Acknowledgements 詳細說明，作者對工具提供的資訊負全責；
+      原文排除 "Tools that are used to improve spelling, grammar, and general editing"（不在這條政策的範圍內）。
+    authorship: 全體作者須對稿件有實質貢獻並同意最終版。
+    src: author_guidelines
+
+  submission:
+    portal: https://authors.wiley.com/journal/COGS
+    system: Wiley Research Exchange 投稿入口
+    cost: 原文 "This journal does not charge submission fees."
+    contact: COGSeditorial@wiley.com
+    contact_src: author_guidelines
+    technical_help: Wiley 的投稿系統技術問題有統一的 submissionhelp 信箱，見來源頁。
+    at_submission:
+      - 上傳可編輯的稿件檔（Free Format），標題頁另檔
+      - 附 cover letter
+      - 提供投稿作者的 ORCID
+      - 填資料可用性、經費、利益衝突、倫理核准與轉載許可聲明
+      - 實證研究附匿名化的審查用材料（見 data_sharing）
+    after_acceptance: >-
+      在 Wiley Author Services 簽出版授權並支付適用的 APC；可選擇期刊標準版權協議或開放取用（Creative Commons）。
+    src: [author_guidelines, contact]
+
+  fees:
+    submission:
+      amount: 0
+      note: 原文 "This journal does not charge submission fees."
+      src: author_guidelines
+    apc:
+      mandatory: false
+      amount: 4200
+      currency: USD
+      currency_rates:
+        - {currency: USD, value: 4200}
+        - {currency: GBP, value: 2780}
+        - {currency: EUR, value: 3470}
+      applies_when: 作者在錄用後選擇開放取用（Open Access）；訂閱路徑不收 APC
+      as_of: 2026-11-29
+      tax: 價格不含 VAT、GST 或其他銷售稅，依法需要時另外加收
+      license: Creative Commons Attribution License；多數作者可選 CC BY、CC BY-NC 或 CC BY-NC-ND（有些經費提供者指定授權）
+      waiver_or_coverage: >-
+        若通訊作者的機構、經費提供者或學會有 Wiley Open Access Account（WOAA），APC 可能全額或部分由其支付；
+        Author Guidelines 另寫 APC 在 "unless a waiver applies" 時可免。
+      src: [open_access, author_guidelines]
+
+cycle:
+  applies_to: null
+
+warnings:
+  - >-
+    審稿是雙匿名，且投稿時標題頁要另存成單獨檔案；主稿檔須去掉姓名、單位與詳細經費來源，自引用要匿名化。公開 preprint 可能損及匿名性。
+  - >-
+    Open Materials Policy 比一般 Wiley 期刊嚴：含程式碼、實驗資料或刺激材料的投稿，審稿期間就要提供匿名化的材料，
+    錄用前實證研究必須分享資料與程式碼（可申請隱私或專有限制的例外）。
+  - >-
+    字數上限依類型：Regular 12,000、Extended 18,000、Brief Report 4,000、Letter 1,000，是 "approximate upper bounds"，不含參考文獻；
+    官方明說不要往上限靠。
+  - >-
+    收稿偏好跨學科：太籠統、只是對熟知想法做參數微調、或只有狹窄單一學科讀者看得懂的稿件，優先度低，可能不經正式審查就退回。
+  - >-
+    指標：IF 2.5、CiteScore 3.8、接受率 15%、首次決定中位數 10 天、投稿到接受中位數 249 天，全是 Wiley 指標頁的 2025 年數字；
+    頁面沒有說明接受率與首次決定的分母是否含直接退稿。首次決定快、投稿到接受很長，兩者並存。JCR 分區未查（需登入）；記錄裡的分區是 SJR（SCImago），兩個系統不可互換。
+  - >-
+    Author Guidelines 的投稿入口文字不一致：寫 Wiley Research Exchange（authors.wiley.com/journal/COGS），同一頁的 Open Materials Policy
+    段又提到 "Editorial Manager"，且投稿狀態查詢寫 submission.wiley.com；投稿前以實際登入畫面為準。
+  - >-
+    Wiley 來源 curl 全回 403 挑戰頁，verify.py 只會回 NEEDS_AGENT；不能取代人工用 Safari 重讀頁面。

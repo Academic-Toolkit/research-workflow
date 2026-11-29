@@ -1,0 +1,425 @@
+--- # research-submission venue record
+# 內容擷取自 ScienceDirect 上 New Ideas in Psychology 的官方頁面（期刊首頁、aims and scope、journal insights、guide for authors、
+# open access information、editorial board）、SCImago、Clarivate Master Journal List，2026-11-29。
+# 讀取方式：ScienceDirect 的 HTML 頁用 Safari 讀（document.body.innerText）；curl 對所有 ScienceDirect 網址都回 403
+# （每個網址都是同樣的 832,981 bytes 錯誤殼），SCImago 回 403 挑戰頁，MJL 是 JS 單頁應用，三者都只能用瀏覽器讀。
+# 首頁 Impact Factor 旁的說明按鈕要點開才看得到定義與年份；審稿時程四項的說明按鈕也一樣。2026-11-29 逐一點開讀過，結果記在 identity.metrics。
+# SCImago 頁面另列一個人的 email（作為 "How to publish in this journal" 的聯絡方式），不採用。
+# 收錄緣由：理論心理學與心理學哲學類期刊的候選比較（choose-venue 用）。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: elsevier/new-ideas-in-psychology
+kind: journal
+family: elsevier-journals
+status: active
+
+sources:
+  - id: guide_for_authors
+    role: authoritative
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology/publish/guide-for-authors
+    note: >-
+      投稿規定本體：About the journal（aims and scope）、Article types（含各類字數上限）、Peer review、Ethics and policies、
+      Writing and formatting（File format、LaTeX、Title page、Double anonymized peer review、Abstract、Keywords、Highlights、
+      Graphical abstract、Math formulae、Tables、Figures、Supplementary material、Video）、Research data、Article structure、
+      References、Submitting your manuscript 都在這一個頁面（Safari 讀到約 52 KB 文字）。
+      這是 Elsevier 的標準版面，多數段落是 Elsevier 全品牌通用文字（本記錄未逐刊比對）；文中明寫 "this journal" 的有：
+      double anonymized 審稿、Article types 的字數上限、Research data 的 Option C、作者變更政策、編輯與審稿人不得把未發表稿上傳到生成式 AI 工具。
+      頁面是動態產生的，hash 在 Elsevier 改版時一定會變；CHANGED 時要人工找出變動的段落。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼（本刊六個 ScienceDirect 網址大小全部相同）"
+      validity:
+        must_contain: "This journal follows a double anonymized review process"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology
+    note: >-
+      期刊首頁：CiteScore、Impact Factor、APC、審稿時程四項中位數、最新文章、Calls for papers。
+      點開 Impact Factor 的說明為 "The Impact Factor measures the average number of citations received in a particular year by papers
+      published in the journal during the two preceding years. 2025 Journal Citation Reports (Clarivate Analytics, 2026)"。
+      四項審稿時程的說明都寫明是 median。最新文章與徵稿清單常變，hash 會因此變動，比對時看指標那幾行即可。
+      首頁 News 區塊只有一則 2017-11-15 的 "New Editor-in-Chief for NIP"，已過時，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼"
+      validity:
+        must_contain: "Submission to first decision"
+        min_extracted_chars: 2500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: aims_and_scope
+    role: authoritative
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology/about/aims-and-scope
+    note: 兩段文字（aims 與 topics of interest，含歡迎的稿件類型）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼"
+      validity:
+        must_contain: "innovative, conceptual and theoretical contributions"
+        min_extracted_chars: 800
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_insights
+    role: authoritative
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology/about/insights
+    note: >-
+      Journal Insights：ISSN（Online 1873-3522、Print 0732-118X）、學科領域、CiteScore、Impact Factor、APC、Publishing timeline
+      （四項中位數）、Abstracting and indexing（Scopus、SSCI、SJR、SNIP）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼"
+      validity:
+        must_contain: "Publishing timeline"
+        min_extracted_chars: 1000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: open_access_info
+    role: authoritative
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology/publish/open-access-options
+    note: >-
+      出版模式（開放取用或訂閱）、可選授權（CC BY、CC BY-NC、CC BY-NC-ND）、APC 金額（All articles USD 3610，不含稅）、Best price promise。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼"
+      validity:
+        must_contain: "The Article Publishing Charge for this journal is"
+        min_extracted_chars: 4000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://www.sciencedirect.com/journal/new-ideas-in-psychology/about/editorial-board
+    note: >-
+      編輯委員頁：「40 位編輯與委員、18 個國家／地區」，依領域分組列出 Senior Associate Editor、Associate Editors、Special Content Editor 與
+      Editorial Board Members。頁面沒有列出 Editor-in-Chief。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，832,981 bytes 的 ScienceDirect 錯誤殼"
+      validity:
+        must_contain: "Senior Associate Editor"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=12740&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（History and Philosophy of Science、Psychology (miscellaneous) 各一）、H-index、Scope。
+      sid 12740 由 journalsearch.php?q=0732-118X&tip=iss 的搜尋結果取得（單一結果）。
+      頁面的 Scope 文字與 Elsevier 現行 aims and scope 不同（見 requirements.scope.scimago_scope_verbatim）。
+      curl 回 403 挑戰頁（5,586 bytes）；Safari 首次載入先出現 Cloudflare 驗證頁，等幾秒後通過。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "History and Philosophy of Science"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼，沒有任何期刊資料。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: New Ideas in Psychology
+  publisher: Elsevier（頁尾 "Copyright © 2026 Elsevier B.V."）
+  publisher_src: journal_home
+  publisher_variants:
+    scimago: Elsevier B.V.（United Kingdom）
+    mjl: "PERGAMON-ELSEVIER SCIENCE LTD , THE BOULEVARD, LANGFORD LANE, KIDLINGTON, OXFORD, ENGLAND, OX5 1GB"
+  issn: {print: "0732-118X", electronic: "1873-3522"}
+  issn_src: journal_insights
+  issn_cross_check: "guide_for_authors 的頁面標題 'ISSN 0732-118X'；MJL 搜尋結果 'ISSN / eISSN: 0732-118X / 1873-3522'（2026-11-29）"
+  homepage: https://www.sciencedirect.com/journal/new-ideas-in-psychology
+  open_access:
+    value: hybrid
+    src: open_access_info
+    note: >-
+      作者二選一：開放取用（付 APC）或訂閱（不收出版費）。首頁標 "Supports open access"。官方明說出版選擇不影響審稿與錄取。
+  editor: {status: not_found, checked: 2026-11-29, src: editorial_board,
+           note: 編輯委員頁沒有列出 Editor-in-Chief（只有各領域的 Senior Associate Editor 與 Associate Editors）；首頁唯一的相關新聞是 2017 年的舊公告，不採用}
+  subject_areas_elsevier: [Psychology (General), Developmental and Educational Psychology]
+  subject_areas_src: journal_insights
+  external_ids:
+    scimago: "12740"
+    crossref: "0732-118X"
+    openalex: issn:0732-118X
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "0732-118X"
+      mjl_title_string: "NEW IDEAS IN PSYCHOLOGY"
+      mjl_publisher_string: "PERGAMON-ELSEVIER SCIENCE LTD , THE BOULEVARD, LANGFORD LANE, KIDLINGTON, OXFORD, ENGLAND, OX5 1GB"
+      src: mjl
+      note: >-
+        搜尋 0732-118X 得 1 筆 "Exact Match Found"（ISSN / eISSN 0732-118X / 1873-3522），Web of Science Core Collection 欄只列
+        Social Sciences Citation Index；沒有 SCIE、AHCI、ESCI。
+    publisher_stated:
+      src: journal_insights
+      note: 出版社頁面自述的收錄清單（Abstracting and indexing）；SSCI 與上方 MJL 一致。
+      list: [Scopus, Social Sciences Citation Index (SSCI), SCImago Journal Rank (SJR), SNIP]
+  metrics:
+    impact_factor:
+      value: 4.0
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_home
+      note: >-
+        首頁與 insights 頁都標 "4.0 Impact Factor"。點開說明為 "2025 Journal Citation Reports (Clarivate Analytics, 2026)"，
+        所以 2025 是 JCR 的報告年（2026 年發布），來源是 JCR，是 Elsevier 轉載；本次未另以 JCR 核對（JCR 需登入）。
+    citescore:
+      value: 6.4
+      as_of: 2026-11-29
+      src: journal_home
+      note: Scopus 的 CiteScore，頁面沒有標對應年份；不是 JIF，不可互換。
+    sjr:
+      value: 1.156
+      year: 2025
+      as_of: 2026-11-29
+      src: scimago
+    h_index: {value: 60, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: History and Philosophy of Science, subject_area: Arts and Humanities, quartile: Q1, rank: "15 of 233",
+         year: 2025, as_of: 2026-11-29, src: scimago, note: SCImago 頁首總覽 "#15 of 233 in History and Philosophy of Science (Q1, 2025)"}
+      - {system: SJR, category: Psychology (miscellaneous), subject_area: Psychology, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 列 2025 年為 Q1（2024 年為 Q2）；頁面不給這個類別的名次}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: >-
+        JCR 分區與名次需登入 Clarivate JCR，本次未查。Elsevier 頁面只自述 IF，沒有列分區。
+        上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {status: not_published, checked: 2026-11-29, src: journal_home,
+                      note: Elsevier 期刊首頁、insights 頁、guide for authors、SCImago 頁皆未列接受率或拒絕率}
+    time_to_first_decision:
+      value: 4
+      unit: days
+      statistic: median
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        首頁與 insights 頁 "4 days Submission to first decision"。說明為 "The median number of days from submission to first decision
+        (desk accept or send the paper to review or desk reject)"，所以含不送外審的直接退稿與送審決定，不是「外審後的第一次決定」。未標統計期間。
+    time_submission_to_first_decision_after_review:
+      value: 58
+      unit: days
+      statistic: median
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        "58 days Submission to decision after review"。說明為 "For papers that are sent to review, the median number of days from
+        submission to receipt of first editor decision"，只算送去外審的稿件。未標統計期間。
+    time_submission_to_acceptance:
+      value: 177
+      unit: days
+      statistic: median
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        "177 days Submission to acceptance"。說明為 "For accepted papers, the median number of days from submission to receipt of accept
+        decision"，只算最後被接受的稿件，看不到被拒稿。未標統計期間。
+    time_acceptance_to_online_publication:
+      value: 7
+      unit: days
+      statistic: median
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        "7 days Acceptance to online publication"。說明為 "For papers published online, the median number of days from acceptance to
+        first online publication"。未標統計期間。
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [aims_and_scope, guide_for_authors, journal_home]
+    aims_and_scope_verbatim: >-
+      New Ideas in Psychology is an international, peer-reviewed journal dedicated to publishing innovative, conceptual and theoretical
+      contributions across all fields of Psychology and any other fields that have something to bring to Psychology.
+      Topics of interest include, but are not limited to Clinical and Health Psychology, Cognition, Behavioural Psychology, Biological
+      Psychology, and Industrial and Organizational Psychology. We welcome original theoretical papers, critical reviews, commentaries,
+      debates, interviews and book reviews.
+    scimago_scope_verbatim: >-
+      （SCImago 頁面的 Scope 欄，非 Elsevier 官方頁；與上方現行 aims and scope 的措辭不同，可能是較舊的版本，以 Elsevier 頁為準。）
+      "New Ideas in Psychology is a journal for theoretical psychology in its broadest sense. We are looking for new and seminal ideas,
+      from within Psychology and from other fields that have something to bring to Psychology. We welcome presentations and criticisms
+      of theory, of background metaphysics, and of fundamental issues of method, both empirical and conceptual. We put special emphasis
+      on the need for informed discussion of psychological theories to be interdisciplinary. Empirical papers are accepted at New Ideas
+      in Psychology, but only as long as they focus on conceptual issues and are theoretically creative. We are also open to comments or
+      debate, interviews, and book reviews."
+    scimago_scope_src: scimago
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [aims_and_scope, guide_for_authors],
+                                note: Elsevier 的 aims and scope 與 guide for authors 都沒有列出排除的主題}
+    scimago_subject_areas: [Arts and Humanities / History and Philosophy of Science, Psychology / Psychology (miscellaneous)]
+    scimago_subject_areas_src: scimago
+
+  article_types:
+    - {id: full_length, label: 理論或方法的完整論文, limits: 不超過 7500 字, src: guide_for_authors}
+    - {id: discussion_paper, label: Discussion papers（簡短討論稿）, limits: 不超過 2500 字, src: guide_for_authors}
+    - {id: interview, label: Interviews, limits: 不超過 2500 字, src: guide_for_authors}
+    - {id: peer_commentary_or_rebuttal, label: Peer commentaries 與 Rebuttals, limits: 不超過 1000 字, src: guide_for_authors}
+    - id: aims_scope_listed
+      label: "aims and scope 另列：original theoretical papers、critical reviews、commentaries、debates、interviews、book reviews"
+      note: 這份列舉在 guide for authors 的 Article types 段沒有逐項對應各類型的字數，只有上列四組有字數上限
+      src: aims_and_scope
+
+  length:
+    value: 7500
+    unit: words
+    scope: 一般完整論文（"Papers should not exceed 7500 words"）；Discussion papers 與 Interviews 為 2500 字，Rebuttals 與 peer commentaries 為 1000 字
+    exceptions: 官方寫 "Exceptions to these length guidelines can be granted in special cases."
+    includes_note: {status: not_published, checked: 2026-11-29, note: 官方沒有說明 7500 字是否含摘要、參考文獻、表格}
+    src: guide_for_authors
+
+  abstracts:
+    - id: single
+      applies_to: all_manuscripts
+      max_words: 250
+      note: >-
+        原文："You are required to provide a concise and factual abstract that does not exceed 250 words." 要能獨立閱讀、避免引用
+        （必要時寫出作者與年份）、非通用縮寫要在摘要內首次出現時定義。不是結構化摘要。
+      src: guide_for_authors
+
+  keywords: {min: 1, max: 7, language: English, src: guide_for_authors,
+             note: 原文 "1 to 7 keywords"；盡量避免含 "and" 或 "of" 的多字關鍵字}
+
+  highlights:
+    required: true
+    text: >-
+      原文："You are required to provide article highlights at submission." 3 到 5 個要點，每點最多 85 字元（含空格），
+      以獨立的可編輯檔上傳，檔名要含 "highlights"。
+    src: guide_for_authors
+
+  graphical_abstract: {required: false, note: 原文 "You are encouraged to provide a graphical abstract at submission.", src: guide_for_authors}
+
+  formatting:
+    file_formats: [".doc/.docx", ".tex"]
+    pdf_as_source: false
+    word_layout: 單欄；雙欄只限 LaTeX 投稿
+    style_manual: {name: APA Publication Manual, edition: 7, used_for: 內文引用與參考文獻格式}
+    reference_style_src: guide_for_authors
+    figures: 圖檔另檔上傳；向量圖 EPS 或 PDF，照片 TIFF/JPG/PNG 至少 300 dpi，點陣線稿至少 1000 dpi
+    tables: 須是可編輯文字，不可是圖片
+    math: 公式須是可編輯文字，不可是圖片
+    src: guide_for_authors
+
+  structure:
+    title_page_and_anonymized_manuscript: >-
+      標題頁（含作者資訊與 Acknowledgments）與去識別稿件須分成兩個檔案送出；稿件與補充材料都不得含作者姓名、單位或 Acknowledgments。
+    src: guide_for_authors
+
+  authorship:
+    taxonomy: CRediT
+    required: true
+    note: 原文 "Corresponding authors are required to acknowledge co-author contributions using CRediT"
+    src: guide_for_authors
+
+  review:
+    type: double_anonymized
+    statement: >-
+      原文："This journal follows a double anonymized review process. Your submission will initially be assessed by our editors. If your
+      submission is deemed suitable, it will typically be sent to be reviewed by a minimum of one reviewer for an independent expert
+      assessment of the scientific quality."
+    src: guide_for_authors
+
+  openness:
+    research_data: >-
+      "For this journal, Option C instructions from our research data guidelines apply": 須把資料存入合適的資料庫並在投稿時給連結；
+      不能分享時須在投稿時寫明理由，該說明會刊在文章裡。
+    src: guide_for_authors
+
+  submission:
+    portal: https://submit.elsevier.com/NEWIDEAS
+    portal_src: guide_for_authors
+    portal_note: 連結是 guide for authors 的 "Submit online" 與頁首 "Submit your article" 按鈕的目標網址（讀自頁面連結，沒有登入）
+
+  fees:
+    submission: {value: 0, note: 官方寫訂閱路徑 "No publication fee charged to authors"；投稿本身的費用官方未另列}
+    apc:
+      amount: 3610
+      currency: USD
+      mandatory: false
+      applies_when: 只有選擇開放取用時才付；訂閱路徑不收出版費
+      as_of: 2026-11-29
+      src: open_access_info
+      note: >-
+        不含稅（"excl. taxes"）；首頁寫 "Actual APCs may differ based on individual author circumstances"；投稿時會顯示個人化的
+        APC（Best price promise）。機構協議可能全額或部分涵蓋，須看出版社的協議清單。
+
+  policies:
+    dual_submission: forbidden
+    preprints: {allowed: true, note: 原文 "Sharing preprints, such as on a preprint server, will not count as prior publication."}
+    generative_ai:
+      disclosure_required: true
+      placement: 參考文獻之前新增一節
+      authorship: 不得列為作者
+    reviewers_and_editors_ai: 編輯與審稿人不得把未發表稿上傳到生成式 AI 工具
+    conflict_of_interest: {disclosure_required: true, form: declarations tool（上傳 Word 檔）}
+    src: guide_for_authors
+
+cycle:
+  applies_to: null
+  rolling_calls:
+    - id: special_issue_metaphor_epistemic_injustice
+      label: "Special Issue: Metaphor and Epistemic Injustice in Mental Illness"
+      type: special_issue
+      deadline:
+        value: 2026-11-15
+        note: '首頁 Calls for papers 區塊寫 "Submission deadline: 15 November 2026"，讀頁時（2026-11-29）已過'
+      src: journal_home
+
+warnings:
+  - >-
+    SCImago 頁面的 Scope 文字寫 "Empirical papers are accepted ... only as long as they focus on conceptual issues and are theoretically
+    creative"，這句不在 Elsevier 現行 aims and scope 或 guide for authors 裡；是否仍代表編輯方針，官方頁面沒有說。
+  - >-
+    編輯委員頁沒有列出 Editor-in-Chief，本記錄不記主編姓名；要找負責人請看投稿系統或期刊最新一期的版權頁。
+  - >-
+    Elsevier guide for authors 說 7500 字上限但沒有說是否含參考文獻與摘要；要在上限邊緣的稿件須另向編輯部確認。

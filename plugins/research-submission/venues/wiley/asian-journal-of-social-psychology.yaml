@@ -1,0 +1,436 @@
+--- # research-submission venue record
+# 內容擷取自 Wiley Online Library 的 Asian Journal of Social Psychology 官方頁面（期刊首頁、About 的 Overview、
+# Author Guidelines、Editorial Board、Open Access、Journal Metrics、Contact）、SCImago 與 Clarivate Master Journal List，2026-11-29。
+# 讀取方式：Wiley 的頁面用 Safari 讀（document.body.innerText）；curl 對本刊七個網址全回 HTTP 403 的挑戰頁（約 5.5 KB）。
+# MJL 是 JS 單頁應用，只能在頁內查詢。MJL 查 ISSN 1467-839X（eISSN）得 1 筆；查印刷版 ISSN 1367-2223 得 0 筆。
+# 收錄緣由：語料庫缺這本；補錄社會心理學期刊，供 choose-venue 比較用。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: wiley/asian-journal-of-social-psychology
+kind: journal
+family: wiley-journals
+status: active
+
+sources:
+  - id: author_guidelines
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/1467839x/homepage/forauthors.html
+    note: >-
+      投稿規定本體（頁內分四節：Aim and Scope、Article Types、Submission and Peer Review Process、After Acceptance）。
+      頁面沒有連到 PDF 版。Wiley 的頁面網址由 eISSN 組成（小寫），path 為 /page/journal/<eissn>/homepage/<頁名>.html。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5605 bytes 的挑戰頁（2026-11-29 實測）；本記錄所有 Wiley 來源皆如此"
+      validity:
+        must_contain: "This journal operates under a double-anonymous peer review model"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/1467839X
+    note: >-
+      期刊首頁：主編、Online／Print ISSN、版權歸屬、scope 簡述、Journal Metrics 四項摘要（CiteScore、IF、接受率、首次決定中位數）、
+      Announcements（徵稿與特刊）、最新文章。最新文章與公告每週都在變，hash 會因此變動；比對時看 must_contain 與指標那幾行即可。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5472 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Asian Journal of Social Psychology publishes high-impact original research"
+        min_extracted_chars: 4000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: overview
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/1467839x/homepage/productinformation.html
+    note: Aims and Scope、Abstracting and Indexing Information（出版社自述的收錄清單）、Keywords。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5629 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Social Sciences Citation Index (Clarivate Analytics)"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/1467839x/homepage/editorialboard.html
+    note: 主編、共同主編、資深顧問與副編輯名單（只記主編與共同主編）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5617 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Yu Niiya, Hosei University"
+        min_extracted_chars: 2500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: open_access
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/1467839x/homepage/fundedaccess.html
+    note: APC 金額（USD／GBP／EUR）、稅、授權條款（Creative Commons）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5611 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Article Publication Charges (APCs)"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_metrics
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/1467839x/journal-metrics
+    note: >-
+      Wiley 的期刊指標頁：2025 CiteScore、Journal Citation Indicator、Journal Impact Factor、全文瀏覽數、刊出篇數、
+      接受率、投稿到首次決定／接受／刊出的中位數。頁面標示 IF 與 JCI 來自 Clarivate、CiteScore 來自 Scopus。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5541 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Submission to first decision (median)"
+        min_extracted_chars: 1200
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: contact
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/1467839x/homepage/contact.html
+    note: 編輯部（Editorial Office）聯絡資料；頁面列出一位編輯部人員的姓名與編輯部的公務信箱，這裡只記公務信箱。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403、5596 bytes 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Editorial Office Contact Details"
+        min_extracted_chars: 500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=12055&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（每個類別各一）、H-index、Scope。sid 12055 由
+      journalsearch.php?q=1467-839X&tip=iss 的搜尋結果取得（搜尋頁只列這一筆）。
+      curl 回 403 挑戰頁（2026-11-29 實測本刊網址：HTTP 403、5586 bytes），只能用瀏覽器讀。
+      頁面的 How to publish 欄列有一個信箱，那是 SCImago 轉載的資料，不是期刊官網，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "Asian Journal of Social Psychology"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼（2026-11-29 實測：HTTP 200、11428 bytes），沒有任何期刊資料。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Asian Journal of Social Psychology
+  publisher: Wiley（John Wiley & Sons Australia, Ltd，與 Asian Association of Social Psychology 合作出版）
+  publisher_src: journal_home（頁首 "© Asian Association of Social Psychology and John Wiley & Sons Australia, Ltd"）
+  issn: {print: "1367-2223", electronic: "1467-839X"}
+  issn_src: journal_home
+  issn_note: >-
+    兩個 ISSN 取自期刊首頁（"Online ISSN:1467-839X"、"Print ISSN:1367-2223"）。MJL 查 1467-839X 得 1 筆，
+    顯示 "ISSN / eISSN: 1467-839X"（只列一個 ISSN）；查 1367-2223 得 0 筆。
+  homepage: https://onlinelibrary.wiley.com/journal/1467839X
+  open_access:
+    value: hybrid
+    src: [author_guidelines, open_access]
+    note: >-
+      原文："This journal is a subscription journal that offers an open access option. You'll have the option to choose to make your article open access after acceptance, which will be subject to an APC."
+  editor_in_chief: {name: Yu Niiya, affiliation: Hosei University, src: editorial_board}
+  co_editors_in_chief:
+    - {name: Jianning Dang, affiliation: Beijing Normal University, src: editorial_board}
+    - {name: Xiaowan Lin, affiliation: University of Macau, src: editorial_board}
+  editorial_office:
+    role: Editorial Office
+    email: ajsp.eo@wiley.com
+    src: contact
+  society: Asian Association of Social Psychology（頁面："Published in conjunction with the Asian Association of Social Psychology and John Wiley & Sons Australia Ltd"）
+  external_ids:
+    crossref: "1467-839X"
+    openalex: issn:1467-839X
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "1467-839X"
+      mjl_title_string: "ASIAN JOURNAL OF SOCIAL PSYCHOLOGY"
+      mjl_publisher_string: "WILEY , 111 RIVER ST, HOBOKEN, USA, NJ, 07030-5774"
+      src: mjl
+      note: >-
+        搜尋 1467-839X 得 1 筆 "Exact Match Found"，Web of Science Core Collection 欄只列 Social Sciences Citation Index；
+        沒有 SCIE、AHCI、ESCI。搜尋印刷版 ISSN 1367-2223 得 0 筆。
+    publisher_stated:
+      src: overview
+      note: >-
+        出版社頁面自述的收錄清單含 Social Sciences Citation Index（Clarivate Analytics）、Journal Citation Reports/Social Science Edition、
+        SCOPUS、PsycINFO、PSYNDEX 等；SSCI 以上方 MJL 為準。
+      list: [Academic Search (EBSCO Publishing), Academic Search Alumni Edition (EBSCO Publishing), Academic Search Premier (EBSCO Publishing), "Current Contents: Social & Behavioral Sciences (Clarivate Analytics)", Health Research Premium Collection (ProQuest), Hospital Premium Collection (ProQuest), ISI Alerting Services, Journal Citation Reports/Social Science Edition (Clarivate Analytics), ProQuest Central (ProQuest), ProQuest Central K-57, ProQuest Sociology Collection (ProQuest), Psychology & Behavioral Sciences Collection (EBSCO Publishing), Psychology Collection (GALE Cengage), Psychology Database (ProQuest), PsycINFO/Psychological Abstracts (APA), PSYNDEX (ZPID), Research Library (ProQuest), Research Library Prep (ProQuest), SCOPUS (Elsevier), Social Science Premium Collection (ProQuest), Social Sciences Citation Index (Clarivate Analytics), SocINDEX (EBSCO Publishing), VINITI (All-Russian Institute of Science & Technological Information)]
+  metrics:
+    impact_factor:
+      value: 1.2
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_metrics
+      note: >-
+        Wiley 指標頁標 "2025 Journal Impact Factor (Clarivate): 1.2"；首頁摘要同為 1.2。本次未另以 JCR 核對（JCR 需登入）。
+    journal_citation_indicator: {value: 0.54, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    citescore: {value: 3.1, year: 2025, as_of: 2026-11-29, src: journal_metrics, note: 頁面標示來源為 Scopus}
+    sjr: {value: 0.728, year: 2025, as_of: 2026-11-29, src: scimago}
+    h_index: {value: 66, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: "Social Psychology", subject_area: Psychology, quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago}
+      - {system: SJR, category: "Social Sciences (miscellaneous)", subject_area: Social Sciences, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago}
+    quartile_note: >-
+      SCImago 頁首總覽只顯示一個 Q1（Social Sciences (miscellaneous) 類別，#164 of 959），Social Psychology 類別 2025 年為 Q2；subject_area 依頁面「Subject Area and Category」的排列判讀。 以上是 SJR 分區，不是 JCR。
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: >-
+        JCR 分區與名次需登入 Clarivate JCR，本次未查；出版社頁面只自述 IF，沒有列分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {value: 7, unit: percent, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                      basis: 'Wiley 指標頁 "2025 Acceptance rate: 7%"；頁面未說明分母（是否含不送外審的直接退稿）'}
+    time_to_first_decision: {value: 7, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                             basis: 'Wiley 指標頁 "2025 Submission to first decision (median): 7 days"；未說明是否含直接退稿'}
+    time_submission_to_acceptance: {value: 290, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics,
+                                    basis: 'Wiley 指標頁 "2025 Submission to acceptance (median): 290 days"'}
+    time_acceptance_to_publication: {value: 24, unit: days, statistic: median, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    articles_published: {value: 86, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    full_text_views: {value: 172360, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [overview, author_guidelines, journal_home]
+    aims_and_scope_verbatim:
+      - >-
+        Asian Journal of Social Psychology publishes high-impact original research in all areas of personality and social psychology from Asia and the rest of the world.
+      - >-
+        Topics include, among others, self and identity, social cognition, attitude and behaviour, emotions, individual differences, health and well-being, social influence, communication, interpersonal behaviour, group processes, intergroup relations, and global consciousness.
+      - >-
+        We welcome research in social psychology, regardless of whether a cultural focus and/or Asian emphasis is present.
+      - >-
+        Articles should be explanatory for quantitative studies and interpretive for qualitative studies rather than merely descriptive and must significantly advance current social psychological theories.
+      - >-
+        We also welcome systematic reviews and meta-analyses, interdisciplinary studies, methodological innovations, and research in applied psychology with social psychological significance.
+      - >-
+        Manuscripts that report only cross-sectional data and/or rely solely on self-reports may be considered only if they are part of multiple studies, make research breakthroughs, or propose novel theories.
+      - >-
+        We are committed to advancing robust, reproducible, and open science to drive real impact.
+    limiting_statements_verbatim:
+      - text: "Manuscripts that report only cross-sectional data and/or rely solely on self-reports may be considered only if they are part of multiple studies, make research breakthroughs, or propose novel theories."
+        effect: >-
+          單一的橫斷面研究或只靠自陳的稿件「只在」多研究、有突破或提出新理論時才可能被考慮。這是收稿範圍裡最硬的限制句，
+          但原文用 "may be considered"，不是明文拒收。
+        src: overview
+      - text: "Articles should be explanatory for quantitative studies and interpretive for qualitative studies rather than merely descriptive and must significantly advance current social psychological theories."
+        effect: 純描述性的稿件不合；稿件須對既有社會心理學理論有顯著推進（"must significantly advance"）。
+        src: overview
+    keywords_listed_by_journal:
+      value: "social psychology, Asia, Asia-Pacific, Asian, self, identity, social cognition, attitude, behavior, emotion, values, goal, motivation, bias, moral, perception, health, well-being, resilience, personality, individual differences, social influence, compliance, conformity, communication, persuasion, relationship, interpersonal, trust, group processes, intergroup relations, stigma, stereotype, prejudice, gender, religion, environment, culture, cultural, sociocultural, intercultural, cross-cultural, social class, socioeconomic status, inequality, mobility, migration, immigration, political, organization, workplace, online behavior, global consciousness"
+      note: 這是期刊頁面 Overview 的 Keywords 列，是期刊自己的主題標籤，不是對投稿者的關鍵字要求。
+      src: overview
+    culture_focus: >-
+      原文 "We welcome research in social psychology, regardless of whether a cultural focus and/or Asian emphasis is present."
+      亞洲或文化取向不是收稿條件。
+
+  article_types:
+    - {id: regular_article, label: Regular Articles, word_limit: 8000, abstract: "Yes, Unstructured", src: author_guidelines}
+    - id: global_forum
+      label: Global Forum
+      note: >-
+        頁面只在首頁 Announcements 的特刊徵稿裡提到：「Manuscripts for this special issue should be submitted in the portal as Global Forum (not Regular Article)」。
+        Author Guidelines 的 Article Types 表只列 Regular Articles，沒有說明 Global Forum 的規格。
+      src: journal_home
+
+  length:
+    value: 8000
+    unit: words
+    note: >-
+      原文："Note: Title page, abstract, references, tables and figures are excluded from the word count. Longer articles will be considered only under exceptional circumstances (e.g., the research design is special and demands the length) and upon consultation with the Editor-in-Chief."
+      字數不含標題頁、摘要、參考文獻、表與圖。
+    exceptions: 超長稿件只在特殊情況（例如研究設計特殊而需要長度）且事先與主編商量後才會考慮。
+    src: author_guidelines
+
+  abstracts:
+    - id: single
+      applies_to: regular_article
+      structure: unstructured
+      max_words: {status: not_published, checked: 2026-11-29, src: author_guidelines}
+      note: 文章類型表寫 "Yes, Unstructured"；頁面沒有給摘要字數上限。
+      src: author_guidelines
+
+  keywords:
+    note: 原文 "There is no limit on the number of keywords that can be included in your manuscript." 並鼓勵為搜尋引擎最佳化選關鍵字。
+    src: author_guidelines
+
+  title_page:
+    required_fields:
+      - 簡短且含主要關鍵字的標題（不含縮寫）
+      - 短標題（running title）少於 40 字元
+      - 全部作者姓名、單位與 email
+      - 作者做研究時所屬的機構（現址不同時加腳註）
+      - 通訊作者的郵寄地址、email 與電話
+      - 謝辭
+      - 字數（不含標題頁、摘要、參考文獻、圖與表）
+    src: author_guidelines
+
+  formatting:
+    file_formats: [Word（.doc 或 .docx）]
+    main_file: >-
+      原文："Please ensure that all identifying information such as author names and affiliations, acknowledgements or explicit mentions of author institution are not included in the main text file."
+      主稿檔須去識別化（不含作者姓名、單位、謝辭、經費來源）；圖表可嵌入，但不得含補充材料。
+    main_file_contents: [Abstract, Keywords, "Main body: formatted as introduction, methods, results, discussion, conclusion", "References, following the style of the American Psychological Association (7th edition)", 圖表圖說完整列在文中, 投稿系統的檔案說明]
+    figures_tables_si: 圖、表、補充資訊與附錄各自另存成獨立檔案。
+    style_manual: {name: APA Publication Manual, edition: 7, src: author_guidelines}
+    language_note: 原文 "Your manuscript may be sent back to you for revision if the quality of English language is poor or if your files do not meet our requirements."
+    src: author_guidelines
+
+  statements_and_declarations:
+    entered_at_submission: [data availability statement, research materials availability statement, pre-registration statement, funding statement, conflict of interest disclosure, ethics approval statement, permission to reproduce material from other sources]
+    orcid: 必填（原文 "This journal requires an ORCID ID"）
+    author_contributions: 原文 "For all articles, AJSP mandates the CRediT (Contribution Roles Taxonomy)."
+    src: author_guidelines
+
+  data_sharing:
+    data: >-
+      原文："AJSP expects you to archive all the data associated with your reported results in a public repository."
+      所有錄用稿件都必須刊出資料可用性聲明（有分享或沒有分享都要說明）；無法分享時仍須給適當的聲明。
+    materials: >-
+      原文："AJSP expects you to archive the research materials (e.g., measures, instruments, manipulation procedures, and other artefacts) associated with your reported results in a public repository." 錄用稿件須刊出材料可用性聲明。
+    preregistration: 鼓勵事先登錄；錄用稿件須刊出 pre-registration statement 說明有無登錄。
+    data_citation: 資料要像文章一樣引用並列入參考文獻，建議格式前加 "[dataset]"。
+    code:
+      status: not_published
+      checked: 2026-11-29
+      src: author_guidelines
+      note: 頁面談資料與材料（含 instruments 與 artefacts），沒有單獨列出程式碼的要求。
+    src: author_guidelines
+
+  review:
+    type: double_anonymized
+    text: >-
+      原文："This journal operates under a double-anonymous peer review model. Papers will only be sent to review if the Editor-in-Chief determines that the paper meets the appropriate quality and relevant requirements."
+    editorial_board_submissions: 編輯與編委會成員的稿件交給不隸屬於作者的編輯處理，編委會成員在自己稿件的審查中被匿名並排除於編輯決定之外。
+    transfer_desk: 本刊參與 Wiley 的 Transfer Desk Assistant 計畫。
+    number_of_reviewers: {status: not_published, checked: 2026-11-29, src: author_guidelines}
+    src: author_guidelines
+
+  integrity:
+    plagiarism_screening: 使用 iThenticate 的 CrossCheck 軟體偵測重疊與相似文字。
+    ethics_bodies: 遵循 COPE 核心實務。
+    preprints: >-
+      原文："This journal will consider for review articles previously available as preprints. You may also post the submitted version of a manuscript to a preprint server at any time. You are requested to update any pre-publication versions with a link to the final published article." 頁面並提醒：公開 preprint 可能損及審查時的匿名性。
+    ethics_declarations: 須在稿中說明 IRB 核准、受試者與動物的倫理處置、知情同意；投稿時須申報所有利益衝突（或聲明沒有）。
+    authorship_changes: 有正當理由時，已投稿、已錄用或已刊出的文章都可更正作者名單；所有作者（含新增與移除者）須同意，並填寫作者名單變更表。
+    src: author_guidelines
+
+  submission:
+    portal: https://authors.wiley.com/journal/AJSP
+    system: Wiley Authors 投稿入口
+    cost: >-
+      原文："This journal does not charge submission fees."
+    contact: ajsp.eo@wiley.com
+    contact_src: contact
+    at_submission:
+      - 上傳去識別化的 Word 主稿檔
+      - 另存圖、表、補充資訊與附錄為獨立檔案
+      - 填資料與材料可用性聲明、預先登錄聲明、經費、利益衝突、倫理核准與轉載許可聲明
+      - 提供 ORCID
+    after_acceptance: >-
+      版權或授權協議在 Wiley Author Services 簽署；校樣以 email 通知，須在 48 小時內寄回；採 continuous publication，
+      文章完成製作即上線，不等整期。
+    src: [author_guidelines, contact]
+
+  fees:
+    submission:
+      amount: 0
+      note: 原文 "This journal does not charge submission fees."
+      src: author_guidelines
+    apc:
+      mandatory: false
+      amount: 3440
+      currency: USD
+      currency_rates:
+        - {currency: USD, value: 3440}
+        - {currency: GBP, value: 2320}
+        - {currency: EUR, value: 2870}
+      applies_when: 作者在錄用後選擇開放取用（Open Access）；訂閱路徑不收 APC
+      as_of: 2026-11-29
+      tax: 價格不含 VAT、GST 或其他銷售稅，依法需要時另外加收
+      license: Creative Commons Attribution License；多數作者可選 CC BY、CC BY-NC 或 CC BY-NC-ND（有些經費提供者指定授權）
+      waiver_or_coverage: >-
+        若通訊作者的機構、經費提供者或學會有 Wiley Open Access Account（WOAA），APC 可能全額或部分由其支付；
+        若申請 WOAA 補助被拒，作者須簽訂閱文章的授權。
+      src: [open_access, author_guidelines]
+
+cycle:
+  applies_to: null
+
+warnings:
+  - >-
+    審稿是雙匿名：主稿檔須去除作者姓名、單位、謝辭與經費來源。頁面並提醒公開 preprint 可能損及審查時的匿名性。
+  - >-
+    篇幅上限 8,000 字（不含標題頁、摘要、參考文獻、表與圖）；Author Guidelines 的文章類型表只列 Regular Articles 一種，
+    首頁特刊公告另提到 Global Forum 類型，但沒有給規格。
+  - >-
+    收稿範圍有一句硬的限制：只報告橫斷面資料或只靠自陳的稿件，「只有」在多研究、有突破或提出新理論時才可能被考慮。
+  - >-
+    指標：IF 1.2、CiteScore 3.1、接受率 7%、首次決定中位數 7 天、投稿到接受中位數 290 天，全是 Wiley 指標頁的 2025 年自述數字；
+    頁面沒有說明接受率與首次決定的分母是否含直接退稿。首次決定快、投稿到接受很長，兩者並存。JCR 分區未查（需登入）；記錄裡的分區是 SJR（SCImago），兩個系統不可互換。
+  - >-
+    MJL 只以 eISSN 1467-839X 查得本刊（SSCI，無 SCIE）；以印刷版 ISSN 1367-2223 查得 0 筆，兩個 ISSN 的差異來自 MJL 的登錄方式，
+    不代表期刊未被收錄。
+  - >-
+    首頁 Announcements 有開放中的特刊徵稿（Illuminating East Asian Scholarship to Advance Global Social Psychology，投稿截止
+    2027-01-15，須用 Global Forum 類型投稿），與進行中的其他特刊預告；這些是特刊的時程，不是期刊的一般規定，這份記錄不另立 cycle。
+  - >-
+    Wiley 來源 curl 全回 403 挑戰頁，verify.py 只會回 NEEDS_AGENT；不能取代人工用 Safari 重讀頁面。

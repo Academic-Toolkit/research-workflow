@@ -1,0 +1,426 @@
+--- # research-submission venue record
+# 內容擷取自 Sage Journals 的本刊作者須知、概況與指標頁、編輯委員會頁，與 Sage Choice 頁及其 2026 年價目表，2026-11-29；
+# 收錄資料取自 Clarivate MJL，SCImago 頁取分區。全部經 Safari 讀頁面文字（document.body.innerText）取得。
+#
+# 本刊期刊代碼是 JCC，頁面內文自稱 JCCP，投稿網址的代碼是 jccp。須知頁的內容全部藏在 "Show all sections" 後面，見 warnings。
+# 作者須知頁與編輯委員會頁在編輯人選上不一致（2026 年 3 月換了主編），見 warnings。本記錄沒有讀期刊首頁（/home/JCC）。
+
+schema_version: 1
+id: sage/journal-of-cross-cultural-psychology
+kind: journal
+family: sage-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: author_instructions
+    role: authoritative
+    url: https://journals.sagepub.com/author-instructions/JCC
+    note: >-
+      期刊代碼大寫（JCC）。規定本體預設收合在 "Show all sections" 之後：收合時 innerText 只有約 3.3 KB（沒有任何規定），
+      點開後約 29.5 KB。用 Safari 讀時要先點頁內的 "Show all sections"（一次點開全部）。
+      頁面混有舊版期刊自訂的文字（"Allow up to 3 months for a publication decision and up to 1 year for publication"、編輯人選）與 Sage 新版範本文字，見 warnings。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5490 bytes 的 Cloudflare 挑戰頁（title 為 'Just a moment...'）"
+      validity:
+        must_contain: "Manuscript length should normally be 15 to 35 double-spaced, typewritten pages"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_overview
+    role: supporting
+    url: https://journals.sagepub.com/overview-metric/JCC
+    note: >-
+      概況與指標頁。頁首的決定時間與接受率預設可見；JCR、Scopus、Google Scholar 的數值在 "Metrics" 分頁底下，
+      還要點開 "Journal Citation Reports" 等三個摺疊區才讀得到；收錄資料庫在 "Abstracting and indexing" 分頁；
+      "Aims and scope" 分頁要在分頁載入完成後點，太早點會讀到空白。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Time from submission to acceptance"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: editorial_board
+    role: supporting
+    url: https://journals.sagepub.com/editorial-board/JCC
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Co-Editors-in-Chief"
+        min_extracted_chars: 800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_choice
+    role: supporting
+    url: https://www.sagepub.com/journals/information-for-authors/publishing-options/hybrid-open-access-sage-choice
+    note: >-
+      Sage 的 Hybrid Open Access（Sage Choice）說明頁，作者須知頁的 "Sage Choice program" 連結（https://www.sagepub.com/sage-choice-msg）轉址到此。
+      頁面說明 Sage Choice 只在稿件錄取後提供，並附 2026 年各刊 APC 的價目表（見 apc_price_list）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 47667 bytes 的 'Request blocked | Sage' 頁"
+      validity:
+        must_contain: "Hybrid Open Access (Sage Choice) APCs 2026"
+        min_extracted_chars: 1800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: apc_price_list
+    role: supporting
+    url: https://www.sagepub.com/docs/default-source/rp-pages/info-for-authors/hybrid-oa-sage-choice/sage-choice-price-list-2026---external.xlsx?sfvrsn=4e6e819b_8
+    note: >-
+      sage_choice 頁的 "Download XLSX"（Sage Choice 價目表 2026，115 KB）。檔案對 curl 回 403，所以是在已載入 sage_choice 頁的 Safari 分頁內以
+      同源 XHR 取回檔案後，用 Python 解開 xlsx 讀；欄位為 Journal Title、Journal Code、ISSN、EISSN、Division、2026 OA APC ($)、2026 OA APC (£)、Journal URL。
+      本刊那一列：Journal Code J227、ISSN 0022-0221、EISSN 1552-5422、Division HSS、US$3910、£2867.203。
+      這是二進位檔，verify.py 抽不出文字，重新驗證要由人或代理重取並讀。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 46553 bytes 的 HTML 擋頁（不是 xlsx）"
+      validity:
+        must_contain: "2026 OA APC ($)"
+        min_extracted_chars: 100000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 0022-0221）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以沒有取得 JCR 類別與分區；
+      IF 與名次改用 Sage 概況頁（journal_overview）的 JCR 區塊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼，查詢結果不在 HTML 裡"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=15453&tip=sid&clean=0
+    note: SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋 00220221 的結果取得 sid 15453；用帶連字號的 0022-0221 搜尋沒有得到結果）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5586 bytes 的 Cloudflare 挑戰頁"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Journal of Cross-Cultural Psychology
+  abbreviation: JCCP
+  publisher: Sage
+  publisher_evidence: >-
+    MJL 出版社欄 "SAGE PUBLICATIONS INC , 2455 TELLER RD, THOUSAND OAKS, USA, CA, 91320"；期刊在 Sage Journals 平台；投稿走 Sage Track（ScholarOne）。
+  issn: {print: "0022-0221", electronic: "1552-5422", src: [mjl, apc_price_list]}
+  issn_cross_check: "MJL 搜尋 0022-0221 得 ISSN / eISSN 0022-0221 / 1552-5422；SCImago 頁 ISSN 00220221, 15525422；Sage 價目表同。三處一致。"
+  homepage: https://journals.sagepub.com/home/JCC
+  open_access:
+    value: hybrid
+    src: author_instructions
+    note: 'Key information 寫 "Access: Subscription"；"Optional open access publishing is available for a fee via the Sage Choice program"'
+  frequency: {value: 每年八期, src: journal_overview, note: '概況頁（Description 分頁）寫 "Comprehensive Coverage - Eight Times a Year!"'}
+  editor:
+    name: Theodore Bartholomew and Antonio Terracciano
+    title: Co-Editors-in-Chief（編輯委員會頁標示 "Handling submissions from March 2026"）
+    affiliations: [Scripps College USA, Florida State University USA]
+    src: editorial_board
+    note: >-
+      編輯委員會頁的姓名與所屬；同頁列 Sylvia Xiaohua Chen 為 "Outgoing Editor-in-Chief (Handling submissions prior to March 2026)"。
+      本記錄不收編輯的信箱。作者須知頁與概況頁仍寫舊的編輯人選，見 warnings。
+  editorial_office:
+    status: not_published
+    checked: 2026-11-29
+    src: [author_instructions, journal_overview]
+    note: >-
+      作者須知頁 Contact us 與概況頁列出的都是個別編輯的個人信箱（須知頁那位是前任主編），沒有公務信箱；投稿本身走 Sage Track，不是寄到那些信箱。要寄信時看來源頁。
+  external_ids:
+    crossref: "0022-0221"
+    openalex: issn:0022-0221
+    scimago: "15453"
+  indexing:
+    web_of_science:
+      scie: false
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 0022-0221 得 1 筆 Exact Match Found（JOURNAL OF CROSS-CULTURAL PSYCHOLOGY），Web of Science Core Collection 欄只列 "Social Sciences Citation Index"；
+        Additional 欄列 Current Contents Social And Behavioral Sciences、Essential Science Indicators。沒有 SCIE、ESCI、AHCI。
+        搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選），所以缺席是有效的負面結果。
+    publisher_stated:
+      list: [Applied Social Sciences Index & Abstracts (ASSIA), Current Citations Express, ISI Basic Social Sciences Index, International Bibliography of Periodical Literature on the Humanities and Social Sciences (IBZ), PsycINFO, Scopus, Social SciSearch, Social Science Source, Social Sciences Citation Index (Web of Science), Social Sciences Index Full Text, Wilson Social Sciences Index Retrospective]
+      src: journal_overview
+      note: Sage 概況頁 "Abstracting and indexing" 分頁的清單，是出版社自述；SSCI 一項已用 MJL 核對相符。
+  metrics:
+    impact_factor:
+      value: 3.6
+      system: JCR
+      provider: Clarivate
+      label: 2 year impact factor
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+      note: '概況頁 Metrics 分頁寫 "Sources: Journal Citation Reports from Clarivate, 2025"（Sage 沒說這是 JCR 的哪一年資料）；頁首與 Metrics 分頁都是 3.6。'
+    impact_factor_5yr:
+      value: 4.4
+      system: JCR
+      provider: Clarivate
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+    category_rank:
+      - {system: JCR, year: 2025, category: "Psychology, Social", rank: "12 out of 78", metric: 2-year impact factor, src: journal_overview}
+      - {system: JCR, year: 2025, category: "Psychology, Social", rank: "19 out of 78", metric: 5-year impact factor, src: journal_overview}
+    jci: {value: 1.09, rank: "25 out of 77", category: "Psychology, Social", system: JCR, year: 2025, as_of: 2026-11-29, src: journal_overview}
+    immediacy_index: {value: 0.700, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    eigenfactor: {value: 0.00240, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    article_influence: {value: 1.335, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    citescore:
+      value: 5.6
+      provider: Scopus
+      ranks: ["Anthropology 19 out of 536", "Social Psychology 66 out of 315", "Cultural Studies 34 out of 1434"]
+      as_of: 2026-11-29
+      src: journal_overview
+      note: 頁面標 "Scopus®, 2024 release"
+    sjr:
+      value: 1.378
+      year: 2025
+      h_index: 143
+      as_of: 2026-11-29
+      src: [scimago, journal_overview]
+      note: SCImago 頁 "SJR 2025 1.378"，H-Index 143；Sage 頁的 SJR 也是 1.378（名次用 Scopus 2024 release 的類別與總數：Anthropology 9/536、Social Psychology 36/315、Cultural Studies 8/1434，與 SCImago 2025 不同）。
+    quartiles:
+      - {system: SJR, category: Cultural Studies, quartile: Q1, year: 2025, rank: "8 of 1,459", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#8 of 1,459 in Cultural Studies (Q1, 2025)'"}
+      - {system: SJR, category: Anthropology, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago, note: "SCImago 逐年分區表 2025 列；名次頁面沒有顯示"}
+      - {system: SJR, category: Social Psychology, quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago, note: "SCImago 逐年分區表 2025 列；名次頁面沒有顯示"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: [mjl, journal_overview]
+      note: >-
+        Sage 頁給的是 JCR 名次（見 category_rank），沒有分區；MJL 的 "View profile page" 需登入，本次未查 JCR 本身。
+        上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate:
+      value: 8.9
+      unit: percent
+      basis: >-
+        Sage 頁定義："The percentage of manuscripts accepted out of all submissions that received a final decision (accept or reject) within the previous calendar year.
+        This includes all article types."
+      as_of: 2026-11-29
+      src: journal_overview
+    time_to_first_decision:
+      value: 11
+      unit: days
+      statistic: median
+      basis: >-
+        Sage 頁定義："The median number of days between submission and first editorial decision. The first editorial decision is defined as desk rejection,
+        referral to another journal, or invitation of peer reviewers." 這不是審稿結果的時間。頁面說明該區的數值是前 12 個月、每季更新、涵蓋所有稿件類型。
+      as_of: 2026-11-29
+      src: journal_overview
+    time_in_peer_review:
+      value: 80
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days a paper spends in the first round of peer review, calculated by the date peer review invitations are sent and the date a peer review decision is rendered."'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_submission_to_acceptance:
+      value: 302
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days between the date of submission of a manuscript and the date of editorial acceptance."；前 12 個月、每季更新'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_acceptance_to_publication: {value: 46, unit: days, statistic: median, as_of: 2026-11-29, src: journal_overview}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      "Journal of Cross-Cultural Psychology publishes papers that focus on the interrelations between culture and psychological processes. Submitted manuscripts may report results from either
+      cross-cultural comparative research or single culture studies."
+    aims_verbatim_src: journal_overview
+    scope_statement: >-
+      概況頁 Aims and scope 分頁："Research that concerns the ways in which culture, and related concepts such as ethnicity, affects the thinking and behavior of individuals, as well as how individual thought
+      and behavior define and reflect aspects of culture are appropriate for the Journal of Cross-Cultural Psychology."
+      "Most papers published in the Journal of Cross-Cultural Psychology are reports of empirical research. Empirical studies must be described in sufficient detail to be potentially replicable."
+      "Integrative reviews that synthesize empirical studies and innovative reformulations of cross-cultural theory will also be considered."
+      "Studies reporting data from within a single nation should focus on cultural factors and explore the theoretical or applied relevance of the findings from a broad cross-cultural perspective."
+      量化、質性與混合方法都收（頁面寫 "Psychology publishes studies using quantitative, qualitative, and mixed methods"，前面的刊名在原文中缺漏，照原句引用）。
+    scope_statement_src: journal_overview
+    cultural_variables: >-
+      "Cultural variables that may be related to the behavior(s) of interest should be assessed rather than relying upon conjectures regarding assumed cultural differences that could be influencing behavior(s)."
+    out_of_scope: >-
+      "NOTE: The Journal of Cross-Cultural Psychology does not publish psychometric studies of test construction or validation. Studies that compare scale performance or factor structure among
+      different cultural groups are also not considered by the Journal of Cross-Cultural Psychology."
+    out_of_scope_src: journal_overview
+
+  article_types:
+    - id: regular
+      label: Regular, unsolicited manuscripts
+      note: 本刊的主要稿件類型；寫法依 APA 最新版出版手冊
+      src: author_instructions
+    - id: brief_report
+      label: Brief Reports
+      limits: 不超過 10 頁雙行距，含標題頁、參考文獻與表
+      src: author_instructions
+    - id: special_issue
+      label: Special Issues 與 Special Sections
+      note: 想法與建議要先與 Special Issues Editor 或編委討論（須知頁與概況頁的人選說法不一致，見 warnings）
+      src: author_instructions
+    - {id: book_review, accepted: false, statement: '"We do not publish book reviews."', src: author_instructions}
+
+  length:
+    value: 35
+    unit: pages_double_spaced
+    recommended_range: [15, 35]
+    kind: normal_range
+    statement: >-
+      "Manuscript length should normally be 15 to 35 double-spaced, typewritten pages. Longer papers will be considered and published if they meet the above criteria."
+    brief_report: {value: 10, unit: pages_double_spaced, includes: [references, tables], note: '官方文字 "including title page, references and any tables" 另含標題頁；schema 的 includes 列舉沒有 title page', src: author_instructions}
+    src: author_instructions
+
+  abstracts:
+    - id: main
+      min_words: 150
+      max_words: 200
+      structure: unstructured
+      required_at: submission
+      placement: 標題與正文之間
+      src: author_instructions
+      note: '"an unstructured abstract of 150-200 words"；含臨床試驗者須在摘要末尾附註冊機構名稱、網址與註冊號，否則不予考慮。'
+  keywords:
+    min: 3
+    max: 10
+    src: author_instructions
+    note: '頁面寫 "a minimum of 3-10 keywords, listed after the abstract"，措辭是 minimum 加範圍，這裡記為 3–10 個。'
+
+  formatting:
+    style_manual: {name: APA Publication Manual, edition: 最新版, src: author_instructions, note: '"prepared according to the most recent edition of the American Psychological Association Publication Manual"；另寫 "The journal follows the APA reference style."'}
+    file_formats: {preferred: Word, template: "不必用範本，但標題層級與段落要清楚", src: author_instructions}
+    spacing: {value: double, note: 長度規定以 double-spaced typewritten pages 計, src: author_instructions}
+    line_numbers: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    figures: {resolution_dpi: 300, numbering: 依文中出現順序連續編號, src: author_instructions}
+    title_page:
+      required: true
+      contents: [文章標題, 全部作者姓名與所屬, 通訊作者聯絡資訊, 謝辭, 利益衝突聲明, 經費聲明, 倫理核准與知情同意聲明, 資料可得性聲明, 其他可能洩漏身分的資訊]
+      note: >-
+        去識別的稿件檔與 Title Page 分開上傳；檔名與頁首頁尾不得含作者姓名。與其他 Sage 期刊不同，Statements and Declarations 要放在 "at the end of your submitted article"（稿件末尾），
+        不是 Title Page。
+      src: author_instructions
+    reporting_guidelines: {status: not_found, checked: 2026-11-29, src: author_instructions, note: 須知頁沒有 EQUATOR 或其他報告指引的一節}
+
+  review:
+    type: double_anonymized
+    conflicting: true
+    reviewers_required: 3
+    statement: >-
+      Peer review policy："Identity transparency: Double-anonymized"；"The journal adheres to a rigorous double-anonymized reviewing policy in which the identity of both the reviewer and author
+      are always concealed from both parties. Three independent reviews are required for a manuscript to reach a Revise or Accept decision."
+    conflicting_statements:
+      - 'Key information："Identity transparency: Single anonymized"'
+      - 'Article types 一節："Manuscripts will be sent out anonymously for editorial evaluation."'
+    note: >-
+      Key information 的 "Single anonymized" 與 Peer review policy 的 "Double-anonymized" 並存；稿件去識別與另附 Title Page 的規定、以及 "Three independent reviews" 都照雙匿名寫，
+      這裡採雙匿名，但同頁有單匿名的說法，投稿前向編輯部或投稿系統確認。
+    time_statement: '"Manuscripts are reviewed by the Editorial Advisory Board. Allow up to 3 months for a publication decision and up to 1 year for publication."（舊版期刊自訂文字；概況頁另有實測中位時間，見 identity.metrics 與 warnings）'
+    author_may_suggest_reviewers: false
+    author_suggestion_note: '"we assign reviewers and cannot accept author recommendations."'
+    requirements:
+      - 稿件須完全去識別；作者資訊只放在另檔的 Title Page
+      - 檔名不得含作者姓名；頁首頁尾不得含姓名
+    src: author_instructions
+
+  openness:
+    data_availability: >-
+      鼓勵（"encouraged to"）：在公開資料庫分享研究資料、附資料可得性聲明、在文中引用資料；不能分享時用聲明說明理由。
+    preregistration: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    src: author_instructions
+
+  authorship:
+    contributions_statement: {status: not_found, checked: 2026-11-29, src: author_instructions, note: 須知頁沒有 Author Contributions 一節}
+    ai: 'AI chatbot（例：ChatGPT）不得列為作者'
+    orcid: 投稿者的 ORCID 必填；共同作者強烈建議在錄取前連結 ORCID（錄取後無法補）。
+    src: author_instructions
+
+  submission:
+    portal: http://mc.manuscriptcentral.com/jccp
+    portal_src: [author_instructions, journal_overview]
+    system: Sage Track（ScholarOne）
+    system_src: author_instructions
+    commitment: '"Submission of a manuscript implies commitment to publish in the journal."'
+    cover_letter: 要附，說明為何適合本刊（"please indicate why you think the manuscript suitable for publication"）
+    preprints: {accepted: true, note: 稿件可已貼在 preprint server；投稿時填 preprint DOI；審查期間不得更新預印本版本, src: author_instructions}
+
+  fees:
+    submission: {value: 0, note: '"There are no fees payable to submit or publish in this journal."', src: author_instructions}
+    apc:
+      amount: 3910
+      currency: USD
+      mandatory: false
+      currency_rates:
+        - {currency: USD, value: 3910}
+        - {currency: GBP, value: 2867.203}
+      as_of: 2026-11-29
+      year: 2026
+      src: [apc_price_list, sage_choice]
+      note: >-
+        Sage Choice（錄取後才可選的混合開放取用）價目表 2026：本刊 US$3910、£2867.203（價目表欄位 "2026 OA APC ($)" 與 "2026 OA APC (£)"，Division HSS）。
+        須知頁寫 "Optional open access publishing is available for a fee via the Sage Choice program, and Open Access agreements"；
+        協議資格以通訊作者所屬機構、錄取時為準。開放取用費不含頁面費與彩色圖費，另計（"Open access fees do not cover page or color charges and are charged separately."）。
+        價目表是否涵蓋所有稿件類型，頁面沒寫。
+    color_print: {note: 彩色圖線上一律彩色且免費；要印刷彩色須付費，錄取後由 Sage 告知金額, src: author_instructions}
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai: 須知頁只寫 AI chatbot 不得列為作者，並指向 Sage 的 ChatGPT 與生成式 AI 政策頁（細節沒有讀）
+    ethics: >-
+      須知頁要求 Statements and Declarations：Ethical considerations（含審查委員會全名、所屬機構與核准號，或豁免）、
+      Consent to participate、Consent for publication、Declaration of conflicting interest、Funding statement、Data availability；不適用的也要寫 "Not applicable"。
+    clinical_trials: 須依 ICMJE 在 WHO 認可的登錄機構註冊，註冊資訊放在摘要末尾
+    permissions: 須取得並提供所有非自己持有的著作的轉載許可
+    copyright: 錄取後簽 Sage 的 Journal Contributor’s Publishing Agreement（專屬授權，作者保有著作權）
+    src: author_instructions
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - >-
+    作者須知頁的規定預設收合；只讀頁面的收合狀態會讀到一個沒有任何規定的 3 KB 頁面。重新驗證時要先點 "Show all sections"。
+  - >-
+    本刊不收心理計量研究：官方範圍寫 "does not publish psychometric studies of test construction or validation. Studies that compare scale performance or factor structure among
+    different cultural groups are also not considered"。以量表編製、效度驗證、跨文化比較量表表現或因素結構為主的稿件不在收稿範圍。
+  - >-
+    審稿型態在同一頁前後矛盾：Key information 寫 "Single anonymized"，Peer review policy 寫 "Double-anonymized" 且要求三份獨立審查。本記錄採雙匿名；投稿前向編輯部或投稿系統確認。
+  - >-
+    編輯人選不一致。編輯委員會頁寫 2026 年 3 月起由 Theodore Bartholomew 與 Antonio Terracciano 擔任 Co-Editors-in-Chief，Sylvia Xiaohua Chen 是 "Outgoing Editor-in-Chief"，
+    Deborah L. Best 是 Special Issues Editor（Emerita）。作者須知頁仍把 Chen 列為 Editor 與聯絡人，且在 Article types 一節稱 Best 為 "current Editor"；概況頁也把 Best 列為 Special Issues Editor 聯絡人。
+    要聯絡編輯時以編輯委員會頁為準，並確認。
+  - >-
+    須知頁寫 "Allow up to 3 months for a publication decision and up to 1 year for publication"，這是舊版期刊自訂文字（上限說法）；概況頁的實測中位時間是第一輪審查 80 天、
+    投稿到錄取 302 天、錄取到上線 46 天，口徑不同（中位數對上限），兩者並列供參考。
+  - >-
+    須知頁寫稿件由 "the Editorial Advisory Board" 審查，Peer review policy 寫 "Editorial Board" 成員可擔任審稿人；兩處用詞不同，沒有說明差別。
+  - >-
+    Statements and Declarations 要放在稿件末尾（"at the end of your submitted article"），與 Theory & Psychology 等刊放在 Title Page 的做法不同；去識別稿件時要留意。
+  - >-
+    概況頁寫每年八期；篇幅的 15 至 35 頁是 "normally"，須知頁寫較長的稿件在符合條件時也會被考慮。

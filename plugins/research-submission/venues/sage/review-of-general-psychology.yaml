@@ -1,0 +1,334 @@
+--- # research-submission venue record
+# 內容擷取自 Sage Journals 的本刊作者須知、期刊首頁、概況與指標頁、編輯委員會頁，2026-11-29；收錄資料取自 Clarivate MJL 與 SCImago。
+#
+# 出版關係：本刊由 Sage 出版與代管（Sage Journals 平台、MJL 出版社欄 "SAGE PUBLICATIONS INC"），頁尾版權寫
+# "American Psychological Association Division 1 (Society for General Psychology)"；概況頁寫
+# "the official publication of the Society for General Psychology, Division 1 of the American Psychological Association"。
+# 作者須知頁有一處寫 "This allows APA to check submissions for potential overlap"，是 APA 期刊範本的殘留字句；投稿走 Sage 的系統。
+
+schema_version: 1
+id: sage/review-of-general-psychology
+kind: journal
+family: sage-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: author_instructions
+    role: authoritative
+    url: https://journals.sagepub.com/author-instructions/RGP
+    note: >-
+      期刊代碼大寫。規定本體預設收合在 "Show all sections" 之後：收合時 innerText 只有約 3.4 KB（沒有任何規定），
+      點開後約 29 KB。用 Safari 讀時要先點 "Show all sections"（頁內的按鈕，一次點開全部）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5490 bytes）"
+      validity:
+        must_contain: "Manuscripts are normally between 5000 to 10,000 words"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_overview
+    role: supporting
+    url: https://journals.sagepub.com/overview-metric/RGP
+    note: >-
+      概況與指標頁。頁首的決定時間與接受率是預設可見；JCR、Scopus、Google Scholar 的數值在 "Metrics" 分頁底下，
+      還要點開 "Journal Citation Reports" 等三個摺疊區才讀得到；收錄資料庫在 "Abstracting and indexing" 分頁。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（Sage 對所有 journals.sagepub.com 頁面皆如此）"
+      validity:
+        must_contain: "Time from submission to acceptance"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: journal_home
+    role: supporting
+    url: https://journals.sagepub.com/home/RGP
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5424 bytes）"
+      validity:
+        must_contain: "seeks to publish innovative theoretical, conceptual, or methodological articles"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: editorial_board
+    role: supporting
+    url: https://journals.sagepub.com/editorial-board/RGP
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403"
+      validity:
+        must_contain: "Associate Editors"
+        min_extracted_chars: 800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 1089-2680）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以 MJL 這邊沒有取得 JCR 類別與分區；
+      IF 與名次改用 Sage 概況頁（journal_overview）的 JCR 區塊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=14698&tip=sid&clean=0
+    note: SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋結果取得 sid 14698）。頁面的出版社欄仍寫 American Psychological Association，與 Sage 的出版關係不一致，本記錄的出版社取 MJL 與 Sage。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5598 bytes）"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Review of General Psychology
+  abbreviation: RGP
+  publisher: Sage
+  publisher_evidence: >-
+    MJL 出版社欄 "SAGE PUBLICATIONS INC , 2455 TELLER RD, THOUSAND OAKS, USA, CA, 91320"；期刊在 Sage Journals 平台；
+    投稿走 Sage Track（ScholarOne）。擁有者是 APA 的 Society for General Psychology（Division 1），見檔頭說明。
+  owner: Society for General Psychology, Division 1 of the American Psychological Association（journal_overview）
+  issn: {print: "1089-2680", electronic: "1939-1552", src: author_instructions}
+  issn_cross_check: "MJL 搜尋 1089-2680 得 ISSN / eISSN 1089-2680 / 1939-1552；SCImago 頁 ISSN 10892680, 19391552。三處一致。"
+  homepage: https://journals.sagepub.com/home/RGP
+  open_access:
+    value: hybrid
+    src: author_instructions
+    note: 'Key information 寫 "Access: Subscription"；"Optional open access publishing is available for a fee via the Sage Choice program"'
+  frequency: {status: not_found, checked: 2026-11-29, src: [journal_home, author_instructions]}
+  editor:
+    name: Richard M. Lerner
+    affiliation: Tufts University, USA
+    title: Editor
+    src: editorial_board
+    associate_editors: [Andrea Ettekal, G. John Geldhof, Wolfgang Wiedermann, Nora Wiium, Pei-Jung (Annie) Yang]
+    note: 編輯委員會頁的姓名與所屬；本記錄不收編輯的信箱。
+  editorial_office:
+    email: iaryd.pubs@gmail.com
+    note: >-
+      作者須知頁 Contact us 寫 "You can direct any questions to the journal’s editorial office: RGP Admin"，後面接這個信箱。
+      是期刊編輯部的行政信箱，不是個人信箱。
+    src: author_instructions
+  external_ids:
+    crossref: "1089-2680"
+    openalex: issn:1089-2680
+    scimago: "14698"
+  indexing:
+    web_of_science:
+      scie: false
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 1089-2680 得 1 筆 Exact Match Found（REVIEW OF GENERAL PSYCHOLOGY），Web of Science Core Collection 欄只列
+        "Social Sciences Citation Index"；Additional 欄列 Current Contents Social And Behavioral Sciences、Essential Science Indicators。
+        沒有 SCIE、ESCI、AHCI。搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選），所以缺席是有效的負面結果。
+    publisher_stated:
+      list: [Cabell's Directory (Psychology and Psychiatry), Current Contents - Social & Behavioral Sciences, SSCI, "EBSCO: CINAHL Complete", "EBSCO: CINAHL Plus", ERIH PLUS, OCLC, PsycINFO, RILM, Scopus]
+      src: journal_overview
+      note: Sage 概況頁 "Abstracting and indexing" 分頁的清單，是出版社自述；SSCI 一項已用 MJL 核對相符。
+  metrics:
+    impact_factor:
+      value: 2.9
+      system: JCR
+      provider: Clarivate
+      label: 2 year impact factor
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+      note: '概況頁 Metrics 分頁寫 "Sources: Journal Citation Reports from Clarivate, 2025"；頁首與 Metrics 分頁都是 2.9。'
+    impact_factor_5yr:
+      value: 4.5
+      system: JCR
+      provider: Clarivate
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+    category_rank:
+      - {system: JCR, year: 2025, category: "Psychology, Multidisciplinary", rank: "53 out of 223", metric: 2-year impact factor, src: journal_overview}
+      - {system: JCR, year: 2025, category: "Psychology, Multidisciplinary", rank: "40 out of 223", metric: 5-year impact factor, src: journal_overview}
+    jci: {value: 1.07, rank: "50 out of 222", category: "Psychology, Multidisciplinary", system: JCR, year: 2025, as_of: 2026-11-29, src: journal_overview}
+    citescore: {value: 7.8, rank: "24 out of 220", category: Psychology (all), provider: Scopus, as_of: 2026-11-29, src: journal_overview, note: 頁面標 "Scopus®, 2024 release"}
+    sjr:
+      value: 1.509
+      year: 2025
+      h_index: 133
+      as_of: 2026-11-29
+      src: [scimago, journal_overview]
+      note: SCImago 頁 "SJR 2025 1.509 Q1"，H-Index 133，涵蓋 1997-2026；Sage 頁的 SJR 也是 1.509（Psychology (all) 23 out of 220）。
+    quartiles:
+      - {system: SJR, category: Psychology (miscellaneous), quartile: Q1, year: 2025, rank: "32 of 347", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#32 of 347 in Psychology (miscellaneous) (Q1, 2025)'；逐年表 2022–2025 皆 Q1"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: [mjl, journal_overview]
+      note: >-
+        Sage 頁給的是 JCR 名次（見 category_rank），沒有分區；MJL 的 "View profile page" 需登入，本次未查 JCR 本身。
+        上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate:
+      value: 9.7
+      unit: percent
+      basis: >-
+        Sage 頁定義："The percentage of manuscripts accepted out of all submissions that received a final decision (accept or reject) within the previous calendar year.
+        This includes all article types."
+      as_of: 2026-11-29
+      src: journal_overview
+    time_to_first_decision:
+      value: 8
+      unit: days
+      statistic: median
+      basis: >-
+        Sage 頁定義："The median number of days between submission and first editorial decision. The first editorial decision is defined as desk rejection,
+        referral to another journal, or invitation of peer reviewers." 頁面說明該區的數值是前 12 個月、每季更新、涵蓋所有稿件類型。
+      as_of: 2026-11-29
+      src: journal_overview
+    time_in_peer_review: {value: 72, unit: days, statistic: median, basis: "第一輪審查：從發出審稿邀請到作出審查決定", as_of: 2026-11-29, src: journal_overview}
+    time_submission_to_acceptance:
+      value: 155
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days between the date of submission of a manuscript and the date of editorial acceptance."；前 12 個月、每季更新'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_acceptance_to_publication: {value: 21, unit: days, statistic: median, as_of: 2026-11-29, src: journal_overview}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      Review of General Psychology seeks to publish innovative theoretical, conceptual, or methodological articles that cross-cut the traditional subdisciplines of psychology.
+      The journal contains articles that advance theory, evaluate and integrate research literatures, provide a new historical analysis, or discuss new methodological developments in …
+    aims_verbatim_src: journal_home
+    aims_verbatim_note: 首頁的簡介在 "…" 處截斷（接 "View full journal description"）。
+    scope_statement: >-
+      "The Review of General Psychology publishes theoretical, conceptual, and methodological articles that have a range of foci, including human subjectivity, historical, theoretical, or critical studies of psychology,
+      and global, international, or indigenous perspectives on general psychology. Articles may draw on the psychological sciences and/or the psychological humanities and may contribute to dialogues with cognate fields
+      in the social or human sciences, including science and technology studies."
+    scope_statement_src: [journal_overview, author_instructions]
+
+  article_types:
+    - {id: article, label: 理論、概念與方法論文章, src: author_instructions}
+    - {id: other_types, status: not_found, checked: 2026-11-29, note: 作者須知頁沒有列出其他文章類型（例如評論、書評）, src: author_instructions}
+
+  length:
+    value: 15000
+    unit: words
+    recommended_range: [5000, 10000]
+    includes: [references]
+    statement: >-
+      "Manuscripts are normally between 5000 to 10,000 words. Depending on the topic they may be as long as 15,000 words in length, inclusive of references."
+    src: author_instructions
+
+  abstracts:
+    - id: main
+      max_words: 200
+      structure: unstructured
+      required_at: submission
+      placement: 標題與正文之間
+      src: author_instructions
+      note: '"an unstructured abstract of up to 200 words ... that concisely states the purpose of the research, major findings, and conclusions"；含臨床試驗者須在摘要末尾附註冊機構名稱、網址與註冊號。'
+  keywords:
+    min: 3
+    max: 7
+    src: author_instructions
+    note: '頁面寫 "a minimum of 3-7 keywords, listed after the abstract"，措辭是 minimum 加範圍，這裡記為 3–7 個。'
+
+  formatting:
+    style_manual: {name: APA reference style, src: author_instructions, note: '"The journal follows the APA reference style."；頁面沒有寫 APA 版次'}
+    file_formats: {preferred: Word, template: "不必用範本，但標題層級與段落要清楚", src: author_instructions}
+    spacing: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    line_numbers: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    figures: {resolution_dpi: 300, numbering: 依文中出現順序連續編號, src: author_instructions}
+    title_page:
+      required: true
+      contents: [文章標題, 全部作者姓名與所屬, 通訊作者聯絡資訊, 謝辭, 利益衝突聲明, 經費聲明, 倫理核准與知情同意聲明, 資料可得性聲明, 其他可能洩漏身分的資訊]
+      note: 去識別的稿件檔與 Title Page 分開上傳；檔名與頁首頁尾不得含作者姓名。
+      src: author_instructions
+
+  review:
+    type: double_anonymized
+    reviewers_required: 2
+    statement: >-
+      "Review of General Psychology adheres to a rigorous double-anonymized reviewing policy in which the identity of both the reviewer and author are always concealed from both parties.
+      Two independent reviews are required for a manuscript to reach a Revise or Accept decision."
+    author_may_suggest_reviewers: false
+    author_suggestion_note: '"we assign reviewers and cannot accept author recommendations."'
+    requirements:
+      - 稿件須完全去識別；作者資訊只放在另檔的 Title Page
+      - 檔名不得含作者姓名；頁首頁尾不得含姓名
+    src: author_instructions
+
+  openness:
+    data_availability: >-
+      鼓勵（"encouraged to"）：在公開資料庫分享研究資料、附資料可得性聲明、在文中引用資料；不能分享時用聲明說明理由。Title Page 須有 Data availability 一節。
+    preregistration: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    src: author_instructions
+
+  authorship:
+    contributions_statement: 投稿系統會請列出每位作者的貢獻；稿件的 Author Contributions 標題放在 Acknowledgements 之後。
+    ai: 'AI chatbot（例：ChatGPT）不得列為作者'
+    orcid: 投稿者的 ORCID 必填；共同作者強烈建議在錄取前連結 ORCID（錄取後無法補）。
+    src: author_instructions
+
+  submission:
+    portal: https://mc.manuscriptcentral.com/rgp
+    portal_src: journal_overview
+    system: Sage Track（ScholarOne）
+    system_src: author_instructions
+    preprints: {accepted: true, note: 稿件可已貼在 preprint server；投稿時填 preprint DOI；審查期間不得更新預印本版本, src: author_instructions}
+    similarity_screening: 對照 40+ million 篇學術文獻與開放網路內容（author_instructions）
+
+  fees:
+    submission: {value: 0, note: '"There are no fees payable to submit or publish in this journal."', src: author_instructions}
+    apc:
+      amount: {status: not_published, checked: 2026-11-29, src: author_instructions}
+      mandatory: false
+      note: >-
+        作者須知頁寫 "Optional open access publishing is available for a fee via the Sage Choice program, and Open Access agreements ..."，
+        金額沒有寫在本刊的須知或概況頁；Sage Choice 的價目表沒有讀。開放取用費不含頁面費與彩色圖費，另計。
+    color_print: {note: 彩色圖線上一律彩色；要印刷彩色須付費，錄取後再告知金額, src: author_instructions}
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai: 須知頁指向 Sage 的 AI 使用政策，並寫明 AI 使用須揭露、有被禁止的用法（細節在 Sage 政策頁，沒有讀）
+    ethics: >-
+      Title Page 須有 Statements and Declarations：Ethical considerations（含審查委員會全名、所屬機構與核准號，或豁免）、
+      Consent to participate、Consent for publication、Declaration of conflicting interest、Funding statement、Data availability；不適用的也要寫 "Not applicable"。
+    clinical_trials: 須依 ICMJE 在 WHO 認可的登錄機構註冊，註冊資訊放在摘要末尾
+    permissions: 須取得並提供所有非自己持有的著作的轉載許可
+    src: author_instructions
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - >-
+    作者須知頁的規定預設收合；只讀頁面的收合狀態會讀到一個沒有任何規定的 3 KB 頁面。重新驗證時要先點 "Show all sections"。
+  - >-
+    投稿須用雙匿名格式：去識別稿件與 Title Page 分開上傳。
+  - >-
+    篇幅依官方說法 "normally between 5000 to 10,000 words ... as long as 15,000 words in length, inclusive of references"，15,000 字是「可長到」的上限，含參考文獻。
+  - >-
+    本刊不接受作者推薦審稿人（"cannot accept author recommendations"）。

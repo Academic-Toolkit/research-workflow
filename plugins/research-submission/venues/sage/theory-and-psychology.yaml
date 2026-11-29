@@ -1,0 +1,431 @@
+--- # research-submission venue record
+# 內容擷取自 Sage Journals 的本刊作者須知、期刊首頁、概況與指標頁、編輯委員會頁，與 Sage Choice 頁及其 2026 年價目表，2026-11-29；
+# 收錄資料取自 Clarivate MJL，SCImago 頁取分區。全部經 Safari 讀頁面文字（document.body.innerText）取得。
+#
+# 本刊期刊代碼是 TAP（不是 T&P 或 THP）。須知頁的內容全部藏在 "Show all sections" 後面，見 warnings。
+# 概況頁的 "Aims and scope" 與 "Metrics" 是同一頁底下的分頁，要點分頁才讀得到。
+
+schema_version: 1
+id: sage/theory-and-psychology
+kind: journal
+family: sage-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: author_instructions
+    role: authoritative
+    url: https://journals.sagepub.com/author-instructions/TAP
+    note: >-
+      期刊代碼大寫（TAP）。規定本體預設收合在 "Show all sections" 之後：收合時 innerText 只有約 3.3 KB（沒有任何規定），
+      點開後約 31.7 KB。用 Safari 讀時要先點頁內的 "Show all sections"（一次點開全部）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5490 bytes 的 Cloudflare 挑戰頁（title 為 'Just a moment...'）"
+      validity:
+        must_contain: "Normally articles are 5000-8000 words"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_overview
+    role: supporting
+    url: https://journals.sagepub.com/overview-metric/TAP
+    note: >-
+      概況與指標頁。頁首的決定時間與接受率預設可見；JCR、Scopus、Google Scholar 的數值在 "Metrics" 分頁底下，
+      還要點開 "Journal Citation Reports" 等三個摺疊區才讀得到；收錄資料庫在 "Abstracting and indexing" 分頁；
+      "Aims and scope" 分頁要在分頁載入完成後點，太早點會讀到空白。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Time from submission to acceptance"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: journal_home
+    role: supporting
+    url: https://journals.sagepub.com/home/TAP
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5424 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "fully peer-reviewed bi-monthly forum for theoretical and meta-theoretical analysis in psychology"
+        min_extracted_chars: 2000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: editorial_board
+    role: supporting
+    url: https://journals.sagepub.com/editorial-board/TAP
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5478 bytes 的 Cloudflare 挑戰頁"
+      validity:
+        must_contain: "Associate Editors"
+        min_extracted_chars: 800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: sage_choice
+    role: supporting
+    url: https://www.sagepub.com/journals/information-for-authors/publishing-options/hybrid-open-access-sage-choice
+    note: >-
+      Sage 的 Hybrid Open Access（Sage Choice）說明頁，作者須知頁的 "Sage Choice program" 連結（https://www.sagepub.com/sage-choice-msg）轉址到此。
+      頁面說明 Sage Choice 只在稿件錄取後提供，並附 2026 年各刊 APC 的價目表（見 apc_price_list）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 47667 bytes 的 'Request blocked | Sage' 頁"
+      validity:
+        must_contain: "Hybrid Open Access (Sage Choice) APCs 2026"
+        min_extracted_chars: 1800
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: apc_price_list
+    role: supporting
+    url: https://www.sagepub.com/docs/default-source/rp-pages/info-for-authors/hybrid-oa-sage-choice/sage-choice-price-list-2026---external.xlsx?sfvrsn=4e6e819b_8
+    note: >-
+      sage_choice 頁的 "Download XLSX"（Sage Choice 價目表 2026，115 KB）。檔案對 curl 回 403，所以是在已載入 sage_choice 頁的 Safari 分頁內以
+      同源 XHR 取回檔案後，用 Python 解開 xlsx 讀；欄位為 Journal Title、Journal Code、ISSN、EISSN、Division、2026 OA APC ($)、2026 OA APC (£)、Journal URL。
+      本刊那一列：Journal Code L747、ISSN 0959-3543、EISSN 1461-7447、Division HSS、US$3910、£2867.203。
+      這是二進位檔，verify.py 抽不出文字，重新驗證要由人或代理重取並讀。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 46553 bytes 的 HTML 擋頁（不是 xlsx）"
+      validity:
+        must_contain: "2026 OA APC ($)"
+        min_extracted_chars: 100000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 0959-3543）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以沒有取得 JCR 類別與分區；
+      IF 與名次改用 Sage 概況頁（journal_overview）的 JCR 區塊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼，查詢結果不在 HTML 裡"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=15324&tip=sid&clean=0
+    note: SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋 0959-3543 的結果取得 sid 15324）。頁面也列有編輯的個人信箱，本記錄不收。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 + 5586 bytes 的 Cloudflare 挑戰頁"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Theory & Psychology
+  abbreviation: T&P
+  publisher: Sage
+  publisher_evidence: >-
+    MJL 出版社欄 "SAGE PUBLICATIONS LTD , 105 Bunhill Row, LONDON, England, EC1Y 8LZ"；期刊在 Sage Journals 平台；投稿走 Sage Track（ScholarOne）。
+  affiliated_society: International Society for Theoretical Psychology (ISTP)（概況頁："Theory & Psychology is affiliated with the International Society for Theoretical Psychology"）
+  issn: {print: "0959-3543", electronic: "1461-7447", src: author_instructions}
+  issn_cross_check: "MJL 搜尋 0959-3543 得 ISSN / eISSN 0959-3543 / 1461-7447；SCImago 頁 ISSN 09593543, 14617447；Sage 價目表同。三處一致。"
+  homepage: https://journals.sagepub.com/home/TAP
+  open_access:
+    value: hybrid
+    src: author_instructions
+    note: 'Key information 寫 "Access: Subscription"；"Optional open access publishing is available for a fee via the Sage Choice program"'
+  frequency: {value: "六期（bi-monthly）", src: [journal_home, journal_overview], note: '首頁 "bi-monthly"；概況頁 "Published six times a year"'}
+  editor:
+    name: Thomas Teo
+    affiliation: York University, Canada
+    title: Editor
+    src: editorial_board
+    note: 編輯委員會頁的姓名與所屬；本記錄不收編輯的信箱。
+  editorial_office:
+    status: not_published
+    checked: 2026-11-29
+    src: author_instructions
+    note: >-
+      作者須知頁 Contact us 寫 "You can direct any questions to the journal’s editorial office:" 後面接的是主編個人的姓名、系所通訊地址與個人信箱，
+      沒有公務信箱；投稿本身走 Sage Track，不是寄到那個信箱。要寄信時看來源頁。
+  external_ids:
+    crossref: "0959-3543"
+    openalex: issn:0959-3543
+    scimago: "15324"
+  indexing:
+    web_of_science:
+      scie: false
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 0959-3543 得 1 筆 Exact Match Found（THEORY & PSYCHOLOGY），Web of Science Core Collection 欄只列 "Social Sciences Citation Index"；
+        Additional 欄列 Current Contents Social And Behavioral Sciences、Essential Science Indicators。沒有 SCIE、ESCI、AHCI。
+        搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選），所以缺席是有效的負面結果。
+    publisher_stated:
+      list: [Academic Search Premier, Alternative Press Index, British Humanities Index, Business Source Corporate, "Cumulative Index to Nursing and Allied Health Literature (CINAHL)", Current Contents / Social and Behavioral Sciences, International Bibliography of the Social Sciences, Linguistics and Language Behavior Abstracts, PsycINFO, Social SciSearch, Social Sciences Citation Index (SSCI), Sociological Abstracts, "（另有 e-Psyche、Family Index、IBZ 等多項，見來源頁）"]
+      src: journal_overview
+      note: Sage 概況頁 "Abstracting and indexing" 分頁的清單，是出版社自述；SSCI 一項已用 MJL 核對相符。清單沒有列 Scopus，但 Sage 頁的指標區有 Scopus 的 CiteScore 與 SJR，SCImago 也有本刊。
+  metrics:
+    impact_factor:
+      value: 1.8
+      system: JCR
+      provider: Clarivate
+      label: 2 year impact factor
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+      note: '概況頁 Metrics 分頁寫 "Sources: Journal Citation Reports from Clarivate, 2025"（Sage 沒說這是 JCR 的哪一年資料）；頁首與 Metrics 分頁都是 1.8。'
+    impact_factor_5yr:
+      value: 1.6
+      system: JCR
+      provider: Clarivate
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_overview
+    category_rank:
+      - {system: JCR, year: 2025, category: "Psychology, Multidisciplinary", rank: "102 out of 223", metric: 2-year impact factor, src: journal_overview}
+      - {system: JCR, year: 2025, category: "Psychology, Multidisciplinary", rank: "130 out of 223", metric: 5-year impact factor, src: journal_overview}
+    jci: {value: 0.68, rank: "105 out of 222", category: "Psychology, Multidisciplinary", system: JCR, year: 2025, as_of: 2026-11-29, src: journal_overview}
+    immediacy_index: {value: 0.300, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    eigenfactor: {value: 0.00135, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    article_influence: {value: 0.652, system: JCR, as_of: 2026-11-29, src: journal_overview}
+    citescore:
+      value: 3.5
+      provider: Scopus
+      ranks: ["History and Philosophy of Science 23 out of 254", "Psychology (all) 103 out of 220"]
+      as_of: 2026-11-29
+      src: journal_overview
+      note: 頁面標 "Scopus®, 2024 release"
+    sjr:
+      value: 0.588
+      year: 2025
+      h_index: 73
+      as_of: 2026-11-29
+      src: [scimago, journal_overview]
+      note: SCImago 頁 "SJR 2025 0.588 Q1"，H-Index 73，涵蓋 1991-2026；Sage 頁的 SJR 也是 0.588（Psychology (all) 104 out of 220；History and Philosophy of Science 26 out of 254，Scopus 2024 release）。
+    quartiles:
+      - {system: SJR, category: History and Philosophy of Science, quartile: Q1, year: 2025, rank: "32 of 233", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#32 of 233 in History and Philosophy of Science (Q1, 2025)'"}
+      - {system: SJR, category: Psychology (miscellaneous), quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago,
+         note: "SCImago 逐年分區表 2025 列；該類別的名次頁面沒有顯示"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: [mjl, journal_overview]
+      note: >-
+        Sage 頁給的是 JCR 名次（見 category_rank），沒有分區；MJL 的 "View profile page" 需登入，本次未查 JCR 本身。
+        上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate:
+      value: 10.0
+      unit: percent
+      basis: >-
+        Sage 頁定義："The percentage of manuscripts accepted out of all submissions that received a final decision (accept or reject) within the previous calendar year.
+        This includes all article types."
+      as_of: 2026-11-29
+      src: journal_overview
+    time_to_first_decision:
+      value: 5
+      unit: days
+      statistic: median
+      basis: >-
+        Sage 頁定義："The median number of days between submission and first editorial decision. The first editorial decision is defined as desk rejection,
+        referral to another journal, or invitation of peer reviewers." 這不是審稿結果的時間。頁面說明該區的數值是前 12 個月、每季更新、涵蓋所有稿件類型。
+      as_of: 2026-11-29
+      src: journal_overview
+    time_in_peer_review:
+      value: 68
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days a paper spends in the first round of peer review, calculated by the date peer review invitations are sent and the date a peer review decision is rendered."'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_submission_to_acceptance:
+      value: 187
+      unit: days
+      statistic: median
+      basis: 'Sage 頁定義："The median number of days between the date of submission of a manuscript and the date of editorial acceptance."；前 12 個月、每季更新'
+      as_of: 2026-11-29
+      src: journal_overview
+    time_acceptance_to_publication: {value: 49, unit: days, statistic: median, as_of: 2026-11-29, src: journal_overview}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      "Theory & Psychology is a fully peer reviewed forum for theoretical and meta-theoretical analysis in psychology. It focuses on the emergent themes at the centre of
+      contemporary psychological debate. Its principal aim is to foster theoretical dialogue and innovation within the discipline, serving an integrative role for a wide psychological audience."
+    aims_verbatim_src: journal_overview
+    scope_statement: >-
+      "Theory & Psychology publishes scholarly and expository papers which explore significant theoretical developments within and across such specific sub-areas as: cognitive, social,
+      personality, developmental, clinical, perceptual, or biological psychology. It also publishes, and particularly encourages, work with a broader meta-theoretical intent, examining such issues as
+      the conceptual frameworks and foundations of psychology, its historical underpinnings, its relation to other human sciences, its methodological commitments, its ideological assumptions,
+      and its political and institutional contexts. Interdisciplinary analyses addressing psychological topics are welcomed."
+    scope_statement_src: journal_overview
+    topics_listed: >-
+      philosophy of science and psychology、cognition and intentionality、forms of explanation in psychology、criteria of theory evaluation、the social basis of psychological knowledge、
+      the history of psychological theories and methods、the utilization of psychological knowledge、critical theory and methods in psychology、feminist theory and methods in psychology、
+      rhetoric and argumentation in psychological theory（概況頁的 "including but not limited to" 清單）
+    audience: >-
+      "Articles are clearly written, for a general audience, without excessive use of specialized terminology. Articles also adhere to the APA's 'Guidelines to Reduce Bias in Language'
+      (Publication Manual, 6th ed)."（概況頁原文寫 6th ed；須知頁寫參考 APA 第 7 版，兩處版次不同）
+    src: journal_overview
+
+  article_types:
+    - {id: article, label: 一般論文, length: "normally 5000-8000 words, up to 10,000 words", src: author_instructions}
+    - {id: notes_or_comments, label: Notes or comments, limits: 不超過 2500 字, src: author_instructions}
+    - id: book_review
+      label: Regular Book Review 與 Review Essay
+      limits: Regular Book Review 約 1,000 字；Review Essay 是評論同一主題多本書的全長論文
+      note: 書評通常由編輯邀稿，也接受書籍推薦與自薦審稿人；須知頁指向 Book Review Editor 洽詢
+      src: author_instructions
+    - {id: special_issue, label: Special Issues, note: 須知頁指向另一頁說明如何提案（未讀）, src: author_instructions}
+    - {id: topical_sections, label: 目前徵稿中的主題專區, note: 須知頁連到 call-for-papers 頁（https://journals.sagepub.com/page/tap/call-for-papers），本記錄未讀, src: author_instructions}
+
+  length:
+    value: 10000
+    unit: words
+    recommended_range: [5000, 8000]
+    includes: [abstract, references]
+    includes_note: 官方文字另含 footnotes（"including abstract, footnotes, and references"）；schema 的 includes 列舉沒有 footnotes
+    statement: >-
+      "Normally articles are 5000-8000 words, but may be as long as 10,000 words (including abstract, footnotes, and references) depending on the subject matter.
+      Papers that are longer than 10,000 words are returned to authors for trimming."
+    src: author_instructions
+
+  abstracts:
+    - id: main
+      max_words: 250
+      structure: unstructured
+      required_at: submission
+      placement: 標題與正文之間
+      src: author_instructions
+      note: '"Abstract should not exceed 250 words."；含臨床試驗者須在摘要末尾附註冊機構名稱、網址與註冊號，否則不予考慮。'
+  keywords:
+    min: 4
+    src: author_instructions
+    note: '頁面寫 "a minimum of 4-5 keywords, listed after the abstract"，措辭是 minimum 加範圍，沒有寫上限；這裡只記下限 4。'
+
+  formatting:
+    style_manual:
+      name: APA Publication Manual
+      edition: 7
+      src: author_instructions
+      note: '"Theory & Psychology conforms to the publication style of the American Psychological Association. Authors are encouraged to consult the Publication Manual of the American Psychological Association (7th edition)."'
+    file_formats: {preferred: Word, template: "不必用範本，但標題層級與段落要清楚", src: author_instructions}
+    spacing: {value: double, note: '"Type double-spaced, including notes and references, and without justification."', src: author_instructions}
+    quotations: 'Use double quote marks for quotations, single for quotations within quotations.'
+    notes: 'Notes should appear as endnotes, not footnotes.'
+    line_numbers: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    figures: {resolution_dpi: 300, numbering: 依文中出現順序連續編號, src: author_instructions}
+    title_page:
+      required: true
+      contents: [文章標題, 全部作者姓名與所屬, 通訊作者聯絡資訊, 謝辭, 利益衝突聲明, 經費聲明, 倫理核准與知情同意聲明, 資料可得性聲明, 其他可能洩漏身分的資訊, 約 100 字的作者簡介（biographical note）]
+      note: >-
+        去識別的稿件檔與 Title Page 分開上傳；檔名與頁首頁尾不得含作者姓名。作者簡介 "about 100 words, outlining their areas of research and recent publications"
+        寫在須知頁的 Reference 段與 Files 段。
+      src: author_instructions
+    reporting_guidelines: '須知頁寫 "Your manuscript must follow the relevant EQUATOR Network reporting guidelines, depending on the type of study" 並要上傳對應的檢核表。'
+
+  review:
+    type: double_anonymized
+    reviewers_required: 2
+    statement: >-
+      "The journal adheres to a rigorous double-anonymized reviewing policy in which the identity of both the reviewer and author are always concealed from both parties.
+      Two independent reviews are required for a manuscript to reach a Revise or Accept decision."
+    reviewer_name_note: >-
+      概況頁（Aims and scope 分頁）寫 "The reviewer may at their own discretion opt to reveal their name to the author in their review but our standard policy practice is for both identities to remain concealed."
+    exceptions: 社論與書評可以不需要兩份獨立審查
+    author_may_suggest_reviewers: false
+    author_suggestion_note: '"we assign reviewers and cannot accept author recommendations."'
+    requirements:
+      - 稿件須完全去識別；作者資訊只放在另檔的 Title Page
+      - 檔名不得含作者姓名；頁首頁尾不得含姓名
+    src: author_instructions
+
+  openness:
+    data_availability: >-
+      鼓勵（"encouraged to"）：在公開資料庫分享研究資料、附資料可得性聲明、在文中引用資料；不能分享時用聲明說明理由。Title Page 須有 Data availability 一節。
+    preregistration: {status: not_found, checked: 2026-11-29, src: author_instructions}
+    src: author_instructions
+
+  authorship:
+    contributions_statement: >-
+      須知頁 Statements and declarations 一節列的聲明沒有 Author Contributions 這一項；投稿系統是否要求列貢獻，本頁沒寫。
+    ai: 'AI 程式不得列為作者（"An AI program cannot be listed as an author of a Theory & Psychology article."）'
+    orcid: 投稿者的 ORCID 必填；共同作者強烈建議在錄取前連結 ORCID（錄取後無法補）。
+    src: author_instructions
+
+  submission:
+    portal: https://mc.manuscriptcentral.com/thpsyc
+    portal_src: journal_overview
+    system: Sage Track（ScholarOne）
+    system_src: author_instructions
+    language: 只收英文（"Theory & Psychology publishes exclusively in English."）
+    cover_letter: 要附，說明為何適合本刊（"please indicate why you think the manuscript suitable for publication"）
+    preprints: {accepted: true, note: 稿件可已貼在 preprint server；投稿時填 preprint DOI；審查期間不得更新預印本版本, src: author_instructions}
+
+  fees:
+    submission: {value: 0, note: '"There are no fees payable to submit or publish in this journal."', src: author_instructions}
+    apc:
+      amount: 3910
+      currency: USD
+      mandatory: false
+      currency_rates:
+        - {currency: USD, value: 3910}
+        - {currency: GBP, value: 2867.203}
+      as_of: 2026-11-29
+      year: 2026
+      src: [apc_price_list, sage_choice]
+      note: >-
+        Sage Choice（錄取後才可選的混合開放取用）價目表 2026：本刊 US$3910、£2867.203（價目表欄位 "2026 OA APC ($)" 與 "2026 OA APC (£)"，Division HSS）。
+        須知頁寫 "Optional open access publishing is available for a fee via the Sage Choice program, and Open Access agreements"；
+        協議資格以通訊作者所屬機構、錄取時為準。開放取用費不含頁面費與彩色圖費，另計（"Open access fees do not cover page or color charges and are charged separately."）。
+        價目表是否涵蓋所有稿件類型，頁面沒寫。
+    color_print: {note: 彩色圖線上一律彩色；要印刷彩色須付費，錄取後再告知金額, src: author_instructions}
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai: >-
+      本刊有自己的 AI 政策："Text generated from AI, machine learning, or similar algorithmic tools cannot be used in articles published in Theory & Psychology,
+      nor can the accompanying figures, images, or graphics be the products of such tools, unless fully disclosed and explicit permission granted from the editors."
+      投稿時須揭露 AI 使用，未適當揭露可能被視為 scientific misconduct。另指向 Sage 的 AI 政策頁（未讀）。
+    ethics: >-
+      Title Page 須有 Statements and Declarations：Ethical considerations（含審查委員會全名、所屬機構與核准號，或豁免）、
+      Consent to participate、Consent for publication、Declaration of conflicting interest、Funding statement、Data availability；不適用的也要寫 "Not applicable"。
+    clinical_trials: 須依 ICMJE 在 WHO 認可的登錄機構註冊，註冊資訊放在摘要末尾
+    permissions: 須取得並提供所有非自己持有的著作的轉載許可
+    copyright: 錄取後簽 Sage 的 Journal Contributor’s Publishing Agreement（專屬授權，作者保有著作權）
+    src: author_instructions
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - >-
+    作者須知頁的規定預設收合；只讀頁面的收合狀態會讀到一個沒有任何規定的 3 KB 頁面。重新驗證時要先點 "Show all sections"。
+  - >-
+    本刊 AI 政策比 Sage 通用政策嚴：AI 產生的文字、圖像、圖表原則上不得出現在文章中，除非充分揭露並取得編輯明確許可。
+  - >-
+    投稿須用雙匿名格式：去識別稿件與 Title Page 分開上傳。
+  - >-
+    篇幅是 "normally 5000-8000 words"，最長 10,000 字（含摘要、註釋、參考文獻），超過 10,000 字的稿件會被退回修剪。
+  - >-
+    須知頁寫 Book Review Editor 是 Jeffery Yen，編輯委員會頁的 Book Review Editor 是 Davood Gozli；兩處不一致，投書評相關事務前先向編輯部確認。
+  - >-
+    概況頁（Aims and scope）寫引用依 APA 第 6 版的 "Guidelines to Reduce Bias in Language"，須知頁寫 APA 第 7 版；以須知頁為準，有疑問問編輯部。
+  - >-
+    概況頁還有一個 "call-for-papers" 連結（目前徵稿的主題專區），須知頁也提到；本記錄沒有讀那一頁，投稿前先看有沒有適合的專區。

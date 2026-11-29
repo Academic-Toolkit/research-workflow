@@ -1,0 +1,334 @@
+--- # research-submission venue record
+# 內容擷取自 Taylor & Francis Online 上 Philosophical Psychology 的官方頁面（期刊首頁、About this journal、Instructions for authors）、
+# SCImago、Clarivate Master Journal List，2026-11-29。期刊代碼 cphp20 由期刊首頁的連結確認（Submit 連結 journalCode=cphp20）。
+# 讀取方式：tandfonline.com 對 curl 回 403（約 5.5 KB 的挑戰頁，不同頁面大小不同），SCImago 回 403 挑戰頁，MJL 是 JS 單頁應用，
+# 三者都只能用瀏覽器（Safari）讀 document.body.innerText。
+# Instructions for authors 頁尾 "Updated 26th October 2026"。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: taylor-francis/philosophical-psychology
+kind: journal
+family: taylor-francis-journals
+status: active
+
+sources:
+  - id: instructions
+    role: authoritative
+    url: https://www.tandfonline.com/action/authorSubmission?show=instructions&journalCode=cphp20
+    note: >-
+      Instructions for authors：About the Journal（可收文章類型）、Open Access、Peer Review、Preparing Your Paper（結構、字數上限、
+      format-free submission、Checklist）、Submitting Your Paper、Data Sharing Policy、Publication Charges。頁尾 "Updated 26th October 2026"。
+      這是 Taylor & Francis 的標準版面，多數段落是全品牌通用文字（本記錄未逐刊比對）；本刊專屬的有：可收文章類型、10,000 字上限、
+      200 字摘要、6 個關鍵字、ScholarOne 投稿系統與 double blind 審稿。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,694 bytes 的挑戰頁（兩本期刊的 instructions 頁大小相同，不能用大小區分）"
+      validity:
+        must_contain: "This title utilises format-free submission"
+        min_extracted_chars: 20000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: about
+    role: authoritative
+    url: https://www.tandfonline.com/journals/cphp20/about-this-journal
+    note: >-
+      Aims and scope、Journal metrics（IF、CiteScore、SJR、速度、接受率）、Editorial board（Editor-in-Chief、Associate Editors）、
+      Abstracting and indexing、Open access、Society information。Journal metrics 的數字標 "(2025)"。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,543 bytes 的挑戰頁"
+      validity:
+        must_contain: "devoted to developing and strengthening the links between philosophy and the psychological sciences"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: supporting
+    url: https://www.tandfonline.com/journals/cphp20
+    note: >-
+      期刊首頁：簡介、投稿系統連結（ScholarOne，mc.manuscriptcentral.com/cphp）、最新文章、目前卷期（Volume 39, Issue 8, 2026）。
+      首頁的簡介文字與 About 頁的 aims and scope 相同。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403，5,465 bytes 的挑戰頁"
+      validity:
+        must_contain: "Go to submission site"
+        min_extracted_chars: 4000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=12824&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（Applied Psychology、Philosophy 各一）、H-index。
+      sid 12824 由 journalsearch.php?q=0951-5089&tip=iss 的搜尋結果取得（單一結果）。curl 回 403 挑戰頁。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "Philosophical Psychology"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Philosophical Psychology
+  publisher: Taylor & Francis（Routledge 品牌；MJL 出版社欄寫 ROUTLEDGE JOURNALS, TAYLOR & FRANCIS LTD）
+  publisher_src: journal_home
+  issn: {print: "0951-5089", electronic: "1465-394X"}
+  issn_src: mjl
+  issn_cross_check: >-
+    T&F 的期刊頁面文字沒有直接寫 ISSN；ISSN 以 MJL 結果列 "ISSN / eISSN: 0951-5089 / 1465-394X" 與 SCImago "ISSN 09515089, 1465394X"
+    （2026-11-29）為準，文章 DOI 前綴 10.1080/09515089 也與印刷版 ISSN 一致。
+  homepage: https://www.tandfonline.com/journals/cphp20
+  open_access:
+    value: hybrid
+    src: about
+    note: 原文 "Philosophical Psychology is a hybrid open access journal that is part of the Taylor & Francis Open Select publishing program"。
+  editor:
+    name: Lisa Bortolotti
+    title: Editor-in-Chief
+    affiliation: University of Birmingham, UK and University of Ferrara, Italy
+    src: about
+  society_affiliation: {names: [ESPP, BPA], src: journal_home, note: 首頁標 "Affiliated with ESPP and BPA"；About 頁列有 European Society for Philosophy and Psychology 與 British Philosophical Association 的會員訂閱優惠}
+  external_ids:
+    scimago: "12824"
+    crossref: "0951-5089"
+    openalex: issn:0951-5089
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "0951-5089"
+      mjl_title_string: "PHILOSOPHICAL PSYCHOLOGY"
+      mjl_publisher_string: "ROUTLEDGE JOURNALS, TAYLOR & FRANCIS LTD , 2-4 PARK SQUARE, MILTON PARK, ABINGDON, ENGLAND, OXON, OX14 4RN"
+      src: mjl
+      note: >-
+        搜尋 0951-5089 得 1 筆 "Exact Match Found"，Web of Science Core Collection 欄只列 Social Sciences Citation Index；
+        沒有 SCIE、AHCI、ESCI。
+    publisher_stated:
+      src: about
+      note: >-
+        出版社頁面自述的收錄清單含 "Social Sciences Citation Index" 與 "Thomson Reuters Arts & Humanities Citation Index"；
+        MJL 的 Web of Science Core Collection 欄只列 SSCI，沒有 AHCI。收錄以 MJL 為準。
+      list: [Current Abstracts, Educational Research Abstracts Online, Linguistics and Language Behavior Abstracts, OCLC, Periodicals Index Online,
+             Philosopher's Index, Philosophy Research Index, ProQuest Central, PsycINFO, International Philosophical Bibliography, SCOPUS,
+             Social Sciences Citation Index, Thomson Reuters Arts & Humanities Citation Index]
+  metrics:
+    impact_factor:
+      value: 1.7
+      year: 2025
+      as_of: 2026-11-29
+      src: about
+      note: >-
+        About 頁 Journal metrics 標 "1.7 (2025) Impact Factor"；頁面沒有寫來源是 JCR，本次未另以 JCR 核對（JCR 需登入）。
+    impact_factor_5yr: {value: 2.0, year: 2025, as_of: 2026-11-29, src: about}
+    citescore: {value: 3.6, year: 2025, as_of: 2026-11-29, src: about, note: 頁面標 "3.6 (2025) CiteScore (Scopus)"，最佳分區 Q1}
+    snip: {value: 1.405, year: 2025, as_of: 2026-11-29, src: about}
+    sjr: {value: 0.793, year: 2025, as_of: 2026-11-29, src: about, note: SCImago 頁同為 0.793}
+    h_index: {value: 63, as_of: 2026-11-29, src: scimago}
+    annual_downloads: {value: 403000, unit: "annual downloads/views", as_of: 2026-11-29, src: about}
+    quartiles:
+      - {system: SJR, category: Philosophy, subject_area: Arts and Humanities, quartile: Q1, rank: "54 of 871", year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 頁首總覽 "#54 of 871 in Philosophy (Q1, 2025)"}
+      - {system: SJR, category: Applied Psychology, subject_area: Psychology, quartile: Q2, year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 列 2025 年與 2024 年皆為 Q2；頁面不給這個類別的名次}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: JCR 需登入，本次未查。出版社 About 頁自述 "Q2 Impact Factor Best Quartile"（沒有寫類別，也沒有說明來源是 JCR），未核對，不列入 quartiles。
+    acceptance_rate:
+      value: 27
+      unit: percent
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "27% acceptance rate"（Speed/acceptance 區塊，沒有標年份）；頁面沒有寫分母與統計期間
+    time_to_first_decision:
+      value: 16
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "16 days avg. from submission to first decision"，沒有寫統計期間與是否含直接退稿
+    time_submission_to_first_post_review_decision:
+      value: 72
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "72 days avg. from submission to first post-review decision"
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: about}
+    time_acceptance_to_online_publication:
+      value: 14
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "14 days avg. from acceptance to online publication"
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [about, instructions]
+    aims_and_scope_verbatim: >-
+      Philosophical Psychology is an international journal devoted to developing and strengthening the links between philosophy and the
+      psychological sciences, both as basic sciences and as employed in applied settings, by publishing original, peer-refereed contributions
+      to this expanding field of study and research.
+      The journal publishes empirical and conceptual work relevant to debates in philosophy and ethics, and philosophical work relevant to
+      research in the psychological sciences. This includes issues and methods developed in a variety of disciplinary areas including the
+      cognitive, social, and affective sciences, neuroscience, comparative psychology, clinical psychology, psychopathology, psychiatry,
+      psychoanalysis, educational psychology, health psychology, analytic philosophy, moral psychology, phenomenology, history of psychology,
+      and experimental philosophy.
+      As well as psychologists and philosophers, the journal’s readers and contributors include neuroscientists, linguists, computer scientists,
+      biologists, and sociologists — reporting experimental, theoretical, and clinical work which relates to underlying philosophical interests.
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [about, instructions],
+                                note: aims and scope 與 instructions for authors 都沒有列出排除的主題}
+    scimago_subject_areas: [Arts and Humanities / Philosophy, Psychology / Applied Psychology]
+    scimago_subject_areas_src: scimago
+
+  article_types:
+    - id: original
+      label: Original articles
+      src: instructions
+    - id: book_review
+      label: Book reviews
+      src: instructions
+    - id: comment
+      label: Comment（首頁最新文章列表的文章標籤，不是投稿規定）
+      src: journal_home
+      note: 首頁最新文章列表有 "Comment" 與 "Research Article" 兩種標籤；Instructions for authors 只列 "original articles, book reviews"，沒有說 Comment 的規格。
+
+  length:
+    value: 10000
+    unit: words
+    scope: >-
+      原文："A typical paper for this journal should be no more than 10,000 words, inclusive of the abstract, tables, references, figure captions."
+      寫的是 "typical" 與 "should be"，不是硬性上限。
+    src: instructions
+
+  abstracts:
+    - id: single
+      max_words: 200
+      structure: unstructured
+      src: instructions
+      note: 原文 "Should contain an unstructured abstract of 200 words."
+
+  keywords: {max: 6, src: instructions, note: 原文 "No more than 6 keywords."}
+
+  formatting:
+    format_free_submission: true
+    file_formats: [Word, rtf, odt, PDF, LaTeX]
+    file_format_note: 原文 "Authors may submit their paper in any scholarly format or layout"；LaTeX 要先轉成 PDF 上傳並另附原始檔 zip；修訂階段須提供可編輯版本。
+    reference_style: 任何一致的學術引用格式；錄取後由 T&F 套用期刊格式
+    english_only: true
+    spelling: 美式或英式皆可，但須一致
+    figures: 1200 dpi 線稿、600 dpi 灰階、300 dpi 彩色；PS、JPEG、TIFF 或 Word
+    src: instructions
+
+  structure:
+    order: 標題頁；摘要；關鍵字；正文；致謝；利益聲明；參考文獻；附錄；表（各自一頁）；圖；圖說
+    src: instructions
+
+  authorship:
+    taxonomy: CRediT
+    note: 原文 "Submitting authors should be prepared to submit CRediT roles for themselves and their co-authors"
+    src: instructions
+
+  review:
+    type: double_blind
+    statement: >-
+      原文（instructions）："it will then be double blind peer reviewed by independent, anonymous expert referees."
+      原文（about）："All peer review is double anonymized and original articles are typically reviewed by two expert referees."
+      兩處用語不同（double blind / double anonymized），記錄採 double_blind，視為同義。
+    preprint_note: 已張貼預印本的稿件無法保證匿名
+    src: [instructions, about]
+
+  openness:
+    data_sharing: Taylor & Francis Basic Data Sharing Policy（鼓勵分享，不強制）；投稿時會被問是否有關聯資料集
+    data_availability_statement: 有關聯資料集時須提供
+    src: instructions
+
+  submission:
+    portal: https://mc.manuscriptcentral.com/cphp
+    portal_src: journal_home
+    system: ScholarOne Manuscripts
+    note: 首頁連結寫 http://mc.manuscriptcentral.com/cphp；Instructions 寫 "uses ScholarOne Manuscripts"。
+
+  fees:
+    submission: {value: 0, note: 原文 "There are no submission fees, publication fees or page charges for this journal."（訂閱路徑）}
+    apc:
+      amount: {status: not_found, checked: 2026-11-29, src: [about, instructions],
+               note: 頁面只寫 "Use our APC finder to view the APC for this journal"，APC finder 是另一個工具，本次未使用}
+      mandatory: false
+      applies_when: 只有選擇 Open Select 開放取用時才付；原文 "If you choose not to publish open access in this journal, there is no APC."
+      src: about
+    color_print:
+      value: 300
+      currency: GBP
+      per: figure
+      note: >-
+        原文 "Charges for color figures in print are £300 per figure ($400 US Dollars; $500 Australian Dollars; €350). For more than 4 color
+        figures, figures 5 and above will be charged at £50 per figure"；線上彩色圖免費。
+      src: instructions
+
+  policies:
+    generative_ai:
+      disclosure_required: true
+      note: 須有聲明（沒用也要寫沒用）
+      src: instructions
+    originality_screening: 使用 Crossref 相似度檢查
+    conflict_of_interest: {disclosure_required: true, name: Disclosure statement, src: instructions}
+    funding_statement_required: true
+    consent: 涉及人類參與者須說明已取得知情同意
+
+cycle:
+  applies_to: null
+  rolling_calls: []
+  special_issues_listed:
+    status: not_applicable
+    note: >-
+      首頁列有已成集的專題（例如 "As If We Had Minds: The Prospects of Mental Fictionalism"，Created 30 Sep 2026，客座編輯為 Tamas Demeter 與 Adam Toon）
+      與 Volume 39 Issue 7 的特刊；這些是已刊或籌畫中的專題，不是開放徵稿，本次沒有讀到徵稿截止日。
+    src: journal_home
+
+warnings:
+  - >-
+    About 頁與 MJL 的收錄不一致：出版社頁面自述有 Arts & Humanities Citation Index，MJL 只列 SSCI；以 MJL 為準。
+  - >-
+    Impact Factor 與 "Q2 Impact Factor Best Quartile" 是 T&F 頁面自述，本次沒有在 JCR 核對；引用時要註明出處是出版社頁面。
+  - >-
+    10,000 字是 "typical" 與 "should be"，是指引而非硬性上限；官方沒有寫超過時的處理方式。

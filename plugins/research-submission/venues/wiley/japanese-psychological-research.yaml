@@ -1,0 +1,377 @@
+--- # research-submission venue record
+# 內容擷取自 Wiley Online Library 的 Japanese Psychological Research 官方頁面（期刊首頁、About 的 Overview、
+# Author Guidelines、Editorial Board、Journal Metrics、Contact）、SCImago 與 Clarivate Master Journal List，2026-11-29。
+# 讀取方式：Wiley 的頁面用 Safari 讀（document.body.innerText）；curl 對本刊網址回 HTTP 403 的挑戰頁。
+# MJL 是 JS 單頁應用，只能在頁內查詢。MJL 查 eISSN 1468-5884 得 1 筆；查印刷版 ISSN 0021-5368 得 0 筆。
+# 本刊沒有 Open Access／APC 頁：Wiley 慣用的 /homepage/fundedaccess.html 在本刊回 404，首頁導覽列也沒有 Open Access 連結，
+# 所以 APC 與出版模式在本記錄標 not_published，見 requirements.fees 與 warnings。
+# 收錄緣由：語料庫缺這本；補錄日本心理學期刊，供 choose-venue 比較用。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: wiley/japanese-psychological-research
+kind: journal
+family: wiley-journals
+status: active
+
+sources:
+  - id: author_guidelines
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/14685884/homepage/forauthors.html
+    note: >-
+      Author Guidelines 本體（2025 年 7 月更新）：稿件類型與字數、格式、摘要與關鍵字、參考文獻、投稿系統、錄用後事項。
+      頁面連到 JPA Publication Manual 的英文 PDF（psych.or.jp/wp-content/uploads/2017/09/jpr_publication_manual.pdf）與稿件範本頁，
+      本記錄沒有讀那兩個檔案。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（約 5.6 KB，2026-11-29 實測）；本記錄所有 Wiley 來源皆如此"
+      validity:
+        must_contain: "Japanese Psychological Research accepts three kinds of manuscripts"
+        min_extracted_chars: 4000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/14685884
+    note: >-
+      期刊首頁：Edited By、Online／Print ISSN、版權歸屬、scope 簡述、Journal Metrics 的 CiteScore 與 IF，以及兩行未標年份的
+      自述數字（首次決定 60.6 天、接受率 40.29%）。最新文章每週都在變，hash 會因此變動；比對時看 must_contain 與指標那幾行即可。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Established in 1954, Japanese Psychological Research"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: overview
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/page/journal/14685884/homepage/productinformation.html
+    note: Aims and Scope 與 Abstracting and Indexing Information（出版社自述的收錄清單）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Social Sciences Citation Index (Clarivate Analytics)"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/14685884/homepage/editorialboard.html
+    note: Executive Editor、Chief Editor、副編輯與編委名單（只記 Executive Editor 與 Chief Editor）。頁面同時列出日本心理學會的郵寄地址。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Yoshiyuki Ueda, Kyoto University"
+        min_extracted_chars: 2000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_metrics
+    role: authoritative
+    url: https://onlinelibrary.wiley.com/journal/14685884/journal-metrics
+    note: >-
+      Wiley 指標頁：2025 CiteScore（Scopus）、Journal Citation Indicator 與 Journal Impact Factor（Clarivate）、全文瀏覽數、刊出篇數、
+      作者與讀者的國家分布。本刊的指標頁沒有接受率與審稿時間（同一出版社的 Asian Journal of Social Psychology 的指標頁有）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "2025 Journal Impact Factor (Clarivate)"
+        min_extracted_chars: 1200
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: contact
+    role: supporting
+    url: https://onlinelibrary.wiley.com/page/journal/14685884/homepage/contact.html
+    note: 列出編輯部（Editorial Office）與 Production Editor 兩個信箱，都是職務信箱。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403 的挑戰頁（2026-11-29 實測）"
+      validity:
+        must_contain: "Editorial Office:"
+        min_extracted_chars: 600
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=15352&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（每個類別各一）、H-index、Scope。sid 15352 由
+      journalsearch.php?q=1468-5884&tip=iss 的搜尋結果取得（搜尋頁只列這一筆）。
+      curl 回 403 挑戰頁（2026-11-29 實測本刊網址：HTTP 403、5586 bytes），只能用瀏覽器讀。
+      頁面的 How to publish 欄列有一個信箱，那是 SCImago 轉載的資料，不是期刊官網，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5586-byte challenge page"
+      validity:
+        must_contain: "Japanese Psychological Research"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼（2026-11-29 實測：HTTP 200、11428 bytes），沒有任何期刊資料。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Japanese Psychological Research
+  publisher: Wiley（代表日本心理學會 Japanese Psychological Association 出版）
+  publisher_src: [journal_home, author_guidelines]
+  issn: {print: "0021-5368", electronic: "1468-5884"}
+  issn_src: journal_home
+  issn_note: >-
+    兩個 ISSN 取自期刊首頁（"Online ISSN:1468-5884"、"Print ISSN:0021-5368"）。MJL 查 1468-5884 得 1 筆，
+    顯示 "ISSN / eISSN: 1468-5884"（只列一個 ISSN）；查 0021-5368 得 0 筆。
+  homepage: https://onlinelibrary.wiley.com/journal/14685884
+  founded: 1954
+  open_access:
+    status: not_published
+    checked: 2026-11-29
+    src: [journal_home, author_guidelines]
+    note: >-
+      首頁寫 "Articles are free to read for anyone, ensuring global reach and maximum accessibility."，文章列表標 "Free Access"；
+      Author Guidelines 沒有出版模式（訂閱、混合或全開放）與 APC 的說明，期刊也沒有 Open Access 頁。
+  editor_in_chief:
+    status: not_applicable
+    checked: 2026-11-29
+    src: editorial_board
+    note: 編輯部沒有 Editor-in-Chief 的稱呼；見下方 executive_editor 與 chief_editor。
+  executive_editor: {name: Jun-ichiro Kawahara, affiliation: Hokkaido University, src: editorial_board, note: '首頁 "Edited By: Professor Jun-ichiro Kawahara"'}
+  chief_editor: {name: Yoshiyuki Ueda, affiliation: Kyoto University, src: editorial_board}
+  editorial_office:
+    role: Editorial Office
+    email: jpaednew@psych.or.jp
+    src: contact
+  production_office:
+    role: Production Editor
+    email: JPR@wiley.com
+    src: contact
+  society: Japanese Psychological Association（頁面 "Published on behalf of the Japanese Psychological Association"）
+  external_ids:
+    crossref: "1468-5884"
+    openalex: issn:1468-5884
+  indexing:
+    web_of_science: {scie: false, ssci: true, esci: false, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Social Sciences Citation Index
+      additional_indexes: [Biological Abstracts, BIOSIS Previews, Current Contents Social And Behavioral Sciences, Essential Science Indicators]
+      checked: 2026-11-29
+      search_issn: "1468-5884"
+      mjl_title_string: "JAPANESE PSYCHOLOGICAL RESEARCH"
+      mjl_publisher_string: "WILEY , 111 RIVER ST, HOBOKEN, USA, NJ, 07030-5774"
+      src: mjl
+      note: >-
+        搜尋 1468-5884 得 1 筆 "Exact Match Found"，Web of Science Core Collection 欄只列 Social Sciences Citation Index；
+        沒有 SCIE、AHCI、ESCI。搜尋印刷版 ISSN 0021-5368 得 0 筆。
+    publisher_stated:
+      src: overview
+      note: 出版社頁面自述的收錄清單含 Social Sciences Citation Index、Journal Citation Reports/Social Science Edition、SCOPUS、PsycINFO 等；SSCI 以上方 MJL 為準。
+      list: [Academic Search (EBSCO Publishing), Academic Search Alumni Edition (EBSCO Publishing), Academic Search Premier (EBSCO Publishing), Biological Abstracts (Clarivate Analytics), BIOSIS Previews (Clarivate Analytics), "Current Contents: Social & Behavioral Sciences (Clarivate Analytics)", Current Index to Statistics (ASA/IMS), Ergonomics Abstracts (EBSCO Publishing), InfoTrac (GALE Cengage), Journal Citation Reports/Social Science Edition (Clarivate Analytics), Psychology & Behavioral Sciences Collection (EBSCO Publishing), Psychology Collection (GALE Cengage), PsycINFO/Psychological Abstracts (APA), RILM Abstracts of Music Literature (RILM), SCOPUS (Elsevier), Social Sciences Citation Index (Clarivate Analytics)]
+  metrics:
+    impact_factor:
+      value: 0.6
+      year: 2025
+      as_of: 2026-11-29
+      src: journal_metrics
+      note: >-
+        Wiley 指標頁標 "2025 Journal Impact Factor (Clarivate): 0.6"；首頁摘要同為 0.6。本次未另以 JCR 核對（JCR 需登入）。
+    journal_citation_indicator: {value: 0.28, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    citescore: {value: 3.1, year: 2025, as_of: 2026-11-29, src: journal_metrics, note: 頁面標示來源為 Scopus}
+    sjr: {value: 0.408, year: 2025, as_of: 2026-11-29, src: scimago}
+    h_index: {value: 40, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: "Psychology (miscellaneous)", subject_area: Psychology, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago}
+    quartile_note: >-
+      SCImago 頁首總覽 #190 of 347 in Psychology (miscellaneous)（Q3, 2025）；只有這一個類別。 以上是 SJR 分區，不是 JCR。
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: >-
+        JCR 分區與名次需登入 Clarivate JCR，本次未查；出版社頁面只自述 IF，沒有列分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate:
+      value: 40.29
+      unit: percent
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        期刊首頁的自述 "Acceptance rate：40.29%"，前面編號 "2"；頁面沒有標年份、期間或分母，Wiley 指標頁沒有這個數字。
+    time_to_first_decision:
+      value: 60.6
+      unit: days
+      as_of: 2026-11-29
+      src: journal_home
+      basis: >-
+        期刊首頁的自述 "Submission to first decision：60.6 days"，前面編號 "1"；頁面沒有標年份、期間、是平均或中位數，Wiley 指標頁沒有這個數字。
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: [journal_home, journal_metrics]}
+    full_text_views: {value: 271775, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+    articles_published: {value: 55, year: 2025, as_of: 2026-11-29, src: journal_metrics}
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [overview, journal_home]
+    aims_and_scope_verbatim:
+      - >-
+        Japanese Psychological Research (JPR), the flagship journal of the Japanese Psychological Association, is a peer-reviewed journal publishing high-impact research from all areas of scientific psychology.
+      - >-
+        JPR publishes Original Articles, Brief Reports, and Reviews. JPR welcomes high quality articles from researchers in Japan and any part of the world, which employ novel approaches and contribute to advancing psychological research of broad interest and theoretical significance.
+    home_verbatim: >-
+      Established in 1954, Japanese Psychological Research, the flagship journal of the Japanese Psychological Association, publishes high-impact research from all areas of scientific psychology. We welcome articles from researchers in Japan and any part of the world, which employ novel approaches and contribute to advancing psychological research of broad interest and theoretical significance. Articles are free to read for anyone, ensuring global reach and maximum accessibility.
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [overview, journal_home, author_guidelines]}
+
+  article_types:
+    - id: original_article
+      label: Original Article
+      word_limit: 10000
+      description: >-
+        原文："in principle, an original article should present research results, theoretical discussion, and a clear conclusion based on the description of problems, experiments, surveys, and case studies. It should also include new methods, skills, and data that are useful for conducting research, such as the development of new experimentation equipment and analysis programs, the creation of new psychological measurement scales, as well as database construction."
+      src: author_guidelines
+    - id: brief_report
+      label: Brief Report
+      word_limit: 5000
+      description: >-
+        原文列六種：(a) 對已發表報告的追加檢驗、(b) 發現新事實、(c) 重要的新觀察、(d) 少數個案報告、(e) 要快速發表的結果、(f) 以探索性想法為基礎的報告。
+      src: author_guidelines
+    - id: review
+      label: Review
+      word_limit: 20000
+      description: >-
+        原文："a review should focus on recent major themes in psychology, explain primary research status, main achievements and problems, and discuss the significance of current and future studies." 另有編輯部邀稿的 "Invited Review"。
+      src: author_guidelines
+
+  length:
+    value: 10000
+    unit: words
+    note: >-
+      原文："Articles cannot exceed 10,000 words (excluding tables, figures, and references)." 這是 Original Article；Brief Report 上限 5,000 字、
+      Review 上限 20,000 字（皆不含表、圖與參考文獻，見 article_types）。
+      原文 "These word count limits apply only to the first submission, and must be noted at the time of submission thereafter."
+    src: author_guidelines
+
+  abstracts:
+    - id: single
+      applies_to: all_manuscripts
+      min_words: 100
+      max_words: 175
+      note: 原文 "Each manuscript must be accompanied by an abstract of 100-175 words"
+      src: author_guidelines
+
+  keywords: {min: 3, max: 5, note: "英文關鍵字，依重要性排序", src: author_guidelines}
+
+  running_head: {max_characters: 50, note: "含空格，打在獨立一頁", src: author_guidelines}
+
+  formatting:
+    language: 英文
+    style_manual: >-
+      JPA Publication Manual（以 APA Publication Manual 第 7 版為基礎）；英文 PDF 與日文版連結由 Author Guidelines 提供。
+    paper_and_margins: A4 直向，四邊至少 3 公分。
+    units: 使用 SI 單位。
+    references: >-
+      內文用作者姓氏加括號年份；文末依姓氏字母排序；期刊名用全名。
+    tables_figures: 表與圖各放在獨立頁面，用阿拉伯數字依出現順序編號。
+    template: Author Guidelines 連到稿件範本頁（psych.or.jp/publication/temp_jpr），本記錄沒有讀範本頁。
+    src: author_guidelines
+
+  review:
+    type:
+      status: not_published
+      checked: 2026-11-29
+      src: author_guidelines
+    selection_procedure: >-
+      原文："Original Articles, Brief Reports, and Reviews are reviewed by reviewers and the final decision regarding acceptance is made by the Editorial Board. Manuscripts may be returned for revision."
+      頁面沒有說明審稿是單匿名、雙匿名或公開，也沒有審稿人數。
+    number_of_reviewers: {status: not_published, checked: 2026-11-29, src: author_guidelines}
+    src: author_guidelines
+
+  integrity:
+    plagiarism_screening: 使用抄襲偵測系統；投稿即同意稿件可能被與已發表作品比對。
+    ethics_bodies: 期刊是 COPE（Committee on Publication Ethics）會員。
+    duplicate_submission: >-
+      Wiley 頁面連到 JPA 的重複投稿政策（PDF）；本記錄沒有讀那份 PDF。
+    preprints: {status: not_published, checked: 2026-11-29, src: author_guidelines, note: Author Guidelines 沒有 preprint 條文}
+    ai_policy: {status: not_published, checked: 2026-11-29, src: author_guidelines}
+    data_sharing: {status: not_published, checked: 2026-11-29, src: author_guidelines, note: 首頁有 Open Science 連結（指向 Wiley Author Services 的通用頁），Author Guidelines 本身沒有資料或材料分享條文}
+    src: author_guidelines
+
+  submission:
+    portal: https://www.editorialmanager.com/jpr-jpa/
+    system: Editorial Manager
+    note: 原文 "Authors must supply an email address as all correspondence will be by email."
+    contact: jpaednew@psych.or.jp
+    contact_src: contact
+    after_acceptance: >-
+      通訊作者會收到 email，到 Author Services 透過 Wiley Author Licensing Service（WALS）代表全體作者簽版權授權；
+      HTML 校樣須在收到 email 後 48 小時內寄回；製作完成後先以 Early View 上線（可用 DOI 引用）。
+      原文 "Wiley will dispose of all hardcopy and electronic material two months after publication."
+    src: [author_guidelines, contact]
+
+  fees:
+    submission: {status: not_published, checked: 2026-11-29, src: author_guidelines}
+    apc: {status: not_published, checked: 2026-11-29, src: [author_guidelines, journal_home],
+          note: Author Guidelines 與首頁沒有 APC 或出版模式的文字；本刊沒有 Wiley 慣用的 Open Access 頁（/homepage/fundedaccess.html 回 404）}
+    src: author_guidelines
+
+cycle:
+  applies_to: null
+
+warnings:
+  - >-
+    篇幅上限依稿件類型不同：Original Article 10,000 字、Brief Report 5,000 字、Review 20,000 字，都不含表、圖與參考文獻，
+    且只適用於首次投稿。摘要 100–175 字，關鍵字 3–5 個，running head 不超過 50 字元。
+  - >-
+    審稿制度（單匿名、雙匿名）、preprint、AI 使用、資料與材料分享、APC 與出版模式，Author Guidelines 與首頁都沒有寫；
+    首頁只寫 "Articles are free to read for anyone"。這些欄位標 not_published 是「頁面沒寫」，不是「沒有規定」，
+    投稿前要看 JPA Publication Manual 與投稿系統的說明。
+  - >-
+    首頁的 "Submission to first decision：60.6 days" 與 "Acceptance rate：40.29%" 是沒有標年份與期間的自述數字，
+    與 Wiley 指標頁（沒有這兩項）不是同一個來源；IF 0.6、CiteScore 3.1 是 Wiley 指標頁的 2025 年數字。JCR 分區未查（需登入）；記錄裡的分區是 SJR（SCImago），兩個系統不可互換。
+  - >-
+    MJL 只以 eISSN 1468-5884 查得本刊（SSCI，無 SCIE）；以印刷版 ISSN 0021-5368 查得 0 筆，兩個 ISSN 的差異來自 MJL 的登錄方式，
+    不代表期刊未被收錄。
+  - >-
+    首頁列有一個進行中的特刊徵稿（Self- and Other-Directed Ageism，連到日本心理學會的頁面）；這是特刊的時程，不是期刊的一般規定，
+    本記錄沒有讀那一頁，也不另立 cycle。
+  - >-
+    Wiley 來源 curl 全回 403 挑戰頁，verify.py 只會回 NEEDS_AGENT；不能取代人工用 Safari 重讀頁面。

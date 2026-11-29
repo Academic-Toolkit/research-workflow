@@ -1,0 +1,325 @@
+--- # research-submission venue record
+# 內容擷取自 APA 官方投稿頁、期刊首頁與 Open Access 頁，2026-11-29；收錄資料取自 Clarivate MJL 與 SCImago。
+# 投稿頁頁尾 "Date created: March 2026"。
+
+schema_version: 1
+id: apa/psychological-review
+kind: journal
+family: apa-journals
+status: active
+
+# ─────────────────────────────────────────────────────────────
+sources:
+  - id: submit
+    role: authoritative
+    url: https://www.apa.org/pubs/journals/rev/submit
+    note: >-
+      與 Psychological Methods 同一版型（路徑是 /submit，不是 /submission-guidelines）。2026-11-29 用 Safari 讀：
+      第一次載入停在 Incapsula 挑戰頁（body 0 字元，頁面只有一個 /_Incapsula_Resource 的 iframe），重新載入後正常（innerText 約 31.9 KB，含導覽列與頁尾）。
+      頁面上的 "Editor's Choice" 一節（Selection criteria 列的是 "legal institutions and policy makers"、"legal or policy areas"）
+      與 Psychological Review 的範圍無關，疑為別的 APA 期刊的文字被複製；這一節不收進記錄。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: >-
+        curl 對 /rev、/rev/submit 皆回 HTTP 200 + 212 bytes（Incapsula 挑戰頁，不是 403）；Safari 首次載入同樣落在挑戰頁，重新載入才通過。
+      validity:
+        must_contain: "There is no upper bound on the length of Psychological Review articles"
+        min_extracted_chars: 15000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: supporting
+    url: https://www.apa.org/pubs/journals/rev
+    note: ISSN、出刊頻率、Impact factor 與兩個類別排名、範圍說明、Theoretical Notes。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 + 212 bytes（Incapsula 挑戰頁）"
+      validity:
+        must_contain: "Psychological Review also publishes Theoretical Notes"
+        min_extracted_chars: 3000
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: open_access
+    role: supporting
+    url: https://www.apa.org/pubs/journals/resources/open-access
+    note: >-
+      APA 全體期刊的 Open Access 頁。APC 金額在頁面的 "APA Open Access" 分頁（頁面載入時預設收合，金額在 DOM 內，
+      用 textContent 才讀得到，innerText 讀不到）。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 但只有 925 bytes（挑戰頁）"
+      validity:
+        must_contain: "article processing charge (APC) of $3,500 USD"
+        min_extracted_chars: 2500
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29, extracted_sha256: null}
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN（本次填 0033-295X）、
+      按 #search-button 後讀結果列。結果列的 "View profile page" 需要免費登入（"* Requires free login."），所以 JCR 的類別與分區沒有取得。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 200 + 11428 bytes，只有 SPA 空殼"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=13467&tip=sid&clean=0
+    note: >-
+      SCImago Journal & Country Rank 的本刊頁（由 ISSN 搜尋結果取得 sid 13467）。頁面也列有一個個人信箱與較舊的編輯資訊，本記錄不採用。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 403（5598 bytes）"
+    snapshot: {fetched_at: 2026-11-29, last_verified_at: 2026-11-29}
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Psychological Review
+  abbreviation: REV
+  abbreviation_note: 投稿頁正文寫 "Each issue of REV will honor one manuscript"；網址代碼為 rev
+  publisher: American Psychological Association
+  issn: {print: "0033-295X", electronic: "1939-1471", src: journal_home}
+  issn_cross_check: "MJL 搜尋 0033-295X 得 ISSN / eISSN 0033-295X / 1939-1471；SCImago 頁 ISSN 0033295X, 19391471。三處一致。"
+  homepage: https://www.apa.org/pubs/journals/rev
+  open_access:
+    value: hybrid
+    src: [journal_home, open_access]
+    note: 首頁 "Open access offered"；Open Access 頁 "APC Open Access is offered for all APA subscription-based journals."
+  frequency: {value: "six times a year, beginning in January", src: journal_home}
+  editor:
+    name: Elena L. Grigorenko
+    title: Editor
+    src: [submit, journal_home]
+    note: 投稿頁 "To submit to the editorial office of Elena L. Grigorenko, PhD"。頁面的「editor's office」連結沒有讀；不記信箱。
+  external_ids:
+    crossref: "0033-295X"
+    openalex: issn:0033-295X
+    scimago: "13467"
+  indexing:
+    web_of_science:
+      scie: true
+      ssci: true
+      esci: false
+      as_of: 2026-11-29
+      src: mjl
+      note: >-
+        MJL 搜尋 0033-295X 得 1 筆 Exact Match Found（PSYCHOLOGICAL REVIEW，AMER PSYCHOLOGICAL ASSOC），Web of Science Core Collection 欄列
+        "Science Citation Index Expanded | Social Sciences Citation Index"；Additional 欄列 Current Contents Life Sciences、
+        Current Contents Social And Behavioral Sciences、Essential Science Indicators。沒有列 ESCI 與 AHCI。
+        搜尋時頁面的篩選條件為預設的四項（SCIE、SSCI、AHCI、ESCI 皆勾選）。
+  metrics:
+    impact_factor:
+      value: 5.7
+      as_of: 2026-11-29
+      src: journal_home
+      year: not_stated
+      note: >-
+        首頁寫 "Impact factor 5.7"；頁面沒有標年度，也沒有寫是哪個資料庫（APA 期刊頁的慣例是 Clarivate JCR，但這一頁沒有說，這裡不替它補）。
+    impact_factor_5yr:
+      value: 7.4
+      as_of: 2026-11-29
+      src: journal_home
+      year: not_stated
+      note: 首頁 "5-year impact factor 7.4"；年度與資料庫同上，頁面沒有標。
+    category_rank:
+      - {category: Psychology - Multidisciplinary, rank: "17 of 222", src: journal_home}
+      - {category: Psychology, rank: "8 of 93", src: journal_home}
+    category_rank_note: 兩行是首頁 Impact factor 下方的原樣文字；頁面沒有說明用的是哪一年、哪個系統的排名。
+    sjr:
+      value: 3.222
+      year: 2025
+      h_index: 259
+      as_of: 2026-11-29
+      src: scimago
+      note: SCImago 頁 "SJR 2025 3.222 Q1"，H-Index 259，涵蓋 1894-2026。
+    quartiles:
+      - {system: SJR, category: History and Philosophy of Science, quartile: Q1, year: 2025, rank: "4 of 233", as_of: 2026-11-29, src: scimago,
+         note: "SCImago 頁首 '#4 of 233 in History and Philosophy of Science (Q1, 2025)'；逐年表 2022–2025 皆 Q1"}
+      - {system: SJR, category: Psychology (miscellaneous), quartile: Q1, year: 2025, as_of: 2026-11-29, src: scimago,
+         note: "SCImago 逐年表 2022–2025 皆 Q1；頁面沒有給這個類別的名次"}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      src: mjl
+      note: >-
+        JCR 的類別、分區需登入 Clarivate JCR，本次未查；MJL 結果列的 "View profile page" 也標 "* Requires free login."。
+        APA 首頁只給名次（見 category_rank），沒有分區。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {status: not_published, checked: 2026-11-29, src: [submit, journal_home]}
+    time_to_first_decision: {status: not_published, checked: 2026-11-29, src: [submit, journal_home]}
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: [submit, journal_home]}
+
+# ─────────────────────────────────────────────────────────────
+requirements:
+  refresh: {check_every: P6M, method: extracted_hash_diff}
+
+  scope:
+    aims_verbatim: >-
+      Psychological Review® publishes articles that make important theoretical contributions to any area of scientific psychology,
+      including systematic evaluation of alternative theories. Papers mainly focused on surveys of the literature, problems of method and design,
+      or reports of empirical findings are not appropriate.
+    aims_verbatim_src: journal_home
+    theoretical_notes: >-
+      "Psychological Review also publishes Theoretical Notes—commentaries that contribute to progress in a given subfield of scientific psychology.
+      Such notes include, but are not limited to, discussions of previously published articles, comments that apply to a class of theoretical models
+      in a given domain, critiques and discussions of alternative theoretical approaches, and meta-theoretical discourse on theory testing and related topics."
+    theoretical_notes_src: journal_home
+    out_of_scope_hints:
+      - {case: 以文獻綜述為主的稿件, statement: '"Papers mainly focused on surveys of the literature ... are not appropriate."', src: journal_home}
+      - {case: 以方法與設計問題為主的稿件, statement: '"... problems of method and design ... are not appropriate."', src: journal_home}
+      - {case: 以實證發現報告為主的稿件, statement: '"... or reports of empirical findings are not appropriate."', src: journal_home}
+
+  article_types:
+    - {id: theoretical_article, label: 理論論文（"important theoretical contributions to any area of scientific psychology"）, src: journal_home}
+    - {id: theoretical_note, label: Theoretical Notes, src: journal_home}
+    - id: replication
+      label: 直接複製研究
+      note: '"Psychological Review publishes direct replications if they are relevant to and/or embedded in new or enhanced theories. Submissions should include a mention of the replication in the abstract."'
+      src: submit
+
+  length:
+    value: 15000
+    unit: words
+    limit: none_stated_as_unlimited
+    kind: no_limit_justification_threshold
+    statement: >-
+      "There is no upper bound on the length of Psychological Review articles. However, authors who submit papers with texts longer than 15,000 words
+      will be asked to justify the need for their length."
+    exceptions: >-
+      value: 15000 不是上限，是官網舉出「須說明為何需要這麼長」的字數門檻；上限欄位用 limit: none_stated_as_unlimited 表達。
+      官網沒有說 15,000 字是否含參考文獻、表、圖。
+    src: [submit, journal_home]
+
+  abstracts:
+    - id: main
+      max_words: 250
+      required_at: submission
+      placement: separate_page
+      src: submit
+      note: '"All manuscripts must include an abstract containing a maximum of 250 words typed on a separate page."'
+  keywords: {max: 5, src: submit, note: '"After the abstract, please supply up to five keywords or brief phrases."'}
+
+  formatting:
+    style_manual: {name: APA Publication Manual, edition: 7, src: submit}
+    spacing: {value: double, note: '"Double-space all copy."', src: submit}
+    file_formats:
+      value: ["Microsoft Word", "Open Office"]
+      latex: ".tex 連同 .bbl 或 .bib 壓成一個 ZIP；另須上傳稿件的 PDF 供審查"
+      src: submit
+    typeface: 'All submissions should be clear and readable. An unusual typeface is acceptable only if it is clear and legible.'
+    line_numbers: {status: not_found, checked: 2026-11-29, src: submit}
+    equations:
+      required_tool: [MathType, Equation Editor 3.0]
+      forbidden: Word 2007/2010 內建公式編輯器（轉低解析度圖檔、需重打）
+      src: submit
+    code_in_text: {font: Courier New, size_pt: 8, image_if_over_chars: 40, src: submit}
+    tables: {method: Word Insert Table, forbidden: [tab 對齊, 多餘空格對齊], src: submit}
+    figures:
+      formats: {preferred: [TIFF, JPG], vector: EPS, forbidden: 網頁下載圖}
+      dpi: {color_line_and_halftone: 300, bw_line_and_gray_halftone: 600}
+      color_note: 圖說線上與印刷共用，須用文字說明顏色（例 "the red (dark gray) bars"）
+      src: submit
+
+  structure:
+    required_sections:
+      - {id: transparency_and_openness, placement: Method 章節末尾, applies_to: 實證研究, src: submit}
+    author_note: {sentences: [2, 4], content: 先前散布情形（研討會、listserv、網站、ResearchGate 等）, src: submit}
+
+  review:
+    type: open_default_masked_optional
+    statement: >-
+      "Open (i.e., unmasked) review is the default for this journal, though masked review is an option. If you choose masked review,
+      include authors' names and affiliations only in the cover letter for the manuscript."
+    conditional:
+      - id: masked_review
+        optional: true
+        when: 作者選擇遮蔽審查
+        requirements:
+          - 作者姓名與所屬只放在 cover letter
+          - 稿件本身不得有可辨識身分的線索：補助案號、IRB 所屬機構名稱、自我引用、資料／材料／程式碼／預先註冊的線上連結
+          - 連結可用 OSF 的 view-only link
+    src: submit
+    note: 官網沒有寫審稿人是否被遮蔽身分，也沒有寫審稿人數。
+
+  openness:
+    top_guidelines: {level: disclosure, areas: 8, applies_to: 實證研究, src: submit}
+    transparency_subsection: 'Method 章節要有名為 "Transparency and openness" 的小節，說明遵守 TOP 的做法'
+    data_materials_code: >-
+      含量化分析的 review（例：後設分析）須說明資料與研究材料（例：編碼表）是否放在可信賴的存放庫、在哪裡取得；
+      量化或模擬分析須說明分析程式碼是否公開。
+    preregistration: 須陳述是否預先註冊，註冊了就附連結；鼓勵預先註冊但不強制
+    recommended_repositories: [APA repository on OSF]
+    src: submit
+
+  authorship:
+    taxonomy: CRediT
+    roles: 14
+    written_statement_at_submission: false
+    note: 投稿時系統會請投稿者為每位作者選角色；錄取後在排版階段產生 Author Contributions Statement。
+    src: submit
+
+  submission:
+    portal: Manuscript Submission Portal（Editorial Manager，見 submit 頁 "Submissions are handled only through our Editorial Manager platform"）
+    portal_url_note: 投稿頁的 SUBMIT MANUSCRIPT 鈕連到投稿入口，網址沒有讀出。
+    editor_email_policy: '"Do not submit manuscripts to the editor’s email address."'
+    similarity_screening: 對照 4,000 萬份以上學術文獻與開放網路內容
+    src: submit
+
+  fees:
+    submission: {value: 0, note: '"Submitting a manuscript for peer review is free of charge."', src: open_access}
+    apc:
+      amount: 3500
+      currency: USD
+      mandatory: false
+      as_of: 2026-11-29
+      src: open_access
+      note: >-
+        Open Access 頁 "Open Access in APA’s Hybrid Journals"：「APC Open Access is offered for all APA subscription-based journals. Authors can make their article
+        freely available for an article processing charge (APC) of $3,500 USD.」授權 CC-BY-NC-ND；須在刊出前提出，刊出後不受理。
+        這是 APA 對訂閱制期刊的統一金額，頁面沒有逐刊列表，但本刊首頁寫 "Open access offered"。另有 green 自我典藏免費。
+    color_print: {first: 900, second_additional: 600, each_after: 450, currency: USD, note: 彩色圖在編輯與出版方裁量下印成彩色，且作者同意付費, src: submit}
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai:
+      disclosure_required: true
+      placement: Method 章節
+      citation_required: true
+      authorship: 不得列為作者
+    ethics:
+      republication_as_original: 違反 APA Ethical Principles Standard 8.13
+      data_sharing: 'Standard 8.14；官網期待作者在編輯過程中與刊出後至少五年提供資料'
+      signed_certification: 錄取時，通訊作者須簽 Certification of Compliance with APA Ethical Principles
+    conflict_of_interest: {disclosure_required: true, form: Full Disclosure of Interests}
+    permissions: {required_at: final_acceptance, covers: [測驗材料, 照片, 實驗刺激圖像], note: 來源不明的圖像 APA 可拒收}
+    src: submit
+
+  standards:
+    - {id: jars, label: APA Style JARS（量化、質性、混合方法）, note: 投稿頁要求作者參閱, src: submit}
+    - {id: jars-rec, label: JARS–REC（種族、族裔與文化報告標準）, note: '投稿頁 "Meant for all authors, regardless of research topic"', src: submit}
+    - {id: top-guidelines, level: disclosure, areas: 8, src: submit}
+
+# ─────────────────────────────────────────────────────────────
+cycle:
+  applies_to: null
+
+# ─────────────────────────────────────────────────────────────
+warnings:
+  - 不符合規定的稿件「may be returned without review」（不送審直接退）。
+  - >-
+    審稿預設是公開（不遮蔽作者）審查；要遮蔽須在投稿時選擇，並把作者資訊只放在 cover letter。
+    與 Psychological Bulletin 不同（Bulletin 的作者身分預設不給審稿人）。
+  - >-
+    投稿頁的 "Editor's Choice" 一節文字是關於法律制度與政策（"legal institutions"、"legal or policy areas"），與本刊範圍不符，
+    疑為頁面誤植；不要把它當成本刊的規定。
+  - 本刊不收以文獻綜述、方法與設計問題或實證發現報告為主的稿件（首頁範圍說明）。

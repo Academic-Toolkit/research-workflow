@@ -1,0 +1,408 @@
+--- # research-submission venue record
+# 內容擷取自 APA 官方投稿頁（/submit）、期刊首頁、About 頁、編輯委員頁、徵稿頁與 Open Access 頁，2026-11-29；收錄資料取自 Clarivate MJL 與 SCImago。
+# 投稿頁頁尾 "Date created: March 2026"；Open Access 頁頁尾 "Last updated: January 2026"。
+# 讀取方式：APA 頁面對 curl 回 200 但只有約 920 bytes 的空殼（Incapsula 挑戰頁），改用 Safari 讀 document.body.innerText。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
+
+schema_version: 1
+id: apa/journal-of-theoretical-and-philosophical-psychology
+kind: journal
+family: apa-journals
+status: active
+
+sources:
+  - id: submit
+    role: authoritative
+    url: https://www.apa.org/pubs/journals/teo/submit
+    note: >-
+      與 Psychological Methods 同一版型（路徑是 /submit，不是 /submission-guidelines）。2026-11-29 用 Safari 讀（innerText 約 24 KB，含導覽列與頁尾）；
+      讀取時偶爾落在別的頁面或挑戰頁，要確認讀到的頁面標題是 "Journal of Theoretical and Philosophical Psychology Submission Guidelines" 再採用。
+      頁面把「一般通信寄 editor's office」連到某一個人的信箱，那是個人信箱，不記錄。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: >-
+        curl 對 /teo、/teo/submit、/teo/about、/teo/editorial-board、/resources/open-access 皆回 HTTP 200，大小 920 到 929 bytes
+        （Incapsula 挑戰頁，不是 403）；不同頁面大小幾乎相同，天真的 hash 比對會永遠回報「未變動」。
+      validity:
+        must_contain: "We do not consider manuscripts longer than 40 pages"
+        min_extracted_chars: 10000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://www.apa.org/pubs/journals/teo
+    note: ISSN、出刊頻率、Impact factor、5-year impact factor 與類別名次、範圍說明、編輯姓名。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 + 923 bytes（Incapsula 挑戰頁）"
+      validity:
+        must_contain: "is devoted to fostering discussion at the interface of psychology, philosophy, and metatheory"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: about
+    role: authoritative
+    url: https://www.apa.org/pubs/journals/teo/about
+    note: >-
+      Journal information：範圍說明（含「哪些稿件通常不送審」的段落）、Average lag for online first、Average time to first decision、Rejection rate、
+      Impact factor、5-year impact factor、Journal citation indicator、Founded。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 + 920 bytes（Incapsula 挑戰頁）"
+      validity:
+        must_contain: "Average time to first decision"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: editorial_board
+    role: supporting
+    url: https://www.apa.org/pubs/journals/teo/editorial-board
+    note: 編輯（Editor）與 Associate editors 名單，含所屬單位。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 + 924 bytes（Incapsula 挑戰頁）"
+      validity:
+        must_contain: "Associate editors"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: calls
+    role: supporting
+    url: https://www.apa.org/pubs/journals/teo/calls-for-papers
+    note: 只有一則 general call for papers（滾動收件），沒有主題特刊。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 但只有挑戰頁大小"
+      validity:
+        must_contain: "A general call for papers for the Journal of Theoretical and Philosophical Psychology"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: open_access
+    role: supporting
+    url: https://www.apa.org/pubs/journals/resources/open-access
+    note: >-
+      APA 全體期刊的 Open Access 頁。APC 金額在頁面的 "APA Open Access" 分頁（載入時預設收合；2026-11-29 點開分頁後讀到
+      "APC Open Access is offered for all APA subscription-based journals. Authors can make their article freely available for an article
+      processing charge (APC) of $3,500 USD."）。收合時的 innerText 讀不到金額，要用 textContent 或先點開分頁。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "curl 回 HTTP 200 但只有 929 bytes（挑戰頁）"
+      validity:
+        must_contain: "article processing charge (APC) of $3,500 USD"
+        min_extracted_chars: 2500
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: scimago
+    role: supporting
+    url: https://www.scimagojr.com/journalsearch.php?q=19500157012&tip=sid&clean=0
+    note: >-
+      SCImago（SJR）期刊頁：SJR、分區（Philosophy、Psychology (miscellaneous) 各一）、H-index。
+      sid 19500157012 由 journalsearch.php?q=1068-8471&tip=iss 的搜尋結果取得（單一結果）。curl 回 403 挑戰頁。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "403, 5604-byte challenge page"
+      validity:
+        must_contain: "Journal of Theoretical and Philosophical Psychology"
+        min_extracted_chars: 8000
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+      extracted_sha256: null
+
+  - id: mjl
+    role: supporting
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串；只能在頁內於 #search-box 填 ISSN、按 #search-button 後讀結果列。
+      curl 取 /home 只拿到 11 KB 的空殼。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11428 bytes），查詢結果需在頁內操作"
+    snapshot:
+      fetched_at: 2026-11-29
+      last_verified_at: 2026-11-29
+
+# ─────────────────────────────────────────────────────────────
+identity:
+  name: Journal of Theoretical and Philosophical Psychology
+  abbreviation: JTPP
+  abbreviation_src: submit（Equity, diversity, and inclusion statement 段自稱 "(JTPP)"）
+  publisher: American Psychological Association（首頁 "A publication of" 與頁尾；MJL 出版社欄寫 EDUCATIONAL PUBLISHING FOUNDATION-AMERICAN PSYCHOLOGICAL ASSOC）
+  publisher_src: journal_home
+  issn: {print: "1068-8471", electronic: "2151-3341"}
+  issn_src: journal_home
+  issn_cross_check: "MJL 結果列 'ISSN / eISSN: 1068-8471 / 2151-3341'；SCImago 'ISSN 10688471, 21513341'（2026-11-29）"
+  homepage: https://www.apa.org/pubs/journals/teo
+  founded: 1980
+  founded_src: about
+  frequency: quarterly
+  frequency_src: about（"Published quarterly, beginning in February"）
+  open_access:
+    value: hybrid
+    src: open_access
+    note: 首頁與 About 頁標 "Open access offered"；APA 全體訂閱制期刊都提供 APC 開放取用，另有 green 自我典藏。
+  editor:
+    name: James Cresswell
+    title: PhD
+    affiliation: Ambrose University, Canada
+    src: editorial_board
+    note: >-
+      投稿頁（2026-11-29 讀）：投稿走 Editorial Manager。頁面把一般通信連到 editor's office 的一個個人信箱，不記信箱，要寄信時看來源頁。
+  sponsor_society: {status: not_published, checked: 2026-11-29, src: [submit, editorial_board],
+                    note: 投稿頁的 EDI 段寫 "the Society for Theoretical and Philosophical Psychology (APA Division 24)"，這段話說的是該學會長期的目標，沒有說期刊歸它所有}
+  external_ids:
+    scimago: "19500157012"
+    crossref: "1068-8471"
+    openalex: issn:1068-8471
+  indexing:
+    web_of_science: {scie: false, ssci: false, esci: true, as_of: 2026-11-29, src: mjl}
+    clarivate_mjl:
+      web_of_science_core_collection: Emerging Sources Citation Index
+      additional_indexes: []
+      checked: 2026-11-29
+      search_issn: "1068-8471"
+      mjl_title_string: "JOURNAL OF THEORETICAL AND PHILOSOPHICAL PSYCHOLOGY"
+      mjl_publisher_string: "EDUCATIONAL PUBLISHING FOUNDATION-AMERICAN PSYCHOLOGICAL ASSOC , 750 FIRST ST, NE, WASHINGTON, USA, DC, 20002-4242"
+      src: mjl
+      note: >-
+        搜尋 1068-8471 得 1 筆 "Exact Match Found"（ISSN / eISSN 1068-8471 / 2151-3341），Web of Science Core Collection 欄只列
+        Emerging Sources Citation Index；沒有 SCIE、SSCI、AHCI，也沒有 Additional Web of Science Indexes 欄。只有 ESCI 不算 SCIE 或 SSCI。
+    publisher_stated: {status: not_found, checked: 2026-11-29, src: about,
+                       note: About 頁的 Abstracting and indexing 只有一個 "SHOW ALL" 收合按鈕，本次沒有展開讀清單}
+  metrics:
+    impact_factor:
+      value: 1.0
+      as_of: 2026-11-29
+      src: journal_home
+      note: >-
+        首頁與 About 頁都標 "Impact factor 1.0"，頁面沒有寫對應的 JCR 年份，也沒有說明來源；本次未另以 JCR 核對（JCR 需登入）。
+        MJL 顯示本刊只在 ESCI，所以這個數字的口徑要看 APA 沒有說明的部分。
+    impact_factor_5yr: {value: 1.2, as_of: 2026-11-29, src: journal_home}
+    journal_citation_indicator: {value: 0.44, as_of: 2026-11-29, src: about, note: About 頁標 "Journal citation indicator 0.44"，頁面沒有寫年份}
+    category_rank: {value: "158/222", category: Psychology–Multidisciplinary, as_of: 2026-11-29, src: journal_home,
+                    note: 首頁與 About 頁標 "Psychology - Multidisciplinary 158 of 222"；頁面沒有寫系統與年份}
+    sjr: {value: 0.316, year: 2025, as_of: 2026-11-29, src: scimago}
+    h_index: {value: 32, as_of: 2026-11-29, src: scimago}
+    quartiles:
+      - {system: SJR, category: Philosophy, subject_area: Arts and Humanities, quartile: Q1, rank: "199 of 871", year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 頁首總覽 "#199 of 871 in Philosophy (Q1, 2025)"}
+      - {system: SJR, category: Psychology (miscellaneous), subject_area: Psychology, quartile: Q3, year: 2025, as_of: 2026-11-29, src: scimago,
+         note: SCImago 列 2025 年與 2024 年皆為 Q3；頁面不給這個類別的名次}
+    jcr_quartile:
+      status: not_found
+      checked: 2026-11-29
+      note: JCR 分區需登入 Clarivate JCR，本次未查。上方 quartiles 是 SJR 分區，不是 JCR。
+    acceptance_rate: {status: not_published, checked: 2026-11-29, src: about, note: About 頁只公布拒絕率}
+    rejection_rate:
+      value: 78.5
+      unit: percent
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "Rejection rate 78.5%"，沒有寫統計年份與分母
+    time_to_first_decision:
+      value: 36
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "Average time to first decision 36 days"，沒有寫統計期間與是否含直接退稿
+    time_submission_to_acceptance: {status: not_published, checked: 2026-11-29, src: about}
+    time_online_first_lag:
+      value: 46
+      unit: days
+      statistic: average
+      as_of: 2026-11-29
+      src: about
+      basis: About 頁標 "Average lag for online first 46 days"，頁面沒有給這個指標的定義與起訖點
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  scope:
+    src: [about, journal_home, submit]
+    aims_and_scope_verbatim: >-
+      The Journal of Theoretical and Philosophical Psychology® is devoted to fostering discussion at the interface of psychology,
+      philosophy, and metatheory. The journal addresses ontological, epistemological, ethical, and critical issues in psychological
+      theory and inquiry as well as the implications of psychological theory and inquiry for philosophical issues.
+      In keeping with the journal's interdisciplinary mission, both psychology and philosophy are construed broadly to encompass a
+      diversity of forms of inquiry such as conceptual, speculative, theoretical, empirical, clinical, historical, literary, and cultural
+      research. The Journal of Theoretical and Philosophical Psychology encourages and facilitates the informed, innovative, and critical
+      exploration and discussion of psychological ideas and practices in both their scientific and philosophical dimensions and
+      interrelationships. The journal welcomes original articles with philosophical or metatheoretical import from all disciplines
+      concerned with human psychology. The journal also welcomes commentaries that directly reflect upon articles published in the journal.
+    limiting_statements_verbatim:
+      - text: >-
+          Note that submissions should clearly engage with scholarship in theoretical and philosophical psychology, broadly conceived.
+          That is, successful manuscripts usually engage in some kind of current issue linked to ongoing scholarship or clearly engage some
+          kind of social or cultural discussion or disciplinary debate. Manuscripts that pontificate on a particular idea or theory without
+          making clear to readers the necessity of the discussion usually do not go for peer review. Likewise, literature reviews or
+          qualitative studies that do not significantly engage with theoretical and philosophical approaches are discouraged. As such,
+          authors are encouraged to be familiar with scholarship in theoretical and philosophical psychology prior to submission.
+        effect: >-
+          沒有文獻依據、沒有說明討論必要性的純理念稿通常不送審；沒有實質處理理論與哲學取徑的文獻回顧與質性研究不鼓勵。
+          這些是官方明寫的「通常」與「不鼓勵」，不是絕對排除。
+        src: about
+    explicit_topic_exclusions: {status: not_published, checked: 2026-11-29, src: [about, submit],
+                                note: 沒有列出絕對排除的主題；上方 limiting_statements_verbatim 是「通常不送審」與「不鼓勵」的條件}
+    scimago_subject_areas: [Arts and Humanities / Philosophy, Psychology / Psychology (miscellaneous)]
+    scimago_subject_areas_src: scimago
+
+  article_types:
+    - {id: original, label: 原創文章（具哲學或後設理論意涵）, src: about}
+    - {id: commentary, label: 直接評論本刊已刊文章的 commentaries, src: about}
+
+  length:
+    value: 40
+    unit: pages_double_spaced
+    typical: 25 到 35 頁
+    statement: >-
+      原文："Normally articles are 25–35 manuscript pages, but may be as long as 40 pages depending on the topic.
+      We do not consider manuscripts longer than 40 pages."
+    note: 頁面同時要求 "Double-space all copy"，所以頁數是雙行間距的稿件頁。
+    src: submit
+
+  abstracts:
+    - id: single
+      max_words: 250
+      placement: separate_page
+      src: submit
+      note: 原文 "All manuscripts must include an abstract containing a maximum of 250 words typed on a separate page."
+
+  keywords: {max: 5, src: submit, note: 原文 "up to five keywords or brief phrases"}
+
+  public_significance_statement:
+    required_at: revision
+    length: 一到兩句，淺白英文
+    src: submit
+    note: 原文 "As part of your article revisions, please submit a short statement of one to two sentences written in plain English."
+
+  formatting:
+    style_manual: {name: APA Publication Manual, edition: 7}
+    spacing: double
+    file_formats: [".doc"]
+    file_format_note: 原文 "in Word Document format (.doc)"
+    equations:
+      required_tool: [MathType, Equation Editor 3.0]
+      note: 不建議用 Word 2007/2010 內建公式編輯器（進製作流程時轉成低解析度圖檔、須重打）
+    code_in_text: {font: Courier New, size_pt: 8, image_if_over_chars: 40}
+    tables: {method: Word Insert Table, forbidden: [tab 對齊, 多餘空格對齊]}
+    figures:
+      formats: {preferred: [TIFF, JPG], vector: EPS}
+      dpi: {color_line_and_halftone: 300, bw_line_and_gray_halftone: 600}
+    src: submit
+
+  structure:
+    author_note: {sentences: [2, 4], content: 先前散布情形（研討會、listserv、網站、ResearchGate 等）, src: submit}
+    byline_affiliation: >-
+      byline 的單位是做研究（或求學）時所在的單位；只有兩個機構都有實質貢獻時才列雙單位；單位變更寫在 author note。
+
+  authorship:
+    taxonomy: CRediT
+    roles: 14
+    written_statement_at_submission: false
+    note: 投稿系統會要求逐位作者勾選角色；稿件錄取後由製作流程產生並刊在 author note。
+    src: submit
+
+  review:
+    type:
+      status: not_published
+      checked: 2026-11-29
+      src: submit
+      note: >-
+        投稿頁與 About 頁沒有寫審稿是單盲或雙盲。投稿頁只有一句 "If your manuscript was mask reviewed, please ensure that the final version
+        for production includes a byline and full author note"，暗示可能有 mask review，但沒有說明申請方式或預設；APA 全體審稿作法在
+        https://www.apa.org/research-practice/peer-review（本次未讀）
+
+  openness:
+    statement: >-
+      投稿頁的 Open science 段只寫 "Open science practices vary across subfields and per editor discretion ... Please refer to individual
+      journal submission guidance"；本刊投稿頁沒有列出本刊專屬的資料或預先註冊要求。
+    data_sharing_ethics: 依 APA Ethical Standard 8.14，須在編輯過程中與發表後至少五年內，向合格專業人士提供資料以供驗證
+    src: submit
+
+  submission:
+    portal: https://www.editorialmanager.com/teo/default.aspx
+    portal_src: submit
+    system: Editorial Manager
+    note: 原文 "Submissions are handled only through our Editorial Manager platform, and the only official journal website is through APA."
+    cover_letter_must_assert: {status: not_published, checked: 2026-11-29, src: submit}
+
+  fees:
+    submission: {value: 0, note: 原文（Open Access 頁）"Submitting a manuscript for peer review is free of charge."}
+    apc:
+      amount: 3500
+      currency: USD
+      mandatory: false
+      applies_when: 只有選擇 APC 開放取用時才付；也可選 green 自我典藏（免費）
+      license: CC-BY-NC-ND
+      as_of: 2026-11-29
+      src: open_access
+      note: >-
+        金額是 APA 全體訂閱制期刊的統一 APC；「所有 APC 開放取用的申請都必須在出版前送出」，APA 不受理出版後的申請。
+    color_print: {first: 900, second_additional: 600, each_after: 450, currency: USD,
+                  note: 由編輯與出版方裁量；線上彩色圖免費}
+
+  policies:
+    dual_submission: forbidden
+    preprints: allowed
+    generative_ai:
+      disclosure_required: true
+      placement: Method 章節（APA 全體政策摘要）
+      citation_required: true
+      authorship: 不得列為作者
+      src: submit
+    ethics:
+      republication_as_original: 違反 Ethical Standard 8.13
+      signed_certification: Certification of Compliance with APA Ethical Principles（錄取時由通訊作者簽）
+    conflict_of_interest: {disclosure_required: true, form: Full Disclosure of Interests}
+    permissions: {required_at: final_acceptance, note: 來源不明的圖像 APA 可拒收}
+    non_conforming_manuscripts: 不符合投稿規定的稿件 "may be returned without review"
+
+cycle:
+  applies_to: null
+  rolling_calls:
+    - id: general_call
+      label: General call for papers
+      type: general_ongoing
+      deadline:
+        status: not_applicable
+        note: 滾動收件
+      url: https://www.apa.org/pubs/journals/teo/general-call-for-papers.html
+      wants: 具哲學或後設理論意涵、來自關切人類心理學的各學科的原創文章與評論
+      src: calls
+
+warnings:
+  - >-
+    投稿頁與 About 頁都寫不符規定的稿件 "may be returned without review"；About 頁另寫缺乏必要性說明的純理念稿「通常不送審」，
+    沒有實質處理理論與哲學取徑的文獻回顧與質性研究「不鼓勵」。
+  - >-
+    審稿是否匿名，官方頁面沒有寫；要匿名審稿的稿件投稿前須另向編輯部或投稿系統確認。
+  - >-
+    MJL 只列 ESCI，不在 SCIE 或 SSCI；APA 頁面仍列 Impact factor 1.0，但沒有寫年份與來源，引用 IF 時要連同這個限制。
