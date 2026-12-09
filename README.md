@@ -16,14 +16,26 @@
 /plugin install research-meetings@research-workflow
 /plugin install research-design@research-workflow
 /plugin install research-presentation@research-workflow
+```
+
+`research-submission` 依賴 `flow` 與 `propositions` 兩個 plugin，它們在另一個 marketplace（`propositions-projects`）。**先註冊那個 marketplace，再安裝 `research-submission`**：
+
+```
+/plugin marketplace add PsychQuantHsu/propositions-projects
 /plugin install research-submission@research-workflow
 ```
+
+- 需要 Claude Code v2.1.319 以上（更新時才會自動補裝依賴）。
+- 沒先註冊的話，**新安裝會直接失敗**，訊息是 `Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`（2026-12-09 在隔離環境實測）。補救：註冊 `propositions-projects` 後重新安裝。
+- 已經裝了 `research-submission` 0.9.0 或更早版本、更新到 0.10.0 的人：依官方文件，缺依賴時 plugin 會載入失敗並顯示 `Dependency "<依賴>" is not installed`；註冊 `propositions-projects` 後在 session 內執行 `/reload-plugins` 會補裝（更新這個情境本次沒有實測）。
+- 依賴的宣告方式與檢查見 `plugins/research-submission/scripts/check_marketplace.py`（`claude plugin validate` 看不出缺 allowlist）。
 
 **從舊名遷移**：本 repo 原名 `live-submission-guidelines`，marketplace 原名 `live-submission-guidelines-marketplace`，`research-submission` 原名 `live-submission-guidelines`。GitHub 會把舊 repo URL 轉到新址，但 Claude Code 以 marketplace 的 `name` 識別，所以已安裝舊版的機器要移除舊 marketplace 再加新的：
 
 ```
 /plugin marketplace remove live-submission-guidelines-marketplace
 /plugin marketplace add Academic-Toolkit/research-workflow
+/plugin marketplace add PsychQuantHsu/propositions-projects
 /plugin install research-submission@research-workflow
 ```
 

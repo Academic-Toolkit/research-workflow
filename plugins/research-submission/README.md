@@ -2,6 +2,18 @@
 
 學術投稿須知的一手來源語料庫。完整說明見 [repo README](https://github.com/Academic-Toolkit/research-workflow)。
 
+## 安裝
+
+`research-submission` 依賴 `flow` 與 `propositions`，它們在 `propositions-projects` marketplace。先註冊它，再安裝：
+
+```
+/plugin marketplace add PsychQuantHsu/propositions-projects
+/plugin marketplace add Academic-Toolkit/research-workflow
+/plugin install research-submission@research-workflow
+```
+
+需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
+
 ## Skills
 
 | Skill | 何時觸發 |
@@ -21,6 +33,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify.py <venue-id>   # 重抓、斷言�
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --term "<主題>"   # 期刊實際刊了什麼（OpenAlex 標題掃描）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/check_marketplace.py            # marketplace 的依賴宣告：跨 marketplace 依賴要在 allowlist、版本一致（`claude plugin validate` 看不出）
 ```
 
 ## Layout

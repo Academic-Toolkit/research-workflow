@@ -1,0 +1,195 @@
+"""Tests for scripts/check_marketplace.py (capability marketplace-dependencies).
+
+Each test carries a `spec-example:` marker naming the Example it checks.
+The fragments use the invented marketplaces `m` and `other`.
+"""
+import importlib.util
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+PLUGIN = Path(__file__).resolve().parent.parent
+REPO = PLUGIN.parent.parent
+SCRIPT = PLUGIN / "scripts" / "check_marketplace.py"
+README_ROOT = REPO / "README.md"
+README_PLUGIN = PLUGIN / "README.md"
+
+REGISTER = "/plugin marketplace add PsychQuantHsu/propositions-projects"
+INSTALL = "/plugin install research-submission@research-workflow"
+
+_checker = None
+
+
+def checker():
+    """Load the script when a test needs it, so a missing script fails each test by itself."""
+    global _checker
+    if _checker is None:
+        spec = importlib.util.spec_from_file_location("check_marketplace", SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        _checker = module
+    return _checker
+
+
+def market(deps, allow=None, version=None):
+    """Hosting marketplace `m` with one plugin entry `a` that declares `deps`."""
+    entry = {"name": "a", "source": "./plugins/a"}
+    if deps is not None:
+        entry["dependencies"] = deps
+    if version is not None:
+        entry["version"] = version
+    mk = {"name": "m", "plugins": [entry]}
+    if allow is not None:
+        mk["allowCrossMarketplaceDependenciesOn"] = allow
+    return mk
+
+
+def write_root(root, mk, manifest=None):
+    (root / ".claude-plugin").mkdir(parents=True)
+    (root / ".claude-plugin" / "marketplace.json").write_text(json.dumps(mk), encoding="utf-8")
+    plugin_dir = root / "plugins" / "a" / ".claude-plugin"
+    plugin_dir.mkdir(parents=True)
+    (plugin_dir / "plugin.json").write_text(json.dumps(manifest or {"name": "a"}), encoding="utf-8")
+
+
+def run_script(root):
+    return subprocess.run([sys.executable, str(SCRIPT), "--root", str(root)],
+                          capture_output=True, text=True, timeout=60)
+
+
+class AllowlistRule(unittest.TestCase):
+    def test_allowlist_rule(self):
+        # spec-example: marketplace-dependencies / allowlist rule
+        other = {"name": "x", "marketplace": "other"}
+        rows = [
+            (other, None, 1, "other"),
+            (other, ["other"], 0, ""),
+            (other, ["unrelated"], 1, "other"),
+            ({"name": "x", "marketplace": "m"}, None, 0, ""),
+            ({"name": "x"}, None, 0, ""),
+        ]
+        for dep, allow, count, names in rows:
+            with self.subTest(dep=dep, allow=allow):
+                found = checker().violations(market([dep], allow), {})
+                self.assertEqual(len(found), count, found)
+                if count:
+                    self.assertIn(names, found[0])
+                    self.assertIn("a", found[0])
+                    self.assertIn("x", found[0])
+
+    def test_string_and_object_forms(self):
+        # spec-example: marketplace-dependencies / string and object forms
+        rows = [
+            ("x@other", 1, "other"),
+            ({"name": "x", "marketplace": "other"}, 1, "other"),
+            ("x", 0, ""),
+            ("x@m", 0, ""),
+        ]
+        for dep, count, names in rows:
+            with self.subTest(dep=dep):
+                found = checker().violations(market([dep]), {})
+                self.assertEqual(len(found), count, found)
+                if count:
+                    self.assertIn(names, found[0])
+
+
+class DeclarationSite(unittest.TestCase):
+    def test_declaration_site(self):
+        # spec-example: marketplace-dependencies / declaration site
+        rows = [
+            (["x@other"], 1),
+            ([{"name": "x", "marketplace": "other"}], 1),
+            (["x"], 0),
+            ([{"name": "x", "version": "^1.0"}], 0),
+            (None, 0),
+        ]
+        for deps, count in rows:
+            with self.subTest(deps=deps):
+                manifest = {"name": "a"}
+                if deps is not None:
+                    manifest["dependencies"] = deps
+                found = checker().violations(market(None, allow=["other"]), {"a": manifest})
+                self.assertEqual(len(found), count, found)
+                if count:
+                    self.assertIn("a", found[0])
+                    self.assertIn("marketplace entry", found[0])
+
+
+class VersionAgreement(unittest.TestCase):
+    def test_version_agreement(self):
+        # spec-example: marketplace-dependencies / version agreement
+        rows = [
+            ("0.10.0", "0.10.0", 0),
+            ("0.10.0", "0.9.0", 1),
+            (None, "0.9.0", 0),
+        ]
+        for manifest_version, entry_version, count in rows:
+            with self.subTest(manifest=manifest_version, entry=entry_version):
+                manifest = {"name": "a"}
+                if manifest_version is not None:
+                    manifest["version"] = manifest_version
+                found = checker().violations(market(None, version=entry_version), {"a": manifest})
+                self.assertEqual(len(found), count, found)
+                if count:
+                    self.assertIn("0.10.0", found[0])
+                    self.assertIn("0.9.0", found[0])
+
+
+class ExitStatus(unittest.TestCase):
+    def test_exit_status(self):
+        # spec-example: marketplace-dependencies / exit status
+        other = {"name": "x", "marketplace": "other"}
+        rows = [
+            (market([other]), 1, True),
+            (market([other], allow=["other"]), 0, False),
+            (market(None), 0, False),
+        ]
+        for mk, status, prints in rows:
+            with self.subTest(status=status, prints=prints):
+                with tempfile.TemporaryDirectory() as tmp:
+                    write_root(Path(tmp), mk)
+                    result = run_script(tmp)
+                lines = [line for line in result.stdout.splitlines() if line.strip()]
+                self.assertEqual(result.returncode, status, result.stdout + result.stderr)
+                if prints:
+                    self.assertEqual(len(lines), 1, lines)
+                    self.assertIn("other", lines[0])
+                else:
+                    self.assertEqual(lines, [])
+
+
+class BundledMarketplace(unittest.TestCase):
+    def test_bundled_marketplace_declaration(self):
+        # spec-example: marketplace-dependencies / bundled marketplace declaration
+        mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+        self.assertIn("propositions-projects", mk.get("allowCrossMarketplaceDependenciesOn", []))
+        entry = next(p for p in mk["plugins"] if p["name"] == "research-submission")
+        deps = {d["name"]: d for d in entry.get("dependencies", [])}
+        self.assertEqual(set(deps), {"flow", "propositions"})
+        self.assertEqual({k: (v.get("marketplace"), v.get("version")) for k, v in deps.items()},
+                         {"flow": ("propositions-projects", "^0.1.3"),
+                          "propositions": ("propositions-projects", "^0.24.3")})
+        manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+        self.assertNotIn("dependencies", manifest)
+        result = run_script(REPO)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class InstallSection(unittest.TestCase):
+    def test_install_section(self):
+        # spec-example: marketplace-dependencies / install section
+        for path in (README_ROOT, README_PLUGIN):
+            with self.subTest(file=path.name if path == README_ROOT else "plugin README"):
+                text = path.read_text(encoding="utf-8")
+                self.assertIn(REGISTER, text)
+                self.assertIn("v2.1.319", text)
+        text = README_ROOT.read_text(encoding="utf-8")
+        self.assertIn(INSTALL, text)
+        self.assertLess(text.index(REGISTER), text.index(INSTALL))
+
+
+if __name__ == "__main__":
+    unittest.main()
