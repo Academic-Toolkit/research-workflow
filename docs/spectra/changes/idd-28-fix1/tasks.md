@@ -21,4 +21,4 @@
 ## 4. Verification
 
 - [x] 4.1 The whole suite, `claude plugin validate .` and the checker run on the repository pass together: `python3 -m unittest discover -s plugins/research-submission/tests && python3 plugins/research-submission/scripts/check_marketplace.py`
-- [ ] 4.2 research-submission loads together with its dependencies: in an isolated configuration directory, a clean install lists the skills of `flow`, `propositions` and research-submission; `--plugin-dir` with the three directories loads research-submission without a dependency error; installing `flow` and `propositions` first and then research-submission reuses them; the results are recorded in the Implementation Complete comment
+- [x] 4.2 research-submission loads together with its dependencies: in an isolated configuration directory, a clean install lists the skills of `flow`, `propositions` and research-submission; `--plugin-dir` with the three directories loads research-submission without a dependency error; installing `flow` and `propositions` first and then research-submission reuses them; the results are recorded in the Implementation Complete comment
