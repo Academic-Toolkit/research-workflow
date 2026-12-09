@@ -12,7 +12,7 @@
 /plugin install research-submission@research-workflow
 ```
 
-需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
+更新時要自動補裝依賴，需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
 
 **已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。版本仍要落在 `flow ^0.1.3`、`propositions ^0.24.3` 之內；超出範圍時，依官方文件 `research-submission` 不會載入，`claude plugin list` 會顯示 `Requires "propositions@propositions-projects" ^0.24.3, installed <版本>` 這類訊息（超出範圍的情境沒有實測），要等本 repo 發布放寬範圍的新版。
 

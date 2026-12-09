@@ -199,9 +199,18 @@ class ExitStatus(unittest.TestCase):
         def manifest_dependencies_string(root):
             write_root(root, market(None), {"name": "a", "dependencies": "x@other"})
 
+        def entry_name_is_a_list(root):
+            write_root(root, {"name": "m", "plugins": [{"name": ["a"], "source": "./plugins/a"}]})
+
+        def nested_too_deep(root):
+            write_root(root, market(None))
+            (root / ".claude-plugin" / "marketplace.json").write_text("[" * 100000 + "]" * 100000, encoding="utf-8")
+
         for label, build in (("no marketplace.json", missing), ("not JSON", not_json),
                              ("plugins holds a string", plugins_hold_a_string),
-                             ("plugin.json dependencies is a string", manifest_dependencies_string)):
+                             ("plugin.json dependencies is a string", manifest_dependencies_string),
+                             ("entry name is a list", entry_name_is_a_list),
+                             ("nested too deep", nested_too_deep)):
             with self.subTest(root=label):
                 with tempfile.TemporaryDirectory() as tmp:
                     build(Path(tmp))
@@ -210,6 +219,19 @@ class ExitStatus(unittest.TestCase):
                 self.assertEqual(result.stdout.strip(), "", result.stdout)
                 self.assertNotEqual(result.stderr.strip(), "")
                 self.assertNotIn("Traceback", result.stderr)
+
+
+    def test_missing_plugin_json_is_skipped(self):
+        # spec-example: marketplace-dependencies / exit status
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".claude-plugin").mkdir(parents=True)
+            (root / ".claude-plugin" / "marketplace.json").write_text(
+                json.dumps({"name": "m", "plugins": [{"name": "a", "source": "./plugins/missing", "version": "1.0.0"}]}),
+                encoding="utf-8")
+            result = run_script(tmp)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.strip(), "")
 
 
 class BundledMarketplace(unittest.TestCase):
@@ -239,7 +261,9 @@ class InstallSection(unittest.TestCase):
             with self.subTest(file=path.name if path == README_ROOT else "plugin README"):
                 text = path.read_text(encoding="utf-8")
                 self.assertIn(REGISTER, text)
-                self.assertIn("v2.1.319", text)
+                sentences = [s for line in text.splitlines() for s in line.split("。") if "v2.1.319" in s]
+                self.assertTrue(sentences, "no sentence names v2.1.319")
+                self.assertTrue(all("更新" in s for s in sentences), sentences)
         text = README_ROOT.read_text(encoding="utf-8")
         self.assertIn(INSTALL, text)
         self.assertLess(text.index(REGISTER), text.index(INSTALL))

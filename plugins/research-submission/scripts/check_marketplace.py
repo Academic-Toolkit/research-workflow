@@ -13,8 +13,9 @@ completes without the dependency and the plugin fails to load. This script repor
 3. a plugin whose `plugin.json` and marketplace entry disagree on the version.
 
 Usage: check_marketplace.py [--root DIR]      DIR holds .claude-plugin/marketplace.json (default: the repository root)
-Exit status: 0 no violation, 1 at least one violation (one line each on stdout), 2 the input could not be read,
-is not JSON, or does not have the expected shape (a message on stderr, nothing on stdout).
+Exit status: 0 no violation, 1 at least one violation (one line each on stdout), 2 marketplace.json or an existing
+plugin.json could not be read, is not JSON, or does not have the expected shape (a message on stderr, nothing on
+stdout). A plugin whose plugin.json does not exist is skipped.
 """
 import argparse
 import json
@@ -80,15 +81,21 @@ def check_dependencies(where, holder):
         raise ShapeError(f"{where}: dependencies must be a list of strings or objects")
 
 
-def check_shape(marketplace, manifests):
-    """Raise ShapeError when the parsed files do not have the shape `violations` reads."""
+def check_marketplace_shape(marketplace):
+    """Raise ShapeError when marketplace.json does not have the shape `load` and `violations` read."""
     if not isinstance(marketplace, dict):
         raise ShapeError("marketplace.json must hold a JSON object")
     plugins = marketplace.get("plugins")
     if plugins is not None and (not isinstance(plugins, list) or not all(isinstance(p, dict) for p in plugins)):
         raise ShapeError("marketplace.json: plugins must be a list of objects")
     for entry in plugins or []:
+        if "name" in entry and not isinstance(entry["name"], str):
+            raise ShapeError("marketplace.json: a plugin entry's name must be a string")
         check_dependencies(f"marketplace entry {entry.get('name', '?')}", entry)
+
+
+def check_manifest_shapes(manifests):
+    """Raise ShapeError when a plugin.json does not have the shape `violations` reads."""
     for name, manifest in manifests.items():
         if not isinstance(manifest, dict):
             raise ShapeError(f"plugin.json of {name} must hold a JSON object")
@@ -98,16 +105,16 @@ def check_shape(marketplace, manifests):
 def load(root):
     """Read marketplace.json under `root` and the plugin.json of every plugin whose source is a relative path."""
     marketplace = json.loads((root / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
+    check_marketplace_shape(marketplace)
     manifests = {}
-    plugins = marketplace.get("plugins") if isinstance(marketplace, dict) else None
-    for entry in plugins if isinstance(plugins, list) else []:
-        source = entry.get("source") if isinstance(entry, dict) else None
+    for entry in marketplace.get("plugins") or []:
+        source = entry.get("source")
         if not isinstance(source, str):
             continue
         path = root / source / ".claude-plugin" / "plugin.json"
-        if path.is_file():
+        if path.is_file():  # a plugin without plugin.json is skipped (issue 30 decides how to report it)
             manifests[entry.get("name", "?")] = json.loads(path.read_text(encoding="utf-8"))
-    check_shape(marketplace, manifests)
+    check_manifest_shapes(manifests)
     return marketplace, manifests
 
 
@@ -118,7 +125,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         marketplace, manifests = load(args.root)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         print(f"cannot read the marketplace under {args.root}: {exc}", file=sys.stderr)
         return 2
     found = violations(marketplace, manifests)

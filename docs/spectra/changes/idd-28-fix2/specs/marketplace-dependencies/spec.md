@@ -37,7 +37,7 @@ The checker script SHALL be runnable as `python3 plugins/research-submission/scr
 ---
 ### Requirement: The install section names the dependency marketplace
 
-The root `README.md` and `plugins/research-submission/README.md` SHALL each contain the line `/plugin marketplace add PsychQuantHsu/propositions-projects` and SHALL name Claude Code version `v2.1.319` on a line that ties it to installing the dependencies when research-submission is updated, which is the case the official documentation gives that version for. In the root `README.md` the registration line SHALL come before the first line that installs `research-submission@research-workflow`.
+The root `README.md` and `plugins/research-submission/README.md` SHALL each contain the line `/plugin marketplace add PsychQuantHsu/propositions-projects` and SHALL name Claude Code version `v2.1.319` in a sentence that ties it to installing the dependencies when research-submission is updated, which is the case the official documentation gives that version for. In the root `README.md` the registration line SHALL come before the first line that installs `research-submission@research-workflow`.
 
 #### Scenario: The user reads the install section
 
@@ -46,7 +46,7 @@ The root `README.md` and `plugins/research-submission/README.md` SHALL each cont
 
 ##### Example: install section
 
-| File | Contains the registration line | Names `v2.1.319` on a line that mentions updating (`更新`) | Registration before the install line |
+| File | Contains the registration line | Names `v2.1.319` in a sentence that mentions updating (`更新`) | Registration before the install line |
 | --- | --- | --- | --- |
 | `README.md` | yes | yes | yes |
 | `plugins/research-submission/README.md` | yes | yes | not applicable |
