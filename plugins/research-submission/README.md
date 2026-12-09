@@ -2,6 +2,20 @@
 
 學術投稿須知的一手來源語料庫。完整說明見 [repo README](https://github.com/Academic-Toolkit/research-workflow)。
 
+## 安裝
+
+`research-submission` 依賴 `flow` 與 `propositions`，它們在 `propositions-projects` marketplace。先註冊它，再安裝：
+
+```
+/plugin marketplace add PsychQuantHsu/propositions-projects
+/plugin marketplace add Academic-Toolkit/research-workflow
+/plugin install research-submission@research-workflow
+```
+
+更新時要自動補裝依賴，需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
+
+**已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。版本仍要落在 `flow ^0.1.3`、`propositions ^0.24.3` 之內；超出範圍時，依官方文件 `research-submission` 不會載入，`claude plugin list` 會顯示 `Requires "propositions@propositions-projects" ^0.24.3, installed <版本>` 這類訊息（超出範圍的情境沒有實測），要等本 repo 發布放寬範圍的新版。
+
 ## Skills
 
 | Skill | 何時觸發 |
@@ -21,6 +35,12 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify.py <venue-id>   # 重抓、斷言�
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --term "<主題>"   # 期刊實際刊了什麼（OpenAlex 標題掃描）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
+```
+
+marketplace 維護者用的檢查（在本 repo clone 的根目錄執行；裝好的 plugin 底下沒有 `marketplace.json`）：
+
+```bash
+python3 plugins/research-submission/scripts/check_marketplace.py   # 跨 marketplace 依賴要在 allowlist、版本一致（`claude plugin validate` 看不出）
 ```
 
 ## Layout
