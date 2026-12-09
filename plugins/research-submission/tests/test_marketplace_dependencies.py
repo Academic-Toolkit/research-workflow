@@ -77,23 +77,47 @@ class AllowlistRule(unittest.TestCase):
                 self.assertEqual(len(found), count, found)
                 if count:
                     self.assertIn(names, found[0])
-                    self.assertIn("a", found[0])
+                    self.assertTrue(found[0].startswith("a:"), found[0])
                     self.assertIn("x", found[0])
 
     def test_string_and_object_forms(self):
         # spec-example: marketplace-dependencies / string and object forms
         rows = [
-            ("x@other", 1, "other"),
-            ({"name": "x", "marketplace": "other"}, 1, "other"),
-            ("x", 0, ""),
-            ("x@m", 0, ""),
+            ("x@other", None, 1, "other"),
+            ({"name": "x", "marketplace": "other"}, None, 1, "other"),
+            ("x@other", ["other"], 0, ""),
+            ("x", None, 0, ""),
+            ("x@m", None, 0, ""),
         ]
-        for dep, count, names in rows:
-            with self.subTest(dep=dep):
-                found = checker().violations(market([dep]), {})
+        for dep, allow, count, names in rows:
+            with self.subTest(dep=dep, allow=allow):
+                found = checker().violations(market([dep], allow), {})
                 self.assertEqual(len(found), count, found)
                 if count:
                     self.assertIn(names, found[0])
+                    self.assertTrue(found[0].startswith("a:"), found[0])
+
+
+class AllowlistType(unittest.TestCase):
+    def test_allowlist_type(self):
+        # spec-example: marketplace-dependencies / allowlist type
+        other = {"name": "x", "marketplace": "other"}
+        rows = [
+            ("other", 2),
+            (["other", 1], 2),
+            ([], 1),
+            (["other"], 0),
+        ]
+        for allow, count in rows:
+            with self.subTest(allow=allow):
+                found = checker().violations(market([other], allow), {})
+                self.assertEqual(len(found), count, found)
+                if count == 2:
+                    self.assertEqual(sum(v.startswith("marketplace.json:") and "allowCrossMarketplaceDependenciesOn" in v
+                                         for v in found), 1, found)
+                    self.assertEqual(sum(v.startswith("a:") and "other" in v for v in found), 1, found)
+                if count == 1:
+                    self.assertTrue(found[0].startswith("a:") and "other" in found[0], found)
 
 
 class DeclarationSite(unittest.TestCase):
@@ -114,7 +138,7 @@ class DeclarationSite(unittest.TestCase):
                 found = checker().violations(market(None, allow=["other"]), {"a": manifest})
                 self.assertEqual(len(found), count, found)
                 if count:
-                    self.assertIn("a", found[0])
+                    self.assertTrue(found[0].startswith("a:"), found[0])
                     self.assertIn("marketplace entry", found[0])
 
 
@@ -160,6 +184,33 @@ class ExitStatus(unittest.TestCase):
                 else:
                     self.assertEqual(lines, [])
 
+    def test_unreadable_input_exits_2(self):
+        # spec-example: marketplace-dependencies / exit status
+        def missing(root):
+            root.mkdir(exist_ok=True)
+
+        def not_json(root):
+            write_root(root, market(None))
+            (root / ".claude-plugin" / "marketplace.json").write_text("{not json", encoding="utf-8")
+
+        def plugins_hold_a_string(root):
+            write_root(root, {"name": "m", "plugins": ["a"]})
+
+        def manifest_dependencies_string(root):
+            write_root(root, market(None), {"name": "a", "dependencies": "x@other"})
+
+        for label, build in (("no marketplace.json", missing), ("not JSON", not_json),
+                             ("plugins holds a string", plugins_hold_a_string),
+                             ("plugin.json dependencies is a string", manifest_dependencies_string)):
+            with self.subTest(root=label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    build(Path(tmp))
+                    result = run_script(tmp)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(result.stdout.strip(), "", result.stdout)
+                self.assertNotEqual(result.stderr.strip(), "")
+                self.assertNotIn("Traceback", result.stderr)
+
 
 class BundledMarketplace(unittest.TestCase):
     def test_bundled_marketplace_declaration(self):
@@ -167,7 +218,10 @@ class BundledMarketplace(unittest.TestCase):
         mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
         self.assertIn("propositions-projects", mk.get("allowCrossMarketplaceDependenciesOn", []))
         entry = next(p for p in mk["plugins"] if p["name"] == "research-submission")
-        deps = {d["name"]: d for d in entry.get("dependencies", [])}
+        listed = entry.get("dependencies", [])
+        self.assertEqual(len(listed), 2, listed)
+        self.assertTrue(all(isinstance(d, dict) for d in listed), listed)
+        deps = {d["name"]: d for d in listed}
         self.assertEqual(set(deps), {"flow", "propositions"})
         self.assertEqual({k: (v.get("marketplace"), v.get("version")) for k, v in deps.items()},
                          {"flow": ("propositions-projects", "^0.1.3"),
@@ -189,6 +243,38 @@ class InstallSection(unittest.TestCase):
         text = README_ROOT.read_text(encoding="utf-8")
         self.assertIn(INSTALL, text)
         self.assertLess(text.index(REGISTER), text.index(INSTALL))
+
+
+class PreinstalledNote(unittest.TestCase):
+    def test_preinstalled_note(self):
+        # spec-example: marketplace-dependencies / pre-installed dependencies note
+        label = "**已經自己裝了 flow 或 propositions**"
+        for path in (README_ROOT, README_PLUGIN):
+            with self.subTest(file=path.name if path == README_ROOT else "plugin README"):
+                text = path.read_text(encoding="utf-8")
+                paragraph = next((p for p in text.split("\n\n") if p.lstrip("- ").startswith(label)), None)
+                self.assertIsNotNone(paragraph, "no paragraph begins with the label")
+                self.assertIn("^0.1.3", paragraph)
+                self.assertIn("^0.24.3", paragraph)
+
+
+class VersionRangeMaintenance(unittest.TestCase):
+    def test_version_range_maintenance_note(self):
+        # spec-example: marketplace-dependencies / version range maintenance note
+        heading = "### 維護：依賴的版本範圍"
+        text = README_ROOT.read_text(encoding="utf-8")
+        self.assertIn(heading, text)
+        section = text.split(heading, 1)[1].split("\n#", 1)[0]
+        for item in ("^0.1.3", "^0.24.3", "<plugin>--v<version>"):
+            self.assertIn(item, section)
+
+
+class CheckerInvocation(unittest.TestCase):
+    def test_checker_invocation(self):
+        # spec-example: marketplace-dependencies / checker invocation
+        text = README_PLUGIN.read_text(encoding="utf-8")
+        self.assertIn("python3 plugins/research-submission/scripts/check_marketplace.py", text)
+        self.assertNotIn("${CLAUDE_PLUGIN_ROOT}/scripts/check_marketplace.py", text)
 
 
 if __name__ == "__main__":

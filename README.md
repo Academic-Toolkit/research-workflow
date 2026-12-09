@@ -30,6 +30,8 @@
 - 已經裝了 `research-submission` 0.9.0 或更早版本、更新到 0.10.0 的人：依官方文件，缺依賴時 plugin 會載入失敗並顯示 `Dependency "<依賴>" is not installed`；註冊 `propositions-projects` 後在 session 內執行 `/reload-plugins` 會補裝（更新這個情境本次沒有實測）。
 - 依賴的宣告方式與檢查見 `plugins/research-submission/scripts/check_marketplace.py`（`claude plugin validate` 看不出缺 allowlist）。
 
+**已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。版本仍要落在 `flow ^0.1.3`、`propositions ^0.24.3` 之內；超出範圍時，依官方文件 `research-submission` 不會載入，`claude plugin list` 會顯示 `Requires "propositions@propositions-projects" ^0.24.3, installed <版本>` 這類訊息（超出範圍的情境沒有實測），要等本 repo 發布放寬範圍的新版。
+
 **從舊名遷移**：本 repo 原名 `live-submission-guidelines`，marketplace 原名 `live-submission-guidelines-marketplace`，`research-submission` 原名 `live-submission-guidelines`。GitHub 會把舊 repo URL 轉到新址，但 Claude Code 以 marketplace 的 `name` 識別，所以已安裝舊版的機器要移除舊 marketplace 再加新的：
 
 ```
@@ -110,6 +112,14 @@ python3 plugins/research-submission/scripts/verify.py [venue-id] # 新鮮度驗�
 ```
 
 設計理由、實測發現與未決事項見 [`SCHEMA.md`](SCHEMA.md)。
+
+### 維護：依賴的版本範圍
+
+`research-submission` 對依賴的版本範圍寫在 `.claude-plugin/marketplace.json` 的 entry：`flow ^0.1.3`、`propositions ^0.24.3`。0.x 的 caret 只放行同一個 minor（`^0.24.3` 等於 `>=0.24.3 <0.25.0`），所以 `flow` 或 `propositions` 升 minor 時，要跟著發一版 `research-submission`：
+
+1. `propositions-projects` 發版時打 `<plugin>--v<version>` 的 tag（在該 plugin 的目錄執行 `claude plugin tag --push`）；版本範圍就是對這些 tag 解析的。
+2. 用新版測過 `research-submission` 之後，改 entry 的範圍，並同時升 entry 與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本。
+3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 `python3 -m unittest discover -s plugins/research-submission/tests`；測試寫死了目前的範圍，要一起改。
 
 ### 現況（v0.5.0）
 
