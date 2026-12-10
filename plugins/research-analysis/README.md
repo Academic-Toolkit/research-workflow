@@ -19,7 +19,7 @@ skills/references-to-md/scripts/convert_references.sh  # references/<類別>/ �
 tests/                                                 # python3 -m unittest discover -s tests
 ```
 
-依賴：R（readxl、readr）；轉檔要 `marker-pdf[full]`（只裝 `marker-pdf` 轉不了 DOCX），DOCX 在 macOS 要 Homebrew 的 glib 與 pango。測試另外用 R 的 writexl，沒有時那幾個測試會略過並寫出缺什麼。
+依賴：R（readxl、readr）；轉檔要 `marker-pdf[full]`（只裝 `marker-pdf` 轉不了 DOCX），DOCX 在 macOS 要 Homebrew 的 glib 與 pango。測試另外用 R 的 writexl 與 openxlsx（只有一個測試要 openxlsx），沒有時那幾個測試會略過並寫出缺什麼。
 
 ## 不做的事
 

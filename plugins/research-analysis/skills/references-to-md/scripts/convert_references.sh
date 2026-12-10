@@ -50,17 +50,33 @@ done
 while IFS= read -r f; do
   echo "convert_references: not in a category folder, not converted: ${f#references/}" >&2
 done < <(find -L references -mindepth 1 -maxdepth 1 -type f ! -name '.*' | LC_ALL=C sort)
+# -H follows the category itself when it is a link, and no link below it: a link inside a category is
+# named, not walked, so a link to a large or distant tree is not searched.
 for cat in ${categories[@]+"${categories[@]}"}; do
   while IFS= read -r f; do
     echo "convert_references: in a subfolder, not converted: ${f#references/}" >&2
-  done < <(find -L "references/$cat" -mindepth 2 -type f ! -path '*/.*' | LC_ALL=C sort)
+  done < <(find -H "references/$cat" -mindepth 2 \( -type f -o -type l \) ! -path '*/.*' | LC_ALL=C sort)
+  while IFS= read -r f; do
+    echo "convert_references: a link to a folder, not converted: ${f#references/}" >&2
+  done < <(find -H "references/$cat" -mindepth 1 -maxdepth 1 -type l ! -name '.*' -exec test -d {} \; -print | LC_ALL=C sort)
 done
 
 # The texts and their conversions are copyrighted: warn about every path git would pick up.
+# git refuses (status 128) a path beyond a symbolic link, such as a file in a linked category: then
+# the link itself, or the folder holding it, is what git would pick up, so that path is checked.
+ignored_by_git() {
+  local p="$1" rc
+  while :; do
+    rc=0
+    git check-ignore -q -- "$p" 2>/dev/null || rc=$?
+    [ "$rc" -le 1 ] && return "$rc"
+    p="${p%/}"; case "$p" in */*) p="${p%/*}" ;; *) return 1 ;; esac
+  done
+}
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   not_ignored=()
   for path in references/md/ ${inputs[@]+"${inputs[@]}"}; do
-    git check-ignore -q -- "$path" || not_ignored+=("${path%/}")
+    ignored_by_git "$path" || not_ignored+=("${path%/}")
   done
   if [ "${#not_ignored[@]}" -gt 0 ]; then
     echo "convert_references: warning: git does not ignore these paths; add references/ to .gitignore:" >&2
@@ -96,13 +112,13 @@ for cat in ${categories[@]+"${categories[@]}"}; do
   # Jones/ from jones/, so marker writes both to one folder and the second overwrites the first.
   shared=$(find -L "references/$cat" -mindepth 1 -maxdepth 1 -type f ! -name '.*' -exec basename {} \; \
            | { LC_ALL=C grep -iE "\.(${MARKER_EXT})\$" || true; } \
-           | sed 's/\.[^.]*$//' | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sort | uniq -d)
+           | LC_ALL=C sed 's/\.[^.]*$//' | LC_ALL=C tr 'A-Z' 'a-z' | LC_ALL=C sort | LC_ALL=C uniq -d)
   for f in ${inputs[@]+"${inputs[@]}"}; do
     [ "$(dirname "$f")" = "references/$cat" ] || continue
     name=$(basename "$f")
     stem="${name%.*}"
     md="$out/$cat/$stem/$stem.md"
-    if [ -n "$shared" ] && printf '%s\n' "$shared" | grep -Fxq -- "$(lower "$stem")"; then
+    if [ -n "$shared" ] && printf '%s\n' "$shared" | LC_ALL=C grep -Fxq -- "$(lower "$stem")"; then
       printf '%s\t%s\tCONFLICT\t0\t0\n' "$cat" "$name" >> "$report"
       problems+=("$cat/$name: CONFLICT")
       conflicts=$((conflicts + 1))

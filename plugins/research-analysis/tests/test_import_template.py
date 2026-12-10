@@ -16,7 +16,7 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATE = PLUGIN / "skills" / "analysis-setup" / "templates" / "00_import_rawdata.R"
-PACKAGES = ("readxl", "readr", "writexl", "openxlsx")
+PACKAGES = ("readxl", "readr", "writexl")
 
 
 def missing_r() -> str:
@@ -210,7 +210,7 @@ class ReadsCellsThatAreNotText(unittest.TestCase):
             project = Path(tmp)
             path = project / "data" / "rawdata" / "source.xlsx"
             path.parent.mkdir(parents=True)
-            # Column A left empty: readxl drops it, so the empty header sits in column C on the sheet.
+            # Column A left empty: the template reads from column A and drops it, so the empty header is column C.
             script = (
                 'writexl::write_xlsx(list(s = data.frame(a = c(NA, NA), b = c("Study", "S1"), c = c(NA, "x"))), '
                 f'path = "{path.as_posix()}", col_names = FALSE)'
@@ -221,6 +221,9 @@ class ReadsCellsThatAreNotText(unittest.TestCase):
             text = (project / "data" / "raw_data" / "s.csv").read_text(encoding="utf-8-sig")
             self.assertEqual(text.splitlines()[0], "Study,unnamed_C")
 
+    @unittest.skipIf(not shutil.which("Rscript") or subprocess.run(
+        ["Rscript", "-e", 'quit(status = !requireNamespace("openxlsx", quietly = TRUE))'],
+        capture_output=True).returncode != 0, "R package openxlsx not installed")
     def test_a_leading_column_holding_only_an_empty_string_is_dropped(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)

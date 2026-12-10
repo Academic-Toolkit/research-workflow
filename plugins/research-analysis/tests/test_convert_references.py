@@ -102,6 +102,9 @@ class Project:
         env = {k: v for k, v in os.environ.items() if not k.startswith("DYLD_")}
         env["PATH"] = f"{self.bin}:{SYSTEM_PATH}"
         env["STANDIN_LOG"] = str(self.log)
+        # git must not read the developer's global or system ignore files (core.excludesFile)
+        env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
         env.update(self.extra_env)
         return env
 
@@ -302,7 +305,8 @@ class MarksSharedStems(unittest.TestCase):
             self.assertEqual(by_file["Smith 2020.docx"][2:], ["CONFLICT", "0", "0"])
             self.assertEqual(by_file["Jones 2021.pdf"][2], "CONFLICT")
             self.assertNotIn("Jones 2021.png", by_file)
-            self.assertIn("rct/Smith 2020.pdf", result.stderr)
+            self.assertIn("rct/Smith 2020.pdf: CONFLICT", result.stderr)
+            self.assertIn("delete references/md/<category>/<stem>/", result.stderr)
         finally:
             p.close()
 
@@ -356,6 +360,20 @@ class NamesFilesNotConverted(unittest.TestCase):
         finally:
             p.close()
 
+    def test_a_link_to_a_folder_inside_a_category_is_named_and_not_followed(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/a.pdf")
+            outside = Path(p.tmp.name) / "outside"
+            outside.mkdir()
+            (outside / "Far.pdf").write_bytes(b"%PDF-stand-in")
+            (p.root / "references" / "rct" / "up").symlink_to(outside)
+            result = p.run()
+            self.assertIn("rct/up", result.stderr)
+            self.assertNotIn("Far.pdf", result.stderr)
+        finally:
+            p.close()
+
     def test_a_loose_link_to_a_pdf_is_named(self) -> None:
         p = Project()
         try:
@@ -399,6 +417,18 @@ class ComparesStems(unittest.TestCase):
         finally:
             p.close()
 
+    def test_distinct_chinese_stems_are_not_shared_in_a_utf8_locale(self) -> None:
+        p = Project()
+        try:
+            for name in ("甲", "乙", "一", "丁", "陳", "鄭"):
+                p.add(f"rct/{name}.pdf")
+            p.extra_env = {"LC_ALL": "en_US.UTF-8", "LANG": "en_US.UTF-8"}
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual({v[0] for v in p.report().values()}, {"ok"})
+        finally:
+            p.close()
+
     def test_a_link_to_a_pdf_is_a_row(self) -> None:
         p = Project()
         try:
@@ -412,6 +442,23 @@ class ComparesStems(unittest.TestCase):
 
 class WarnsAboutInputsNotIgnored(unittest.TestCase):
     """spec-example: references-to-md / input files that are not ignored"""
+
+    def test_a_linked_category_under_an_ignored_references_gives_no_warning(self) -> None:
+        p = Project()
+        try:
+            subprocess.run(["git", "init", "-q", str(p.root)], check=True)
+            (p.root / ".gitignore").write_text("references/\n", encoding="utf-8")
+            p.add("rct/a.pdf")
+            outside = Path(p.tmp.name) / "outside"
+            outside.mkdir()
+            (outside / "b.pdf").write_bytes(b"%PDF-stand-in")
+            (p.root / "references" / "linked").symlink_to(outside)
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("warning", result.stderr)
+            self.assertNotIn("fatal", result.stderr)
+        finally:
+            p.close()
 
     def test_ignoring_only_the_output_names_the_inputs(self) -> None:
         p = Project()

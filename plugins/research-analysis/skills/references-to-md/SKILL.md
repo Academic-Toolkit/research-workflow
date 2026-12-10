@@ -34,7 +34,7 @@ references/
     └── _report.tsv
 ```
 
-- `references/` 底下每個子資料夾（`md` 與 `.` 開頭的除外；指向資料夾的符號連結也算）都會轉，不寫死類別名，新增類別不必改腳本。直接放在 `references/` 的檔不轉，類別底下子資料夾裡的檔也不轉（marker 只讀它拿到的那一層），腳本會在 stderr 逐一列出來；要轉就把檔移到類別資料夾的第一層。指向檔案的符號連結照一般檔處理。
+- `references/` 底下每個子資料夾（`md` 與 `.` 開頭的除外；指向資料夾的符號連結也算）都會轉，不寫死類別名，新增類別不必改腳本。直接放在 `references/` 的檔不轉，類別底下子資料夾裡的檔也不轉（marker 只讀它拿到的那一層），腳本會在 stderr 逐一列出來，類別裡指向資料夾的連結只點名、不往下找；要轉就把檔移到類別資料夾的第一層。指向檔案的符號連結照一般檔處理。
 - 轉出的 Markdown 與抽出的圖，和 PDF 一樣是著作權內容：`references/` 整個放進 `.gitignore`，不進 remote。私有 repo 也一樣。
 
 ## Step 2 — 檔案要先在本機
@@ -57,7 +57,7 @@ bash scripts/convert_references.sh <專案路徑>
 - 用 marker 自己的模型，**預設不開 LLM 輔助**。使用者要求時才在腳本的 marker 指令加 `--use_llm`。用本機模型時接 Ollama：`--use_llm --llm_service marker.services.ollama.OllamaService --ollama_model <模型>`，先 `ollama serve`、`ollama pull` 一個能看圖並輸出 JSON 的通用模型（只做 OCR 的模型不行）。開 LLM 會讓轉檔變慢，也可能改寫數字，要另外抽查。
 - 加了 `--skip_existing`：中斷後重跑，只轉還沒轉的檔。反過來說，換過的原檔不會重轉：先刪掉 `references/md/<類別>/<檔名>/` 再跑。
 - macOS 上 DOCX 轉檔要用 WeasyPrint，它找不到 Homebrew 的 glib 時會報 `cannot load library 'libgobject-2.0-0'`。腳本在 `brew --prefix` 成功時把 `<prefix>/lib` 放在 `DYLD_FALLBACK_LIBRARY_PATH` 最前面（原本沒設就補上 dyld 預設的 `/usr/local/lib:/usr/lib`）；Homebrew 沒裝 `glib`、`pango` 時先 `brew install pango`。在 shell 裡自己設的 `DYLD_*` 變數到不了腳本：macOS 的 SIP 會在啟動 `/bin/bash` 這類系統程式時拿掉它們。其他平台未驗證。
-- 專案在 git 裡、而 `references/md` 沒被忽略時，腳本會先在 stderr 警告。
+- 專案在 git 裡時，腳本會先在 stderr 逐一列出 git 沒忽略的路徑（`references/md` 與每個輸入檔）。只忽略 `references/md/` 不夠，PDF 本身也會被列出；`.gitignore` 寫 `references/` 才會整個擋住。
 
 ## Step 4 — 讀報告
 
