@@ -21,6 +21,11 @@ An Ursatz is complete when the document exists, no article of the sample list ha
 - **WHEN** the checker is given the venue id `test/journal-of-examples` and a root
 - **THEN** it reads `venues/test/journal-of-examples.ursatz.yaml`, the readings under `venues/test/journal-of-examples.ursatz/`, and, when it exists, `venues/test/journal-of-examples.ursatz.md`, all under that root
 
+#### Scenario: A reading of an article that is not marked read
+
+- **WHEN** the readings directory holds a first or second reading of an article whose status in the sample list is not `read`
+- **THEN** the checker reports the file and the status of the article
+
 #### Scenario: A file in the readings directory that belongs to no article
 
 - **WHEN** the readings directory holds a YAML file whose name is neither the key of an article of the sample list followed by `.yaml` nor such a key followed by `.second.yaml`
@@ -244,7 +249,7 @@ Outside the generated block the document SHALL NOT contain a count token. A coun
 - a run of digits, with or without a decimal part, followed by a percent sign, with or without a space between them;
 - a run of digits, the word `of` or the words `out of`, and a run of digits.
 
-Outside the generated block a pattern is cited as `(pattern <id>)`. A cited id SHALL be the id of a pattern of the sample list. An Ursatz section is a heading of level 2 or deeper whose text begins with the word `Ursatz`, together with everything up to the next heading of the same or a higher level. A level-1 heading never opens an Ursatz section, so the title of the document is free to hold the word. A pattern cited inside an Ursatz section SHALL have the class `common`.
+Outside the generated block a pattern is cited as `(pattern <id>)`. A cited id SHALL be the id of a pattern of the sample list. An Ursatz section is a heading of level 2 or deeper whose text begins with the word `Ursatz`, together with everything up to the next heading of the same or a higher level. A heading that begins with `Ursatz` inside an open Ursatz section does not open another one. A level-1 heading never opens an Ursatz section, so the title of the document is free to hold the word. A pattern cited inside an Ursatz section SHALL have the class `common`.
 
 #### Scenario: A document whose block was edited by hand
 
@@ -282,15 +287,16 @@ Outside the generated block a pattern is cited as `(pattern <id>)`. A cited id S
 | `(pattern R4)` | under `## Ursatz of regular papers` | `other` | R4 is not common |
 | `(pattern R4)` | under `## Variants` | `other` | nothing |
 | `(pattern S1)` | under `### Synthesis papers`, itself under `## Ursatz` | `counts-only` | S1 is not common |
+| `(pattern R4)` | under `### Variants`, after `### Ursatz in detail`, both under `## Ursatz of regular papers` | `other` | R4 is not common |
 | `(pattern Z9)` | anywhere outside the block | no such pattern | Z9 is not a pattern |
 
 ### Requirement: Second readings are compared with first readings
 
 A second reading SHALL follow the same rules as a first reading and SHALL be used only to report agreement; patterns are counted from first readings. The renderer SHALL report, for each article type, over the articles that have a second reading:
 
-- the articles whose two readings do not have the same number of sections, as not comparable;
+- the number of articles whose two readings do not have the same number of sections, as not comparable;
 - over the other articles, the number of sections and the number of them whose `kind` is the same in both readings;
-- the sections whose `paragraphs` differ between the two readings, as sections whose paragraphs are not comparable;
+- the number of sections whose `paragraphs` differ between the two readings, as sections whose paragraphs are not comparable;
 - over the other sections, the number of paragraphs and the number of them for which the idea that covers the paragraph has the same `function` in both readings;
 - over the same sections, the number of ideas that both readings give with the same section and the same pair of paragraphs, and the number of them whose first role is the same in both readings.
 
@@ -355,7 +361,7 @@ The sample list, the readings and the frame SHALL hold no sentence of an article
 
 ### Requirement: The Ursatz checker exits non-zero when it reports a problem
 
-The checker script SHALL be runnable as `python3 plugins/research-submission/scripts/ursatz_check.py check <venue-id> [--complete] [--root DIR]`, where `DIR` holds `venues` and `schema` and defaults to the plugin directory. It SHALL print each problem on its own line, exit with status 1 when there is at least one problem and with status 0 when there is none. With `--complete` it SHALL also report whatever keeps the Ursatz from being complete. When the sample list of the venue does not exist, is not YAML, or the venue id is not of the form `<publisher>/<venue>`, it SHALL exit with status 2 and print no problem line.
+The checker script SHALL be runnable as `python3 plugins/research-submission/scripts/ursatz_check.py check <venue-id> [--complete] [--root DIR]`, where `DIR` holds `venues` and `schema` and defaults to the plugin directory. It SHALL print each problem on its own line, exit with status 1 when there is at least one problem and with status 0 when there is none. With `--complete` it SHALL also report whatever keeps the Ursatz from being complete. When the sample list of the venue does not exist, is not YAML, or the venue id is not of the form `<publisher>/<venue>`, it SHALL exit with status 2 and print no problem line. A venue record beside the sample list that cannot be read is a problem line, not a reason for status 2.
 
 The same script SHALL offer `render <venue-id> [--root DIR]`, which prints the generated block, and `tabulate <venue-id> [--root DIR]`, which prints, for each article type, every distinct section sequence with the number of articles that have it, and, for each section kind, every distinct idea sequence with the number of articles that have it. `render` and `tabulate` SHALL exit with status 1 and print the problems when the sample list or a reading has a problem.
 

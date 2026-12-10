@@ -195,7 +195,7 @@ Alternatives: one change of about 26 tasks that stays open until the downloads a
 - The run on the test venue ends with the complete check exiting with status 0, and gives identical files when repeated with the same seed.
 - The record validator without arguments reports for the corpus what it reported before the change.
 
-**In scope:** the two scripts, the two schemas, the default scheme, the skill, the three enumerating places, the README row, the two version numbers, and the invented fixtures.
+**In scope:** the two scripts and the four modules they share (core, readings, patterns, render), the function that tells venue records from Ursatz files, the two schemas, the default scheme, the skill, the three enumerating places, the README row, the two version numbers, and the invented fixtures.
 
 **Out of scope:** any file for a real venue (the Biometrika run is the next change), the venue schema, every existing venue record, the other skills, the other three plugins, the flow and propositions plugins, issue 34.
 

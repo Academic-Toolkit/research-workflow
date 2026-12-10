@@ -97,7 +97,11 @@ def sample_list_problems(listed, paths, venue_id):
     if listed.get("venue") != venue_id:
         found.append(f"sample list: venue: {listed.get('venue')!r} is not the venue id {venue_id}")
     if paths.record.is_file():
-        record = core.load_yaml(paths.record)
+        try:
+            record = core.load_yaml(paths.record)
+        except core.Unusable:
+            record = None
+            found.append(f"sample list: venue: the venue record {paths.record.name} beside it cannot be read as YAML")
         if isinstance(record, dict) and record.get("id") != venue_id:
             found.append(f"sample list: venue: the record beside it has the id {record.get('id')!r}")
     else:

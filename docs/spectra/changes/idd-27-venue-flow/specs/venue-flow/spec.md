@@ -11,7 +11,7 @@ The sampling script SHALL be runnable as `python3 plugins/research-submission/sc
 - read the ISSN from the venue record: the first of `identity.issn.electronic` and `identity.issn.print` whose value is a string;
 - take as the window the dates from `DATE` minus `M` calendar months (the same day of the month, or the last day of that month when it has no such day) to `DATE`;
 - list from Crossref every work of that ISSN whose type is `journal-article` and whose publication date lies in the window, following the result cursor until no row is left;
-- mark a row as excluded, with a reason, when it has no issue (`no-issue`) or when its title, after leading spaces and quotation marks are dropped and without regard to case, is one of the words `Correction`, `Retraction` and `Editorial`, or begins with one of these: `Correction to`, `Correction:`, `Corrigendum`, `Erratum` (reason `correction`); `Retraction of`, `Retraction:`, `Retraction notice` (reason `retraction`); `Editorial:` (reason `editorial`); `Discussion of`, `Rejoinder` (reason `discussion`). These five reasons and these beginnings are the only ones; an article that turns out not to be a research article when it is read gets the status `ineligible` in the sample list instead;
+- mark a row as excluded, with a reason, when it has no issue (`no-issue`) or when its title, after leading spaces and quotation marks are dropped and without regard to case, is one of the words `Correction`, `Retraction` and `Editorial` (trailing spaces, quotation marks and full stops are dropped as well for this whole-title comparison), or begins with one of these: `Correction to`, `Correction:`, `Corrigendum`, `Erratum` (reason `correction`); `Retraction of`, `Retraction:`, `Retraction notice` (reason `retraction`); `Editorial:` (reason `editorial`); `Discussion of`, `Rejoinder` (reason `discussion`). These five reasons and these beginnings are the only ones; an article that turns out not to be a research article when it is read gets the status `ineligible` in the sample list instead;
 - give every row its `order`: the rank, from 1, of the SHA-256 digest of the string made of the seed, a colon and the DOI in lower case, digests compared as lowercase hexadecimal strings;
 - write `frame.tsv` in the readings directory of the venue, one row per work in `order`, with the tab-separated columns `order`, `doi`, `published`, `volume`, `issue`, `title`, `type` and `excluded`, the `type` column empty, and every run of spaces, tabs and line breaks inside a title written as one space;
 - write the sample list of the venue with the venue id, the sampling date, the window, the seed, the method, the type source, the quotas, the threshold, the counts of the frame, the default scheme with the status `provisional`, and empty `articles` and `patterns`;
@@ -50,6 +50,8 @@ The Ursatz checker SHALL report a frame whose `order` column is not the rank def
 | `Editorial boards and their examples` | `4` | (empty) |
 | `Retraction of 'A test for examples'` | `4` | `retraction` |
 | `A test for examples` | (none) | `no-issue` |
+| `"Editorial"` | `1` | `editorial` |
+| `Correction.` | `1` | `correction` |
 | `On discussion papers` | `1` | (empty) |
 
 ##### Example: the window

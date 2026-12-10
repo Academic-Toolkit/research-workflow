@@ -231,6 +231,18 @@ class SampleList(unittest.TestCase):
             venue.reading_path("r1").unlink()
             venue.assert_reported(self, venue.names["r1"], "no first reading")
 
+    def test_a_reading_of_an_article_that_is_not_marked_read(self):
+        with Venue() as venue:
+            venue.change_list(lambda listed: venue.article(listed, "r1").update(status="pending"))
+            venue.assert_reported(self, venue.names["r1"], "whose status is pending")
+
+    def test_a_venue_record_that_cannot_be_read_is_a_problem_line(self):
+        with Venue() as venue:
+            venue.paths.record.write_text("identity: [unclosed\n", encoding="utf-8")
+            status, text = run_main(check, ["ursatz_check.py", "check", VENUE_ID, "--root", str(venue.root)])
+            self.assertEqual(status, 1)
+            self.assertIn("venue record", text)
+
     def test_the_venue_is_the_one_of_the_record_beside_it(self):
         with Venue() as venue:
             venue.change_list(lambda listed: listed.update(venue="test/another-journal"))
@@ -557,6 +569,8 @@ class Document(unittest.TestCase):
             ("## The Ursatz in short\n\nNames a gap (pattern R2).", None),
             ("## Ursatz of regular papers\n\nText.\n\n## Variants\n\nNames a gap (pattern R2).", None),
             ("## Ursatz\n\n### Short papers\n\nOpens with an introduction (pattern S1).", "S1 is not common"),
+            ("## Ursatz of regular papers\n\n### Ursatz in detail\n\nText.\n\n### Variants\n\nNames a gap (pattern R2).",
+             "R2 is not common"),
             ("## Variants\n\nSomething else (pattern Z9).", "Z9 is not a pattern"),
         ]
         for body, phrase in rows:

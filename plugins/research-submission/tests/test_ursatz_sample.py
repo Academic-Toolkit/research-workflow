@@ -115,6 +115,8 @@ class Frame(unittest.TestCase):
             ("Editorial boards and their examples", "4", ""),
             ("Retraction of 'A test for examples'", "4", "retraction"),
             ("A test for examples", None, "no-issue"),
+            ('"Editorial"', "1", "editorial"),
+            ("Correction.", "1", "correction"),
             ("On discussion papers", "1", ""),
         ]
         for title, issue, expected in rows:

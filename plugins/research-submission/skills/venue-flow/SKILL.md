@@ -144,7 +144,7 @@ python3 plugins/research-submission/scripts/ursatz_sample.py match <id> --fullte
 
 不要把別的閱讀結果、樣式、這份 skill 或你對這本期刊的印象交給讀者。讀者寫出 `<key>.yaml`。
 
-讀者交回後，在樣本清單把這篇改成：
+讀者交回後，**馬上**在樣本清單把這篇改成下面這樣（閱讀檔已經在、狀態卻還不是 `read` 時，檢查腳本會把它列為問題，`render` 與 `tabulate` 也會停下）：
 
 ```yaml
 - doi: <DOI>

@@ -252,7 +252,9 @@ def document_problems(text, rendered, evaluated):
             level = len(heading.group(1))
             if ursatz_level is not None and level <= ursatz_level:
                 ursatz_level = None
-            if level >= 2 and URSATZ_HEADING.match(heading.group(2).strip()):
+            # An Ursatz heading nested inside an open Ursatz section does not open a new one:
+            # the outer section runs on to the next heading of ITS level or higher.
+            if ursatz_level is None and level >= 2 and URSATZ_HEADING.match(heading.group(2).strip()):
                 ursatz_level = level
         for token in count_tokens(line):
             found.append(f"document: line {number}: the count token `{token}` stands outside the generated block")
