@@ -102,7 +102,10 @@ class ImportsEverySheet(unittest.TestCase):
 
 @unittest.skipIf(MISSING, MISSING)
 class NamesAnEmptyHeader(unittest.TestCase):
-    """spec-example: analysis-setup / sheet names, cells and headers (empty header row)"""
+    """The empty-header row of the Example: a header cell left empty becomes unnamed_<letter>.
+
+    spec-example: analysis-setup / sheet names, cells and headers
+    """
 
     def test_an_empty_header_becomes_unnamed_and_its_column_letter(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

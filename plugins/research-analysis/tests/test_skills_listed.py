@@ -4,6 +4,7 @@ and each SKILL.md states the rules its spec requires.
 spec-example: analysis-setup / registration of research-analysis
 spec-example: analysis-setup / the two skills of the plugin
 spec-example: analysis-setup / layer rows and stated rules
+spec-example: references-to-md / stated rules of the conversion skill
 """
 import json
 import re
@@ -101,6 +102,17 @@ class AnalysisSetupStatesItsRules(unittest.TestCase):
         for language in ("R", "Swift", "Python"):
             with self.subTest(language=language):
                 self.assertIn(language, line)
+
+
+
+class ReferencesToMdStatesItsRules(unittest.TestCase):
+    """spec-example: references-to-md / stated rules of the conversion skill"""
+
+    def test_the_four_statements_are_present(self) -> None:
+        text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
+        for word in (".gitignore", "僅線上", "--use_llm", "table_rows"):
+            with self.subTest(word=word):
+                self.assertIn(word, text)
 
 
 if __name__ == "__main__":
