@@ -1,7 +1,9 @@
-"""The plugin is registered in the marketplace, and every skill is named after its directory and listed.
+"""The plugin is registered in the marketplace, every skill is named after its directory and listed,
+and each SKILL.md states the rules its spec requires.
 
 spec-example: analysis-setup / registration of research-analysis
 spec-example: analysis-setup / the two skills of the plugin
+spec-example: analysis-setup / layer rows and stated rules
 """
 import json
 import re
@@ -72,6 +74,33 @@ class SkillsAreListed(unittest.TestCase):
         for directory in sorted(p for p in SKILLS.iterdir() if p.is_dir()):
             with self.subTest(skill=directory.name):
                 self.assertIn(f"| `{directory.name}` |", readme)
+
+
+class AnalysisSetupStatesItsRules(unittest.TestCase):
+    """spec-example: analysis-setup / layer rows and stated rules"""
+
+    def setUp(self) -> None:
+        self.text = (SKILLS / "analysis-setup" / "SKILL.md").read_text(encoding="utf-8")
+
+    def test_the_five_layers_in_order_and_no_other(self) -> None:
+        rows = re.findall(r"(?m)^\| `data/([a-z_]+)/` \|", self.text)
+        self.assertEqual(
+            rows, ["rawdata", "raw_data", "staged_data", "transformed_data", "processed_data"]
+        )
+
+    def test_the_layer_list_is_closed(self) -> None:
+        self.assertIn("封閉列舉", self.text)
+
+    def test_the_checks_are_stated(self) -> None:
+        for word in ("git diff", "BOM", "NFC"):
+            with self.subTest(word=word):
+                self.assertIn(word, self.text)
+
+    def test_the_language_rule_is_stated(self) -> None:
+        line = next(l for l in self.text.splitlines() if "範本的語言" in l)
+        for language in ("R", "Swift", "Python"):
+            with self.subTest(language=language):
+                self.assertIn(language, line)
 
 
 if __name__ == "__main__":
