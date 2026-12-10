@@ -39,15 +39,21 @@ Two findings from the investigation shape the design and are stated here so that
 - Affected code:
   - New:
     - plugins/research-submission/skills/venue-flow/SKILL.md
+    - plugins/research-submission/skills/venue-flow/reading-brief.md
     - plugins/research-submission/schema/ursatz.schema.json
     - plugins/research-submission/schema/ursatz-reading.schema.json
     - plugins/research-submission/schema/ursatz-scheme.yaml
     - plugins/research-submission/scripts/ursatz_sample.py
     - plugins/research-submission/scripts/ursatz_check.py
+    - plugins/research-submission/scripts/ursatz_core.py
+    - plugins/research-submission/scripts/ursatz_readings.py
+    - plugins/research-submission/scripts/ursatz_patterns.py
+    - plugins/research-submission/scripts/ursatz_render.py
+    - plugins/research-submission/scripts/venue_files.py
     - plugins/research-submission/tests/test_ursatz_check.py
     - plugins/research-submission/tests/test_ursatz_sample.py
     - plugins/research-submission/tests/test_venue_flow_skill.py
-    - plugins/research-submission/tests/fixtures/ursatz/
+    - plugins/research-submission/tests/ursatz_support.py
   - Modified:
     - plugins/research-submission/scripts/validate.py
     - plugins/research-submission/scripts/verify.py

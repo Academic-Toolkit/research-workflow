@@ -4,7 +4,7 @@
 用法:  python3 scripts/validate.py [venues/**/*.yaml]
        不給參數則掃 venues/ 底下全部 venue 記錄（Ursatz 檔不是 venue 記錄，一律略過）
 """
-import sys, glob, json, hashlib, datetime, re
+import sys, json, hashlib, datetime, re
 from pathlib import Path
 
 import yaml
