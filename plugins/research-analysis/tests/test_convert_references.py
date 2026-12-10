@@ -8,6 +8,9 @@ spec-example: references-to-md / entries that are and are not categories
 spec-example: references-to-md / marker fails for one category
 spec-example: references-to-md / two inputs with one stem
 spec-example: references-to-md / git warning
+spec-example: references-to-md / files that are not converted
+spec-example: references-to-md / stems that are and are not shared
+spec-example: references-to-md / input files that are not ignored
 
 No real marker runs here. A stand-in `marker` and `brew` go first on PATH. The stand-in marker is
 interpreted by this test's own Python, not by a system shell: macOS removes DYLD_* variables when it
@@ -81,6 +84,19 @@ class Project:
         path = self.root / "references" / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(b"%PDF-stand-in")
+
+    def link(self, relative: str) -> None:
+        """A link at references/<relative> to a PDF kept outside references/."""
+        target = Path(self.tmp.name) / "elsewhere" / Path(relative).name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"%PDF-stand-in")
+        path = self.root / "references" / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(target)
+
+    def report(self) -> dict:
+        lines = (self.root / "references" / "md" / "_report.tsv").read_text(encoding="utf-8").splitlines()[1:]
+        return {(r.split("\t")[0], r.split("\t")[1]): r.split("\t")[2:] for r in lines}
 
     def env(self) -> dict:
         env = {k: v for k, v in os.environ.items() if not k.startswith("DYLD_")}
@@ -169,7 +185,7 @@ class AccountsForEveryInput(unittest.TestCase):
             p.add("rct/Supplement.DOCX")
             result = p.run()
             self.assertEqual(result.returncode, 2)
-            self.assertIn("rct/Supplement.DOCX", result.stderr)
+            self.assertIn("rct/Supplement.DOCX: MISSING", result.stderr)
             report = (p.root / "references" / "md" / "_report.tsv").read_text(encoding="utf-8")
             rows = [line.split("\t") for line in report.splitlines()]
             self.assertEqual(rows[0], ["category", "file", "status", "bytes", "table_rows"])
@@ -232,6 +248,7 @@ class FindsCategories(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             calls = [c.split(" --output_dir")[0] for c in p.calls()]
             self.assertEqual(calls, ["references/linked", "references/rct"])
+            self.assertEqual(result.stderr, "")
         finally:
             p.close()
 
@@ -312,6 +329,102 @@ class WarnsWhenNotIgnored(unittest.TestCase):
         result = self.run_in_git("references/\n")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn(".gitignore", result.stderr)
+
+
+class NamesFilesNotConverted(unittest.TestCase):
+    """spec-example: references-to-md / files that are not converted"""
+
+    def test_a_dot_file_is_not_named_and_a_loose_pdf_is(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/a.pdf")
+            p.add(".DS_Store")
+            p.add("loose.pdf")
+            result = p.run()
+            self.assertIn("loose.pdf", result.stderr)
+            self.assertNotIn(".DS_Store", result.stderr)
+        finally:
+            p.close()
+
+    def test_a_file_in_a_subfolder_of_a_category_is_named(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/a.pdf")
+            p.add("rct/2020/Nested.pdf")
+            result = p.run()
+            self.assertIn("rct/2020/Nested.pdf", result.stderr)
+        finally:
+            p.close()
+
+    def test_a_loose_link_to_a_pdf_is_named(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/a.pdf")
+            p.link("Linked.pdf")
+            result = p.run()
+            self.assertIn("Linked.pdf", result.stderr)
+        finally:
+            p.close()
+
+
+class ComparesStems(unittest.TestCase):
+    """spec-example: references-to-md / stems that are and are not shared"""
+
+    def test_stems_differing_only_in_case_are_shared(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/jones.pdf")
+            p.add("rct/Jones.docx")
+            result = p.run()
+            self.assertEqual(result.returncode, 2, result.stderr)
+            report = p.report()
+            self.assertEqual(report[("rct", "jones.pdf")][0], "CONFLICT")
+            self.assertEqual(report[("rct", "Jones.docx")][0], "CONFLICT")
+        finally:
+            p.close()
+
+    def test_a_file_marker_does_not_read_shares_nothing(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/Smith 2020.pdf")
+            p.add("rct/Smith 2020.bib")
+            p.add("rct/Notes.pdf")
+            p.add("rct/Notes")
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = p.report()
+            self.assertEqual(report[("rct", "Smith 2020.pdf")][0], "ok")
+            self.assertEqual(report[("rct", "Notes.pdf")][0], "ok")
+            self.assertNotIn(("rct", "Smith 2020.bib"), report)
+        finally:
+            p.close()
+
+    def test_a_link_to_a_pdf_is_a_row(self) -> None:
+        p = Project()
+        try:
+            p.link("rct/Linked.pdf")
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(p.report()[("rct", "Linked.pdf")][0], "ok")
+        finally:
+            p.close()
+
+
+class WarnsAboutInputsNotIgnored(unittest.TestCase):
+    """spec-example: references-to-md / input files that are not ignored"""
+
+    def test_ignoring_only_the_output_names_the_inputs(self) -> None:
+        p = Project()
+        try:
+            subprocess.run(["git", "init", "-q", str(p.root)], check=True)
+            (p.root / ".gitignore").write_text("references/md/\n", encoding="utf-8")
+            p.add("rct/Trial 2020.pdf")
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("references/rct/Trial 2020.pdf", result.stderr)
+            self.assertNotIn("references/md", result.stderr)
+        finally:
+            p.close()
 
 
 if __name__ == "__main__":

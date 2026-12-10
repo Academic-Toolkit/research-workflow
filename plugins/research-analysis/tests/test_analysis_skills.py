@@ -115,9 +115,21 @@ class ReferencesToMdStatesItsRules(unittest.TestCase):
 
     def test_the_four_statements_are_present(self) -> None:
         text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
-        for word in (".gitignore", "僅線上", "--use_llm", "OllamaService", "table_rows", "marker-pdf[full]", "SIP"):
+        for word in (".gitignore", "僅線上", "--use_llm", "OllamaService", "table_rows", "marker-pdf[full]", "SIP", "子資料夾"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
+
+    def test_a_conflict_is_resolved_by_deleting_its_output_folder(self) -> None:
+        text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
+        lines = [l for l in text.splitlines() if "CONFLICT" in l and "references/md/<類別>/<主檔名>/" in l]
+        self.assertTrue(lines)
+
+    def test_the_report_step_is_skipped_only_when_every_row_is_ok(self) -> None:
+        text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("報告每一列都是 `ok`", text)
+
+    def test_the_plugin_readme_names_the_full_install(self) -> None:
+        self.assertIn("marker-pdf[full]", (SKILLS.parent / "README.md").read_text(encoding="utf-8"))
 
     def test_a_replaced_source_is_explained_with_skip_existing(self) -> None:
         text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")

@@ -18,7 +18,7 @@ description: Use when the full texts of a review or meta-analysis (PDF, DOCX) ne
 | 1 | 確認 `references/` 的類別資料夾與 `.gitignore` | 機械 | — |
 | 2 | 確認檔案都在本機（不是只在線上） | 機械 | 檔案不在雲端同步資料夾裡 |
 | 3 | 跑轉檔腳本 | 機械 | — |
-| 4 | 讀報告，處理沒轉出的檔 | 驗證 | 報告沒有 `MISSING` |
+| 4 | 讀報告，處理沒轉出的檔 | 驗證 | 報告每一列都是 `ok` |
 | 5 | 抽查 `table_rows` 為 0 與表格多的檔 | 驗證 | — |
 
 **為什麼要清單**：轉檔跑完印出「converted」不代表每篇都可用。沒轉出的檔、沒抓到表格的檔，要到抽數據時才會發現，那時已經在用錯的文字了。
@@ -34,7 +34,7 @@ references/
     └── _report.tsv
 ```
 
-- `references/` 底下每個子資料夾（`md` 與 `.` 開頭的除外；指向資料夾的符號連結也算）都會轉，不寫死類別名，新增類別不必改腳本。直接放在 `references/` 的檔不轉，腳本會在 stderr 列出來。
+- `references/` 底下每個子資料夾（`md` 與 `.` 開頭的除外；指向資料夾的符號連結也算）都會轉，不寫死類別名，新增類別不必改腳本。直接放在 `references/` 的檔不轉，類別底下子資料夾裡的檔也不轉（marker 只讀它拿到的那一層），腳本會在 stderr 逐一列出來；要轉就把檔移到類別資料夾的第一層。指向檔案的符號連結照一般檔處理。
 - 轉出的 Markdown 與抽出的圖，和 PDF 一樣是著作權內容：`references/` 整個放進 `.gitignore`，不進 remote。私有 repo 也一樣。
 
 ## Step 2 — 檔案要先在本機
@@ -67,11 +67,12 @@ bash scripts/convert_references.sh <專案路徑>
 |---|---|
 | `category` | 類別資料夾 |
 | `file` | 檔名 |
-| `status` | `ok` 有轉出非空的 `.md`；`MISSING` 沒有；`CONFLICT` 同一類別裡有別的檔主檔名相同（例如 `.pdf` 與 `.docx`、`.png`），marker 會把它們寫進同一個資料夾，改檔名後重跑 |
+| `status` | `ok` 有轉出非空的 `.md`；`MISSING` 沒有；`CONFLICT` 同一類別裡有別的檔主檔名相同（例如 `.pdf` 與 `.docx`、`.png`），marker 會把它們寫進同一個資料夾（主檔名不分大小寫比對；`.bib`、`.txt` 這類 marker 不讀的檔不算） |
 | `bytes` | `.md` 的大小 |
 | `table_rows` | `.md` 裡以直線符號（pipe）開頭的行數，也就是表格的行數 |
 
 - 結束碼 2 表示有 `MISSING` 或 `CONFLICT`，stderr 會列出是哪些檔。先看錯誤訊息（例如 DOCX 的函式庫路徑），修好之後重跑，已轉好的不會重轉。
+- `CONFLICT` 的處理：先改其中一個檔的檔名，再刪掉 `references/md/<類別>/<主檔名>/`，然後重跑。只改檔名不刪輸出，`--skip_existing` 會沿用被覆蓋過的 `.md`，報告列 `ok`，內容卻可能是另一個檔的文字。
 - 結束碼 3 表示某些類別 marker 本身失敗（其他類別照轉、報告照寫），stderr 列出是哪幾類。
 - `table_rows` 為 0 的檔，抽數據前要對照原文：有時原文本來就沒有表格（結果寫在內文），有時是 marker 沒認出表格。
 - 檔案很短的（例如只有幾百 bytes）先打開看，常是只有一頁的聲明或補充材料。
