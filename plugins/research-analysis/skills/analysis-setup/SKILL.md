@@ -60,7 +60,7 @@ description: Use when setting up or tidying the folder of one data analysis (one
   Rscript R/00_import_rawdata.R data/rawdata/new.xlsx  # 指定檔案
   ```
 
-  它把每張工作表全部讀成文字（`007` 不會變成 `7`），寫成 UTF-8 加 BOM 的 CSV（Excel 開中文不亂碼）。工作表名轉檔名的規則：轉小寫、去掉 `-`、其他非英數字元變成 `_`；轉完是空的（例如全中文的工作表名）就用 `sheet_<第幾張>`；兩張工作表轉成同一個檔名時，什麼都不寫就停下。
+  它把每張工作表全部讀成文字，寫成 UTF-8 加 BOM 的 CSV（Excel 開中文不亂碼）。讀成文字的意思：文字格原樣（`007` 不會變成 `7`），數字格變成它的文字寫法，日期格變成 Excel 的序號（2020-01-02 寫成 `43832`），要日期就在 staged 那一層轉。空的工作表寫出只有 BOM 的檔。沒給引數時，它只認 `data/rawdata/` 裡副檔名是 `.xlsx`（大小寫都算）、檔名不以 `~$`（Excel 開著時的鎖定檔）或 `.` 開頭的檔。工作表名轉檔名的規則：轉小寫、去掉 `-`、其他非英數字元變成 `_`；轉完是空的（例如全中文的工作表名）就用 `sheet_<第幾張>`；兩張工作表轉成同一個檔名時，什麼都不寫就停下。原檔裡改名或刪掉的工作表，舊的 CSV 不會自動刪：重跑前自己清掉 `data/raw_data/`，再看 `git diff`。
 
 **範本的語言**：預設給 R。Swift 是另一個偏好的語言；Python 只在專案有特殊必要時才用（例如合作者只會 Python，或某個套件只有 Python 版）。
 
@@ -70,8 +70,10 @@ description: Use when setting up or tidying the folder of one data analysis (one
 |---|---|
 | `R/` 的腳本、`raw_data` 以下各層的 CSV、`.Rproj`、README、CHANGELOG | `data/rawdata/` 的原檔、文獻全文與它的轉檔、含個資的檔 |
 
-- 用 `.gitignore` 擋：`*.xlsx`、`*.pdf`、`*.docx`、`.Rproj.user/`、`.Rhistory`、`.RData`。
+- 用 `.gitignore` 擋：`*.xlsx`、`*.pdf`、`*.docx`、`references/`（文獻全文與轉檔）、`.Rproj.user/`、`.Rhistory`、`.RData`。
+- `raw_data` 的 CSV 是原檔的**逐格複本**：原檔不能公開的地方，`raw_data` 也不能。原檔只因為是 xlsx 才擋，內容可以公開時，CSV 才進 remote。
 - 推之前確認 repo 的可見度。CSV 若含受試者或病人的個資，私有 repo 也不放。
+- 收到的資料原樣寫進 CSV：開頭是 `=`、`+`、`-`、`@` 的格子，用 Excel 直接開時會被當成公式執行。來源不明的資料用 Excel 的「匯入」並指定欄位為文字，或先在 R 裡看過。
 
 ## Step 5 — 驗證
 

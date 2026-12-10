@@ -154,7 +154,7 @@ class RefusesWhenTheWorkbookCannotBeChosen(unittest.TestCase):
             )
             result = run_template(project)
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("ab", result.stderr)
+            self.assertIn("share the file name ab", result.stderr)
             raw = project / "data" / "raw_data"
             self.assertFalse(raw.exists() and any(raw.iterdir()))
 
@@ -166,6 +166,81 @@ class RefusesWhenTheWorkbookCannotBeChosen(unittest.TestCase):
             result = run_template(project, "data/rawdata/b.xlsx")
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual([p.name for p in (project / "data" / "raw_data").iterdir()], ["b.csv"])
+
+    def test_a_missing_argument_is_named(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            (project / "data" / "rawdata").mkdir(parents=True)
+            result = run_template(project, "data/rawdata/missing.xlsx")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing.xlsx", result.stderr)
+
+
+def raw_data(project: Path) -> list[str]:
+    return sorted(p.name for p in (project / "data" / "raw_data").iterdir())
+
+
+@unittest.skipIf(MISSING, MISSING)
+class ReadsCellsThatAreNotText(unittest.TestCase):
+    """spec-example: analysis-setup / cells that are not text"""
+
+    def test_a_date_becomes_its_excel_serial_number(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            write_workbook(project / "data" / "rawdata" / "source.xlsx",
+                           'list(d = data.frame(when = as.Date("2020-01-02")))')
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = (project / "data" / "raw_data" / "d.csv").read_text(encoding="utf-8-sig").splitlines()
+            self.assertEqual(lines, ["when", "43832"])
+
+    def test_a_sheet_with_no_cells_holds_only_the_byte_order_mark(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            write_workbook(project / "data" / "rawdata" / "source.xlsx",
+                           'list(empty = data.frame(), s = data.frame(v = "1"))')
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((project / "data" / "raw_data" / "empty.csv").read_bytes(), b"\xef\xbb\xbf")
+
+    def test_the_letter_of_an_empty_header_is_the_sheet_column(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            path = project / "data" / "rawdata" / "source.xlsx"
+            path.parent.mkdir(parents=True)
+            # Column A left empty: readxl drops it, so the empty header sits in column C on the sheet.
+            script = (
+                'writexl::write_xlsx(list(s = data.frame(a = c(NA, NA), b = c("Study", "S1"), c = c(NA, "x"))), '
+                f'path = "{path.as_posix()}", col_names = FALSE)'
+            )
+            subprocess.run(["Rscript", "-e", script], check=True, capture_output=True)
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = (project / "data" / "raw_data" / "s.csv").read_text(encoding="utf-8-sig")
+            self.assertEqual(text.splitlines()[0], "Study,unnamed_C")
+
+
+@unittest.skipIf(MISSING, MISSING)
+class SkipsFilesThatAreNotWorkbooks(unittest.TestCase):
+    """spec-example: analysis-setup / files that are not counted as workbooks"""
+
+    def check(self, names: dict[str, str], expected: list[str]) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            for name, sheet in names.items():
+                write_workbook(project / "data" / "rawdata" / name, f'list("{sheet}" = data.frame(v = "1"))')
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(raw_data(project), expected)
+
+    def test_an_excel_lock_file_is_skipped(self) -> None:
+        self.check({"a.xlsx": "a", "~$a.xlsx": "lock"}, ["a.csv"])
+
+    def test_an_upper_case_extension_counts(self) -> None:
+        self.check({"A.XLSX": "upper"}, ["upper.csv"])
+
+    def test_an_appledouble_file_is_skipped(self) -> None:
+        self.check({"a.xlsx": "a", "._a.xlsx": "double"}, ["a.csv"])
 
 
 if __name__ == "__main__":

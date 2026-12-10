@@ -97,6 +97,11 @@ class AnalysisSetupStatesItsRules(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word, self.text)
 
+    def test_the_raw_data_and_excel_statements_are_present(self) -> None:
+        for word in ("逐格複本", "`references/`", "不會自動刪", "公式"):
+            with self.subTest(word=word):
+                self.assertIn(word, self.text)
+
     def test_the_language_rule_is_stated(self) -> None:
         line = next(l for l in self.text.splitlines() if "範本的語言" in l)
         for language in ("R", "Swift", "Python"):
