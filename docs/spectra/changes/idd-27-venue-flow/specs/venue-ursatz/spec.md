@@ -294,7 +294,7 @@ A second reading SHALL follow the same rules as a first reading and SHALL be use
 - over the other sections, the number of paragraphs and the number of them for which the idea that covers the paragraph has the same `function` in both readings;
 - over the same sections, the number of ideas that both readings give with the same section and the same pair of paragraphs, and the number of them whose first role is the same in both readings.
 
-The last two numbers are there because the roles are the unit two readers agree on least: in the trial reading of two articles the function of a paragraph agreed in 39 of 40 paragraphs, and the full list of roles of an idea in 7 of 23 ideas.
+The last two numbers are there because the roles are the unit two readers agree on least: in the trial reading of two articles under the final reading brief, two readers gave the same number of paragraphs in all 10 sections and the same function to 69 of 75 paragraphs, while the ideas they cut the same way opened with the same role in 52 of 58 cases and had the same full list of roles in 27 of 58.
 
 In a complete Ursatz, each article type with at least one article of the status `read` SHALL have second readings for a number of its articles equal to the smaller of two numbers: the number of its articles that were read, and the larger of 2 and one fifth of that number rounded up. The articles that need a second reading are not chosen: they are the articles of the type with the status `read` that come last in the order of the frame. A second reading of any other article is allowed and enters the agreement report.
 

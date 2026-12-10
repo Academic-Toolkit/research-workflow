@@ -78,6 +78,8 @@ heading or after one of the blocks above. So:
 
 - a displayed equation does not end a paragraph, and text that goes on after a display without a
   new indent is the same paragraph, even when it starts a new sentence;
+- a sentence that leads into a display ("… is given by", "… satisfies") starts a new paragraph only
+  when its own first line is indented; check the indent in the layout, not the sense;
 - a list belongs to the paragraph that introduces it; its items are not paragraphs;
 - a paragraph that runs over a page break or a column break is one paragraph.
 
@@ -101,10 +103,18 @@ Three rules for the cases where readers otherwise differ:
 
 - **One idea or two.** Join neighbouring paragraphs into one idea only when they plainly make one
   point together. When in doubt, one paragraph is one idea.
-- **A paragraph that does two jobs.** Label it by the job that takes up more of it; when the two
-  are balanced, by the job it ends on.
+- **A paragraph that does two jobs.** Label it by the job it ends on. A paragraph that recalls earlier
+  work and ends by saying what this article does is an `aim`; one that sets up an experiment and ends
+  with what it showed is a `result`. Do not count sentences. A closing sentence that only announces
+  the next block, points to a table, a figure or the supplement, or states an assumption for what
+  was just said is not the job the paragraph ends on; look at what comes before it.
 - **Whose result.** `result` is for what this article found or proved. A result of someone else
-  that the article recalls is `background`.
+  that the article recalls is `background`. A paragraph that sets this article's result beside
+  earlier work to say what the result means is `interpretation`.
+- **A paragraph that only announces.** A short paragraph that only says what the next block is
+  ("two assumptions are made", "a few remarks follow") joins the idea of that block, with the role
+  `transition`. A road map of the section or of the article that stands on its own is `other`,
+  with the note `road map`.
 
 ### Roles are read sentence by sentence
 
@@ -142,7 +152,8 @@ Use the lists of the scheme you were given. When it is the default scheme, they 
 
 Choose the kind by what the whole section does. A section that does two of these things in two
 subsections (for example a simulation study and an analysis of real data under one heading) takes
-the kind of the larger part; when the parts are about equal it is `other`, with a note naming both.
+the kind of the part with more paragraphs; only when the two parts have the same number of
+paragraphs is it `other`, with a note naming both.
 
 | Idea function | The idea … |
 | --- | --- |
