@@ -66,7 +66,7 @@ The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first
 
 `templates/00_import_rawdata.R`, run with `Rscript R/00_import_rawdata.R [workbook]` from the project root, SHALL read every sheet of the workbook with every cell as text and write `data/raw_data/<slug>.csv` per sheet, encoded as UTF-8 with a byte order mark.
 
-- Column names stay unchanged, except that an empty header becomes `unnamed_<column letter>`, where the letter is the header's column on the sheet (readxl drops leading empty columns, and the letter counts them).
+- Columns are read from column A of the sheet. Column names stay unchanged, except that an empty header becomes `unnamed_<column letter>`, the header's column on the sheet. Leading columns that hold nothing, header included, are dropped; a cell holding an empty string counts as nothing.
 - Every cell is read as text: a text cell keeps its characters, a number becomes its shortest text form, and a date becomes the text of its Excel serial number.
 - A sheet with no cells is written as a file holding only the byte order mark.
 - With no argument the template SHALL use the only file in `data/rawdata/` whose name ends in `.xlsx` (case not significant) and does not start with `~$` or `.`, and SHALL stop with a non-zero status and a message naming `data/rawdata` when there are none or several. An argument naming a file that does not exist SHALL stop the template with a non-zero status and a message naming that file.
@@ -96,6 +96,8 @@ The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first
 | the date 2020-01-02 | `43832` |
 | a sheet with no cells | a 3-byte file holding `EF BB BF` |
 | a table whose header row is `Study` in B1 and empty in C1, column A empty | header `Study,unnamed_C` |
+| the same table with an empty string in A1 and nothing else in column A | header `Study,unnamed_C` |
+| the numbers 12, 0.1 and 1e20 | `12`, `0.1`, `1E+20` |
 
 ##### Example: the workbook cannot be chosen
 
