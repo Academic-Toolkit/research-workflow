@@ -161,6 +161,21 @@ The types were read from the issue listing. One short paper was not obtained.
 """
 
 
+# A document that cites no pattern in an Ursatz section: valid whatever the classes of the patterns are.
+PLAIN_PROSE = """\
+# Ursatz of the Journal of Examples
+
+This describes articles the venue published. It is not a rule of the venue.
+
+## Variants
+
+What the sampled papers do is listed below (pattern R1) (pattern R2) (pattern R3) (pattern S1).
+
+<!-- ursatz:generated:start -->
+{block}<!-- ursatz:generated:end -->
+"""
+
+
 def build_complete_venue(root, document=True):
     """Run frame, draw and match on the test venue, put invented readings in place, and finish it.
 

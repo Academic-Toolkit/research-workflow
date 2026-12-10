@@ -78,22 +78,35 @@ def one_key_venue(root, quota, before=(), method="listing"):
     return paths, ordered
 
 
+_REAL_CONNECT = socket.socket.connect
+
+
+def _refuse_connection(*_args, **_kwargs):
+    raise AssertionError("a test tried to open a network connection")
+
+
+def setUpModule():
+    # for every test of this module, not for one of them: a test that forgot to pass a stored fetch fails here
+    socket.socket.connect = _refuse_connection
+
+
+def tearDownModule():
+    socket.socket.connect = _REAL_CONNECT
+
+
 class NoNetwork(unittest.TestCase):
-    def test_no_test_opens_a_connection(self):
-        # The default fetch is never used here; make sure by breaking sockets for this module's run.
-        original = socket.socket.connect
+    def test_the_guard_is_on_for_the_whole_module(self):
+        self.assertIs(socket.socket.connect, _refuse_connection)
 
-        def refuse(*_args, **_kwargs):
-            raise AssertionError("a test tried to open a network connection")
+    def test_the_default_fetch_would_be_refused(self):
+        with self.assertRaises((AssertionError, OSError)):
+            sample.default_fetch("https://api.crossref.org/journals/1234-5678/works?rows=1")
 
-        socket.socket.connect = refuse
-        try:
-            with tempfile.TemporaryDirectory() as tmp:
-                make_root(tmp)
-                status, _ = build_frame(tmp)
-                self.assertEqual(status, 0)
-        finally:
-            socket.socket.connect = original
+    def test_a_frame_from_stored_rows_opens_no_connection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_root(tmp)
+            status, _ = build_frame(tmp)
+            self.assertEqual(status, 0)
 
 
 class Frame(unittest.TestCase):
@@ -115,6 +128,13 @@ class Frame(unittest.TestCase):
             ("Editorial boards and their examples", "4", ""),
             ("Retraction of 'A test for examples'", "4", "retraction"),
             ("A test for examples", None, "no-issue"),
+            ("Correction tools for multiple testing", "1", ""),
+            ("Discussion offers a new view", "1", ""),
+            ("Retraction offsets in examples", "1", ""),
+            ("Erratum-free coding", "1", ""),
+            ("Rejoindering", "1", ""),
+            ("Rejoinder to the discussion", "1", "discussion"),
+            ("Erratum to: A test for examples", "1", "correction"),
             ('"Editorial"', "1", "editorial"),
             ("Correction.", "1", "correction"),
             ("On discussion papers", "1", ""),
@@ -188,6 +208,30 @@ class Frame(unittest.TestCase):
             rows = core.read_frame(core.paths(Path(tmp), VENUE_ID).frame)
             self.assertIn("A test for examples of spacing", [r["title"] for r in rows])
 
+    def test_a_title_with_control_characters(self):
+        items = stored_items()
+        items[0]["title"] = ["A \x1b[31mred\x1b[0m test\u200b for examples"]
+        with tempfile.TemporaryDirectory() as tmp:
+            make_root(tmp)
+            build_frame(tmp, fetch=paged_fetch(items))
+            paths = core.paths(Path(tmp), VENUE_ID)
+            self.assertIn("A [31mred[0m test for examples", [r["title"] for r in core.read_frame(paths.frame)])
+            self.assertNotIn("\x1b", paths.frame.read_text(encoding="utf-8"))
+
+    def test_a_quota_key_given_twice_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            make_root(tmp)
+            fetch = paged_fetch(stored_items())
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                status, _text = run(sample.main, ["ursatz_sample.py", "frame", VENUE_ID, "--sampled-at", "2026-12-15",
+                                                  "--seed", "7", "--method", "listing", "--type-source", "listing",
+                                                  "--quota", "regular=5", "--quota", "regular=10", "--root", tmp],
+                                    fetch=fetch)
+            self.assertEqual(status, 2)
+            self.assertEqual(fetch.calls, [])
+            self.assertFalse(core.paths(Path(tmp), VENUE_ID).frame.exists())
+
     def test_an_existing_frame_or_sample_list_is_not_overwritten(self):
         for existing in ("frame", "sample_list"):
             with self.subTest(existing=existing), tempfile.TemporaryDirectory() as tmp:
@@ -205,11 +249,24 @@ class Frame(unittest.TestCase):
                 self.assertEqual(fetch.calls, [])
 
     def test_unusable_input(self):
+        def with_doi(doi):
+            items = stored_items()
+            items[0]["DOI"] = doi
+            return paged_fetch(items)
+
         cases = {
             "no venue record": dict(record=None),
             "no ISSN string": dict(record="issn"),
+            "an ISSN that is not an ISSN": dict(record="bad-issn"),
             "method and quota keys do not go together": dict(over={"method": "none"}),
             "Crossref cannot be read": dict(fetch="broken"),
+            "a DOI with a tab": dict(fetch=with_doi("10.1234/evil\tx")),
+            "a DOI with a line break and a forged row": dict(fetch=with_doi("10.1234/evil\n99\t10.1234/forged")),
+            "a DOI that is not a DOI": dict(fetch=with_doi("not-a-doi")),
+            "a window of no months": dict(over={"months": 0}),
+            "a window of negative months": dict(over={"months": -3}),
+            "no article that could be sampled": dict(fetch=paged_fetch([stored_items()[10], stored_items()[11]])),
+            "no article at all": dict(fetch=paged_fetch([])),
         }
         for name, case in cases.items():
             with self.subTest(case=name), tempfile.TemporaryDirectory() as tmp:
@@ -221,7 +278,11 @@ class Frame(unittest.TestCase):
                     record.write_text(record.read_text(encoding="utf-8").replace(
                         'issn: {electronic: "1234-5678"}', "issn: {electronic: {status: not_found}}"),
                         encoding="utf-8")
-                fetch = None
+                elif case.get("record") == "bad-issn":
+                    record.write_text(record.read_text(encoding="utf-8").replace(
+                        'issn: {electronic: "1234-5678"}', 'issn: {electronic: "1234-5678/../../members"}'),
+                        encoding="utf-8")
+                fetch = case.get("fetch") if callable(case.get("fetch")) else None
                 if case.get("fetch") == "broken":
                     def fetch(_url):
                         raise OSError("unreachable")
@@ -335,6 +396,13 @@ class Draw(unittest.TestCase):
                 else:
                     self.assertTrue(found and expected in found[0], found)
 
+    def test_a_read_article_left_unassigned_under_after_reading(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths, ordered = one_key_venue(tmp, 2, [(0, "read"), (1, "pending")], method="after-reading")
+            found = check.problems(Path(tmp), VENUE_ID)
+            self.assertTrue(any(ordered[0] in line and "still `unassigned`" in line for line in found), found)
+            self.assertFalse(any(ordered[1] in line and "unassigned" in line for line in found), found)
+
     def test_the_types_of_articles_by_method(self):
         for method, expected in (("after-reading", "unassigned"), ("none", "any")):
             with self.subTest(method=method), tempfile.TemporaryDirectory() as tmp:
@@ -441,6 +509,20 @@ class Match(unittest.TestCase):
                 self.assertIn(["missing", "10.1234/other.2025.001"], lines)
                 self.assertNotIn(texts, text)
                 self.assertEqual(sorted(p.name for p in Path(texts).iterdir()), [name])
+
+    def test_two_files_for_one_article_are_ambiguous(self):
+        # spec-example: venue-flow / matching of files
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as texts:
+            self._venue(tmp)
+            (Path(texts) / "example.2025.001.pdf").write_bytes(b"one")
+            (Path(texts) / "10.1234_example.2025.001.pdf").write_bytes(b"another")
+            status, text = run(sample.cmd_match, Path(tmp), VENUE_ID, Path(texts))
+            self.assertEqual(status, 0)
+            lines = text.splitlines()
+            self.assertIn("ambiguous\texample.2025.001.pdf", lines)
+            self.assertIn("ambiguous\t10.1234_example.2025.001.pdf", lines)
+            self.assertIn("missing\t10.1234/example.2025.001", lines)
+            self.assertFalse([l for l in lines if l.startswith("matched")])
 
     def test_a_file_that_matches_two_rows_is_ambiguous(self):
         with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as texts:

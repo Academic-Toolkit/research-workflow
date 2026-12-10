@@ -14,14 +14,17 @@ SECOND = ".second.yaml"
 
 
 def reading_files(paths, listed):
-    """({key: path} of first readings, {key: path} of second readings, [unknown YAML files])."""
+    """({key: path} of first readings, {key: path} of second readings, [everything else but the frame])."""
     keys = {core.key_of(a["doi"]): a for a in (listed.get("articles") or [])
             if isinstance(a, dict) and isinstance(a.get("doi"), str)}
     first, second, unknown = {}, {}, []
     if not paths.readings.is_dir():
         return first, second, unknown
     for path in sorted(paths.readings.iterdir(), key=lambda p: p.name):
+        if path.name in ("frame.tsv", ".DS_Store"):
+            continue
         if not path.is_file() or not path.name.endswith(".yaml"):
+            unknown.append(path)        # a PDF, a note, a sub-directory: nothing else belongs here
             continue
         if path.name.endswith(SECOND) and path.name[:-len(SECOND)] in keys:
             second[path.name[:-len(SECOND)]] = path

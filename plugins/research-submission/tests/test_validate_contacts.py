@@ -217,7 +217,7 @@ class Guidance(unittest.TestCase):
 class Corpus(unittest.TestCase):
     def test_bundled_records_have_no_w3(self):
         # spec-example: venue-contacts / bundled records have no W3
-        files = vf.venue_record_files(PLUGIN)
+        files = vf.without_ursatz(sorted((PLUGIN / "venues").rglob("*.yaml")), PLUGIN / "venues")
         self.assertTrue(files)
         for f in files:
             with self.subTest(record=str(f.relative_to(PLUGIN))):
@@ -230,7 +230,7 @@ class Corpus(unittest.TestCase):
 
     def test_bundled_records_hold_no_personal_address(self):
         # spec-example: venue-contacts / bundled records hold no personal address
-        files = vf.venue_record_files(PLUGIN)
+        files = vf.without_ursatz(sorted((PLUGIN / "venues").rglob("*.yaml")), PLUGIN / "venues")
         self.assertTrue(files)
         for f in files:
             rid = str(f.relative_to(PLUGIN / "venues"))[:-5]

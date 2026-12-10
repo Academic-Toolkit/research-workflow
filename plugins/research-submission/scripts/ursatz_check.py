@@ -33,7 +33,6 @@ import ursatz_render as render_of  # noqa: E402
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 LABEL = re.compile(r"[a-z][a-z0-9-]*")
-LOCAL_PATH = re.compile(r"^(/|~/|[A-Za-z]:\\)")
 STATUS_LIST = ", ".join(core.STATUSES)
 
 
@@ -85,7 +84,7 @@ def local_path_problems(node, what, where=""):
     elif isinstance(node, list):
         for index, value in enumerate(node):
             found += local_path_problems(value, what, f"{where}[{index}]")
-    elif isinstance(node, str) and LOCAL_PATH.match(node):
+    elif isinstance(node, str) and core.local_path_in(node):
         found.append(f"{what}: {where}: the value is a local path")
     return found
 
@@ -110,7 +109,7 @@ def sample_list_problems(listed, paths, venue_id):
     if isinstance(window, dict) and window.get("until") != listed.get("sampled_at"):
         found.append("sample list: window: the window does not end on the sampling date")
 
-    seen = set()
+    seen, keys = set(), {}
     for index, article in enumerate(listed.get("articles") or []):
         if not isinstance(article, dict):
             continue
@@ -118,6 +117,11 @@ def sample_list_problems(listed, paths, venue_id):
         if doi in seen:
             found.append(f"sample list: articles[{index}]: the DOI {doi} appears twice")
         seen.add(doi)
+        if isinstance(doi, str):
+            # two DOIs with one key would share one reading file, and one of them would drop out of every count
+            other = keys.setdefault(core.key_of(doi), doi)
+            if other != doi:
+                found.append(f"sample list: articles[{index}]: {doi} and {other} have the same key {core.key_of(doi)}")
         if status == "ineligible" and not article.get("note"):
             found.append(f"sample list: articles[{index}]: {doi} is ineligible and the note is missing")
         if status == "read":
@@ -216,6 +220,9 @@ def draw_problems(rows, listed, complete):
                              f"and the frame gives `{row['type']}`")
         elif method == "none" and article.get("type") != core.ANY:
             found.append(f"sample list: articles[{index}]: under the method none the type is `any`")
+        elif method == "after-reading" and article.get("status") == "read" and article.get("type") == core.UNASSIGNED:
+            found.append(f"sample list: articles[{index}]: {row['doi']} was read and its type is still `unassigned`; "
+                         f"write the type its first page states")
     if core.quota_problems(method, quotas) or method not in core.METHODS:
         return found
     taken = {article.get("doi") for article in articles}
@@ -253,7 +260,11 @@ def readings_problems(root, paths, listed):
     found = []
     first, second, unknown = readings_of.reading_files(paths, listed)
     for path in unknown:
-        found.append(f"readings: {path.name} belongs to no article of the sample list")
+        if path.name.endswith(".yaml"):
+            found.append(f"readings: {path.name} belongs to no article of the sample list")
+        else:
+            found.append(f"readings: {path.name} is neither the frame nor a reading; "
+                         f"the readings directory holds nothing else, and no full text")
     by_key = {core.key_of(a["doi"]): a for a in listed.get("articles") or []
               if isinstance(a, dict) and isinstance(a.get("doi"), str)}
     for files in (first, second):
@@ -283,22 +294,29 @@ def input_problems(root, venue_id):
     paths, listed = load(root, venue_id)
     default = core.load_yaml(Path(root) / "schema" / "ursatz-scheme.yaml")
     found = schema_problems(root, "ursatz.schema.json", listed, "sample list")
-    found += sample_list_problems(listed, paths, venue_id)
-    found += local_path_problems(listed, "sample list")
-    found += scheme_problems(listed.get("scheme"), default)
     rows = None
-    if paths.frame.is_file():
-        try:
-            rows = core.read_frame(paths.frame)
-        except core.Unusable as reason:
-            found.append(f"frame: {reason}")
-        if rows is not None:
-            found += frame_problems(rows, listed)
-            found += draw_problems(rows, listed, complete=False)
-    else:
-        found.append("frame: frame.tsv is missing from the readings directory")
-    found += readings_problems(root, paths, listed)
-    found += patterns_of.pattern_problems(listed)
+    try:
+        found += sample_list_problems(listed, paths, venue_id)
+        found += local_path_problems(listed, "sample list")
+        found += scheme_problems(listed.get("scheme"), default)
+        if paths.frame.is_file():
+            try:
+                rows = core.read_frame(paths.frame)
+            except core.Unusable as reason:
+                found.append(f"frame: {reason}")
+            if rows is not None:
+                found += frame_problems(rows, listed)
+                found += draw_problems(rows, listed, complete=False)
+        else:
+            found.append("frame: frame.tsv is missing from the readings directory")
+        found += readings_problems(root, paths, listed)
+        found += patterns_of.pattern_problems(listed)
+    except (TypeError, AttributeError, KeyError, ValueError):
+        # a value of the wrong shape (a list where a string belongs) is already in the schema problems above;
+        # it must end as a problem line, never as a traceback
+        rows = None
+        found.append("sample list: a value has the wrong shape, so the remaining checks did not run; "
+                     "fix the problems above first")
     return found, paths, listed, rows
 
 
@@ -339,6 +357,10 @@ def problems(root, venue_id, complete=False):
                 first, second = render_of.load_readings(paths, listed)
                 rendered = render_of.render_block(listed, rows, first, second)
                 evaluated = patterns_of.evaluate_all(listed, first)
+            else:
+                # say so: silence here would read as "the document is fine"
+                found.append("document: the generated block and the pattern citations were not checked, "
+                             "because the problems above come first")
             found += render_of.document_problems(text, rendered, evaluated)
     if complete:
         found += completeness_problems(paths, listed, rows)

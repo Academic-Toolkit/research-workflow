@@ -54,8 +54,11 @@ def key_of(doi):
 # A count written out for a reader. Outside the generated block of a document, and in the statement
 # of a pattern, none of these is allowed: counts come from the renderer.
 _COUNT_TOKENS = re.compile(
-    r"(?<![A-Za-z0-9./-])\d+\s*/\s*\d+(?![A-Za-z0-9./-])"      # 17/20, 17 / 20; not inside a DOI, URL or version
-    r"|\d+(?:\.\d+)?\s?%"                                      # 85%, 85.5 %
+    # 17/20, 17 / 20, 17／20. Not inside a DOI, a URL or a version: a letter, digit, slash or hyphen
+    # next to it rules it out, and so does a dot that has a digit on its other side (10.1234/2025.001).
+    # A dot that ends the sentence does not: "in 17/20." is a count.
+    r"(?<![A-Za-z0-9/／-])(?<!\d\.)\d+\s*[/／]\s*\d+(?![A-Za-z0-9/／-])(?!\.\d)"
+    r"|\d+(?:\.\d+)?\s?[%％]"                                  # 85%, 85.5 %, 85％
     r"|\b\d+\s+(?:out\s+of|of)\s+\d+\b"                       # 17 of 20, 17 out of 20
 )
 
@@ -63,6 +66,26 @@ _COUNT_TOKENS = re.compile(
 def count_tokens(text):
     """Every count token of a text, in order."""
     return [match.group(0) for match in _COUNT_TOKENS.finditer(text)]
+
+
+_LOCAL_PATH = re.compile(r"(?:^|[\s\"'(=:,;])(?:/Users/|/home/|~/|[A-Za-z]:[\\/]|file://)|^/")
+
+
+def local_path_in(text):
+    """Whether a string holds something that reads as a path on someone's machine, anywhere in it."""
+    return bool(_LOCAL_PATH.search(text))
+
+
+_CONTROL = re.compile("[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]")
+
+
+def one_line(text):
+    """External text made safe for one TSV cell and for a terminal: control characters out, whitespace runs to one space."""
+    return re.sub(r"\s+", " ", _CONTROL.sub("", text or "")).strip()
+
+
+DOI = re.compile(r"10\.\d{4,9}/\S+")
+ISSN = re.compile(r"\d{4}-\d{3}[\dXx]")
 
 
 # ---------------------------------------------------------------- YAML

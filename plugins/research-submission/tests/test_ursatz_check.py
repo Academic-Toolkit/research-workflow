@@ -11,7 +11,7 @@ from pathlib import Path
 
 import yaml
 
-from ursatz_support import (DOCUMENT_PROSE, PLUGIN, VENUE_ID, build_complete_venue, invented_reading,
+from ursatz_support import (DOCUMENT_PROSE, PLAIN_PROSE, PLUGIN, VENUE_ID, build_complete_venue, invented_reading,
                             load_script, make_root, write_document)
 
 
@@ -55,8 +55,9 @@ class Enumeration(unittest.TestCase):
         # spec-example: venue-ursatz / which paths are Ursatz files
         with tempfile.TemporaryDirectory() as tmp:
             venue_dir = self._root_with_ursatz(tmp)
-            found = self.files.venue_record_files(Path(tmp))
-            self.assertEqual(found, [venue_dir / "journal-of-examples.yaml"])
+            validate = load_script("validate")
+            validate.ROOT = Path(tmp)
+            self.assertEqual(validate.record_files(), [str(venue_dir / "journal-of-examples.yaml")])
 
     def test_validator_without_arguments_validates_the_record_only(self):
         # spec-example: venue-ursatz / which paths are Ursatz files
@@ -99,11 +100,52 @@ class Enumeration(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertEqual([line for line in text.splitlines() if line and not line.startswith(" ")], [VENUE_ID])
 
+    def test_what_each_tool_enumerates(self):
+        # spec-example: venue-ursatz / what each tool enumerates
+        # The validator keeps its glob (no hidden files, symlinked directories followed); the freshness
+        # script keeps its rglob. Only Ursatz files are taken out of either.
+        import os
+        validate, verify = load_script("validate"), load_script("verify")
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as elsewhere:
+            venue_dir = self._root_with_ursatz(tmp)
+            (venue_dir / ".hidden.yaml").write_text("id: test/hidden\n", encoding="utf-8")
+            (Path(elsewhere) / "linked.yaml").write_text("id: linked/record\n", encoding="utf-8")
+            os.symlink(elsewhere, Path(tmp) / "venues" / "link")
+            validate.ROOT = verify.ROOT = Path(tmp)
+            listed = [str(Path(f).relative_to(Path(tmp) / "venues")) for f in validate.record_files()]
+            self.assertEqual(listed, ["link/linked.yaml", "test/journal-of-examples.yaml"])
+            listed = [str(f.relative_to(Path(tmp) / "venues")) for f in verify.record_files()]
+            self.assertEqual(listed, ["test/.hidden.yaml", "test/journal-of-examples.yaml"])
+
+    def test_an_argument_is_judged_by_its_path_under_venues(self):
+        # spec-example: venue-ursatz / arguments given to the record validator
+        rows = [
+            ("checkout.ursatz/plugin/venues/test/journal-of-examples.yaml", False),
+            ("plugin/venues/test/journal-of-examples.ursatz.yaml", True),
+            ("plugin/venues/test/journal-of-examples.ursatz/10.1234_example.2025.001.yaml", True),
+            ("work.ursatz/rec.yaml", False),
+            ("anywhere/rec.ursatz.yaml", True),
+        ]
+        for path, expected in rows:
+            with self.subTest(path=path):
+                self.assertEqual(self.files.is_ursatz_argument(path), expected)
+        validate = load_script("validate")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "work.ursatz" / "plugin"
+            venue_dir = make_root(root)
+            validate.ROOT = root
+            status, text = run_main(validate, ["validate.py", str(venue_dir / "journal-of-examples.yaml")])
+            self.assertEqual(status, 0)
+            self.assertIn("1 個檔案", text)
+            self.assertNotIn("Ursatz", text)
+
     def test_bundled_corpus_enumeration_matches_plain_records(self):
         # spec-example: venue-ursatz / which paths are Ursatz files
-        found = self.files.venue_record_files(PLUGIN)
+        validate = load_script("validate")
+        validate.ROOT = PLUGIN
+        found = validate.record_files()
         self.assertTrue(found)
-        self.assertTrue(all(not self.files.is_ursatz_file(p) for p in found))
+        self.assertTrue(all(not self.files.is_ursatz_file(Path(p).relative_to(PLUGIN / "venues")) for p in found))
 
 
 
@@ -179,6 +221,37 @@ class Files(unittest.TestCase):
         with Venue() as venue:
             (venue.paths.readings / "10.1234_example.2099.999.yaml").write_text("doi: x\n", encoding="utf-8")
             venue.assert_reported(self, "10.1234_example.2099.999.yaml")
+
+    def test_a_full_text_in_the_readings_directory_is_reported(self):
+        with Venue() as venue:
+            (venue.paths.readings / "example.2025.001.pdf").write_bytes(b"%PDF invented")
+            venue.assert_reported(self, "example.2025.001.pdf", "no full text")
+            status, _text = run_main(check, ["ursatz_check.py", "check", "--complete", VENUE_ID,
+                                             "--root", str(venue.root)])
+            self.assertEqual(status, 1)
+
+    def test_two_articles_with_one_key(self):
+        self.assertEqual(core.key_of("10.1234/a(b"), core.key_of("10.1234/a)b"))
+        with Venue() as venue:
+            def change(listed):
+                listed["articles"].append({"doi": venue.names["r1"].replace("/", "(", 1), "type": "regular",
+                                           "status": "pending"})
+            venue.change_list(change)
+            venue.assert_reported(self, "have the same key")
+
+    def test_a_document_line_with_a_local_path(self):
+        with Venue() as venue:
+            write_document(venue.root, DOCUMENT_PROSE.replace("One short paper was not obtained.",
+                                                              "The files are in /Users/someone/texts."))
+            venue.assert_reported(self, "the line holds a local path")
+
+    def test_the_block_reports_abstracts_with_labelled_parts(self):
+        render = load_script("ursatz_render")
+        with Venue() as venue:
+            venue.change_reading("r1", lambda reading: reading["quantities"].update(abstract_structured=True))
+            text = render.render(venue.root, VENUE_ID)
+            self.assertIn("| regular | 5 | 1 |", text)
+            self.assertIn("| short | 2 | 0 |", text)
 
 
 class SampleList(unittest.TestCase):
@@ -324,6 +397,11 @@ class NoArticleText(unittest.TestCase):
             ("reading", lambda r: r.update(fulltext_path="texts/a.pdf"), "the key fulltext_path is not allowed"),
             ("reading", lambda r: r["ideas"][0].update(quote="a sentence"), "the key quote is not allowed"),
             ("reading", lambda r: r["sections"][0].update(note="C:\\texts\\a.pdf"), "the value is a local path"),
+            ("list", lambda l: l["articles"][0].update(note="downloaded to /Users/someone/Downloads/x.pdf"),
+             "the value is a local path"),
+            ("list", lambda l: l["articles"][0].update(note="see file:///tmp/x.pdf"), "the value is a local path"),
+            ("list", lambda l: l["articles"][0].update(note="kept on C:/texts"), "the value is a local path"),
+            ("list", lambda l: l["articles"][0].update(note="the ratio and/or the count"), None),
         ]
         for target, change, phrase in rows:
             with self.subTest(phrase=phrase, target=target), Venue() as venue:
@@ -542,6 +620,11 @@ class Document(unittest.TestCase):
             ("sampled on 2026-12-15", []),
             ("section 2/3 of flow-0.1.3/docs", ["2/3"]),
             ("(pattern R1)", []),
+            ("open with the literature in 17/20.", ["17/20"]),
+            ("4/5. Next", ["4/5"]),
+            ("85％ 的文章", ["85％"]),
+            ("17／20 篇", ["17／20"]),
+            ("version 1.2/3.4 of the tool", []),
         ]
         for text, expected in rows:
             with self.subTest(text=text):
@@ -572,6 +655,10 @@ class Document(unittest.TestCase):
             ("## Ursatz of regular papers\n\n### Ursatz in detail\n\nText.\n\n### Variants\n\nNames a gap (pattern R2).",
              "R2 is not common"),
             ("## Variants\n\nSomething else (pattern Z9).", "Z9 is not a pattern"),
+            ("## Variants\n\nTwo at once (patterns R2 and R1).", "is not a pattern citation"),
+            ("## Variants\n\nCapitalised (Pattern R2).", "is not a pattern citation"),
+            ("## Variants\n\nTwo ids (pattern R2, R1).", "is not a pattern citation"),
+            ("  ## Ursatz of regular papers\n\nNames a gap (pattern R2).", "R2 is not common"),
         ]
         for body, phrase in rows:
             with self.subTest(body=body), Venue() as venue:
@@ -692,7 +779,13 @@ class ExitStatus(unittest.TestCase):
                 venue.reading_path(name, second=True).unlink()
             for name in ("r2", "r3"):
                 core.write_yaml(venue.reading_path(name, second=True), invented_reading(venue.names[name]))
-            write_document(venue.root)
+            # with three articles read no pattern is common any more, so the prose cites none under Ursatz:
+            # the venue is otherwise clean, and the draw is the only thing that keeps it from being complete
+            write_document(venue.root, PLAIN_PROSE)
+            venue.case.assertEqual(venue.problems(), [])
+            only = venue.problems(complete=True)
+            venue.case.assertEqual(len(only), 1, only)
+            venue.case.assertIn("the draw of regular has not ended", only[0])
 
         def no_candidate_left(venue):   # quota 5, the two other regular candidates were not obtained
             def change(listed):
@@ -724,6 +817,7 @@ class ExitStatus(unittest.TestCase):
         ]
         for change, args, expected in rows:
             with self.subTest(case=getattr(change, "__name__", "complete"), args=args), Venue() as venue:
+                venue.case = self
                 if change is not None:
                     change(venue)
                 status, text = self.run_check(venue, *args)
@@ -732,6 +826,26 @@ class ExitStatus(unittest.TestCase):
                     self.assertIn(venue.names["s3"], text)
                 if expected == 0 and args[0] == "check":
                     self.assertEqual(text, "")
+
+    def test_a_value_of_the_wrong_shape_is_a_problem_line_not_a_traceback(self):
+        # spec-example: venue-ursatz / exit status of the Ursatz checker
+        changes = [lambda l: l["articles"][0].update(doi=["10.1234/example.2025.001"]),
+                   lambda l: l["articles"][0].update(type=["regular"]),
+                   lambda l: l["patterns"][0].update(type={"a": 1})]
+        for change in changes:
+            with Venue() as venue:
+                venue.change_list(change)
+                status, text = self.run_check(venue, "check")
+                self.assertEqual(status, 1, text)
+                self.assertNotIn("Traceback", text)
+
+    def test_a_document_that_was_not_checked_says_so(self):
+        with Venue() as venue:
+            prose = DOCUMENT_PROSE.replace("Short papers were too few to say (pattern S1).", "Unknown (pattern Z9).")
+            write_document(venue.root, prose)
+            venue.assert_reported(self, "Z9 is not a pattern")
+            venue.change_list(lambda listed: listed["articles"][0].update(note="see /Users/someone/x"))
+            venue.assert_reported(self, "the value is a local path", "were not checked")
 
     def test_input_the_checker_cannot_use(self):
         # spec-example: venue-ursatz / exit status of the Ursatz checker

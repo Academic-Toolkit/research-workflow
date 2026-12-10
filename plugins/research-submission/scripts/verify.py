@@ -23,7 +23,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from venue_files import venue_record_files  # noqa: E402
+from venue_files import without_ursatz  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EXTRACTOR = "stdlib-htmlparser/1"   # hash 只在同一 extractor 內可比，故記版本
@@ -108,10 +108,16 @@ def check_source(src):
     return ("CHANGED", f"來源已變動 — 須重新擷取內容並人工覆核", h)
 
 
+def record_files():
+    """venues/ 底下全部 venue 記錄：沿用原本的 rglob，只多濾掉 Ursatz 檔。"""
+    venues = ROOT / "venues"
+    return without_ursatz(sorted(venues.rglob("*.yaml")), venues)
+
+
 def main(argv):
     write = "--write" in argv
     targets = [a for a in argv[1:] if not a.startswith("--")]
-    files = venue_record_files(ROOT)   # Ursatz 檔不是 venue 記錄
+    files = record_files()   # Ursatz 檔不是 venue 記錄
     if targets:
         files = [f for f in files if any(t in str(f) for t in targets)]
     if not files:

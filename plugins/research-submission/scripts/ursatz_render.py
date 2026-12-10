@@ -19,7 +19,8 @@ import ursatz_readings as readings_of  # noqa: E402
 START = "<!-- ursatz:generated:start -->"
 END = "<!-- ursatz:generated:end -->"
 CITATION = re.compile(r"\(pattern ([^)\s]+)\)")
-HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
+ANY_CITATION = re.compile(r"\(\s*patterns?\b[^)]*\)", re.IGNORECASE)
+HEADING = re.compile(r"^ {0,3}(#{1,6})\s+(.*)$")
 URSATZ_HEADING = re.compile(r"Ursatz(?![A-Za-z])")
 MAX_LISTED = 5
 count_tokens = core.count_tokens
@@ -155,6 +156,14 @@ def render_block(listed, rows, first, second):
     lines += _table(["Article type", "Articles read", "Quantity", "Median", "Smallest", "Largest"], quantity_rows)
     lines.append("")
 
+    lines += _table(["Article type", "Articles read", "Abstracts with labelled parts"],
+                    [[t, n, k] for t, n, k in (
+                        (t, len(read), sum(1 for r in read if (r.get("quantities") or {}).get("abstract_structured") is True))
+                        for t, read in ((t, [first[a["doi"]] for a in articles if a.get("type") == t
+                                             and a.get("status") == "read" and a.get("doi") in first]) for t in types))
+                     if n])
+    lines.append("")
+
     lines += ["### Labelled `other`", ""]
     other_rows = []
     for article_type in types:
@@ -258,6 +267,12 @@ def document_problems(text, rendered, evaluated):
                 ursatz_level = level
         for token in count_tokens(line):
             found.append(f"document: line {number}: the count token `{token}` stands outside the generated block")
+        if core.local_path_in(line):
+            found.append(f"document: line {number}: the line holds a local path")
+        for written in ANY_CITATION.findall(line):
+            if not CITATION.fullmatch(written):
+                found.append(f"document: line {number}: `{written}` is not a pattern citation; "
+                             f"write (pattern <id>), one id in each")
         if classes is None:
             continue
         for pattern_id in CITATION.findall(line):

@@ -9,7 +9,7 @@ description: Use when deciding which journal or conference fits a manuscript or 
 
 | 要回答的問題 | 唯一來源 |
 |---|---|
-| 這本期刊的**規定**（明文排除、篇幅、可重現性、審稿制度、費用） | 本 plugin 的語料庫 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml` |
+| 這本期刊的**規定**（明文排除、篇幅、可重現性、審稿制度、費用） | 本 plugin 的語料庫 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`（`*.ursatz.yaml` 與 `*.ursatz/` 底下的檔不是 venue 記錄，略過） |
 | 這個**主題**它收不收、收的時候怎麼包裝 | 它實際刊出的論文（`scripts/venue_topic_scan.py`） |
 
 兩者都不能憑記憶。推薦本身是判斷，不是事實：輸出時把官方事實（附來源與 `last_verified_at`）和你的判斷分開標示。

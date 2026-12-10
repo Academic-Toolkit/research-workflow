@@ -9,7 +9,7 @@ description: Use when the user has chosen (or is checking) a specific academic j
 
 投稿須知**不要憑記憶回答**。模型記憶對期刊規定特別不可靠：規定會改、各刊差異細碎，而錯誤的代價不對稱——照著錯的字數上限寫完一整篇稿，是不可逆的浪費。
 
-本 skill 讀 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`，每筆記錄都帶 provenance（來源 URL、擷取日、最後驗證日、內容 hash）。
+本 skill 讀 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`，每筆記錄都帶 provenance（來源 URL、擷取日、最後驗證日、內容 hash）。檔名以 `.ursatz.yaml` 結尾的檔，以及名字以 `.ursatz` 結尾的資料夾裡的檔，**不是** venue 記錄（那是 `venue-flow` 記的已刊文章結構），查規定時略過。
 
 ## Step 0 — 判斷情境，決定嚴格度
 
@@ -27,7 +27,7 @@ description: Use when the user has chosen (or is checking) a specific academic j
 
 ```bash
 ls ${CLAUDE_PLUGIN_ROOT}/venues/*/          # 列出已收錄的場次
-grep -ril "<關鍵字>" ${CLAUDE_PLUGIN_ROOT}/venues/
+grep -ril --include='*.yaml' --exclude='*.ursatz.yaml' --exclude-dir='*.ursatz' "<關鍵字>" ${CLAUDE_PLUGIN_ROOT}/venues/
 ```
 
 **找不到 → 預設先跑 `add-venue` 建檔，再回到 Step 2 讀那筆新記錄。** 不要用記憶補，也不要只回報「尚未收錄」就停下或改用臨時抓的頁面直接回答。三種情境（瀏覽、選期刊、準備投稿）一律如此：臨時讀到的規定沒有 provenance、沒有 hash 基準，下次還得從頭查，也無法在投稿前用 `verify.py` 比對來源是否變動。

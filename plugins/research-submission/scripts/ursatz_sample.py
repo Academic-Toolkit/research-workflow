@@ -74,8 +74,11 @@ def exclusion(title, issue):
     if whole in WHOLE_TITLES:
         return WHOLE_TITLES[whole]
     for reason, beginnings in BEGINNINGS:
-        if text.startswith(beginnings):
-            return reason
+        for beginning in beginnings:
+            # a beginning is whole words: "Discussion of" does not match "Discussion offers …"
+            if text.startswith(beginning) and not re.match(r"[\w-]", text[len(beginning):len(beginning) + 1]
+                                                          if beginning[-1].isalnum() else ""):
+                return reason
     return ""
 
 
@@ -87,8 +90,7 @@ def _published(item):
     return ""
 
 
-def _one_line(text):
-    return re.sub(r"\s+", " ", text or "").strip()
+_one_line = core.one_line
 
 
 def default_fetch(url):
@@ -119,7 +121,11 @@ def build_frame(items, seed):
     by_doi = {}
     for item in items:
         doi = str(item.get("DOI") or "").lower()
-        if doi and doi not in by_doi:
+        # A DOI goes into the frame as it is, so it is checked here, where it comes in: one that holds
+        # a tab, a line break or any other control character would break or forge rows of the frame.
+        if not core.DOI.fullmatch(doi) or core.one_line(doi) != doi:
+            raise core.Unusable("Crossref returned a DOI that is not a DOI; nothing was written")
+        if doi not in by_doi:
             by_doi[doi] = item
     rows = []
     for position, doi in enumerate(core.ranked(seed, by_doi), start=1):
@@ -167,6 +173,12 @@ def cmd_frame(root, venue_id, sampled_at, seed, method, type_source, quotas, mon
         issn = _issn_of(core.load_yaml(paths.record))
         if not issn:
             raise core.Unusable("the venue record holds no ISSN string")
+        if not core.ISSN.fullmatch(issn):
+            raise core.Unusable("the ISSN of the venue record is not of the form NNNN-NNNN")
+        if isinstance(months, bool) or not isinstance(months, int) or months < 1:
+            raise core.Unusable("the window is a positive number of months")
+        if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not 0.5 < threshold <= 1:
+            raise core.Unusable("the threshold is greater than 0.5 and at most 1")
         scheme_path = Path(root) / "schema" / "ursatz-scheme.yaml"
         scheme = core.load_yaml(scheme_path)
         try:
@@ -177,11 +189,14 @@ def cmd_frame(root, venue_id, sampled_at, seed, method, type_source, quotas, mon
             items = list_crossref(issn, date_from, date_until, fetch or default_fetch)
         except (OSError, ValueError, KeyError, TypeError, urllib.error.URLError) as error:
             raise core.Unusable(f"Crossref cannot be read: {type(error).__name__}") from error
+        rows = build_frame(items, seed)
+        if not any(not row["excluded"] for row in rows):
+            raise core.Unusable("Crossref lists no article of this venue in the window that could be sampled; "
+                                "nothing was written")
     except core.Unusable as reason:
         print(f"ursatz_sample frame: {reason}", file=sys.stderr)
         return 2
 
-    rows = build_frame(items, seed)
     works, excluded, without_issue = frame_counts(rows)
     listed = {
         "schema_version": 1, "venue": venue_id, "sampled_at": date_until,
@@ -303,17 +318,26 @@ def cmd_match(root, venue_id, fulltext_dir):
         return 2
 
     open_rows = [row for row in rows if not row["excluded"]]
-    matched = set()
-    for path in sorted(folder.iterdir(), key=lambda p: p.name):
-        if not path.is_file() or path.suffix.lower() != ".pdf":
-            continue
+    files = [path for path in sorted(folder.iterdir(), key=lambda p: p.name)
+             if path.is_file() and path.suffix.lower() == ".pdf"]
+    hits_of = {}
+    for path in files:
         stem = path.name[:-len(path.suffix)].lower()
-        hits = [row for row in open_rows
-                if stem in (core.key_of(row["doi"]), row["doi"].rsplit("/", 1)[-1].lower())]
+        hits_of[path.name] = [row["doi"] for row in open_rows
+                              if stem in (core.key_of(row["doi"]), row["doi"].rsplit("/", 1)[-1].lower())]
+    # A file is matched when it names exactly one row AND no other file names that row: two files for
+    # one article have two digests, and choosing between them is not this command's to do.
+    claims = {}
+    for name, hits in hits_of.items():
         if len(hits) == 1:
+            claims.setdefault(hits[0], []).append(name)
+    matched = set()
+    for path in files:
+        hits = hits_of[path.name]
+        if len(hits) == 1 and len(claims[hits[0]]) == 1:
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
-            matched.add(hits[0]["doi"])
-            print("\t".join(["matched", hits[0]["doi"], path.name, digest]))
+            matched.add(hits[0])
+            print("\t".join(["matched", hits[0], path.name, digest]))
         elif hits:
             print("\t".join(["ambiguous", path.name]))
         else:
@@ -325,6 +349,17 @@ def cmd_match(root, venue_id, fulltext_dir):
 
 
 # ---------------------------------------------------------------- command line
+
+class _OneQuotaPerKey(argparse.Action):
+    """--quota KEY=VALUE, repeatable; the same key twice is refused, not silently overwritten."""
+
+    def __call__(self, parser, namespace, value, option_string=None):
+        pairs = list(getattr(namespace, self.dest) or [])
+        if value[0] in [key for key, _quota in pairs]:
+            parser.error(f"the quota key {value[0]} is given twice")
+        pairs.append(value)
+        setattr(namespace, self.dest, pairs)
+
 
 def _quota(text):
     key, sep, value = text.partition("=")
@@ -346,7 +381,7 @@ def main(argv, fetch=None):
     frame.add_argument("--seed", type=int, required=True)
     frame.add_argument("--method", required=True, choices=core.METHODS)
     frame.add_argument("--type-source", required=True)
-    frame.add_argument("--quota", type=_quota, action="append", required=True)
+    frame.add_argument("--quota", type=_quota, action=_OneQuotaPerKey, required=True)
     frame.add_argument("--months", type=int, default=36)
     frame.add_argument("--threshold", type=float, default=0.8)
     draw = commands.add_parser("draw")

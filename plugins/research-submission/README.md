@@ -30,14 +30,21 @@
 
 ## Scripts
 
+Ursatz 的兩支腳本會**寫檔**（frame、樣本清單），所以從這個 repo 的工作目錄執行，不用 `${CLAUDE_PLUGIN_ROOT}`：那個路徑指向外掛的快取，寫進去的檔下次更新就不見了，`match` 也認不出全文資料夾是不是在 repo 裡。
+
+```bash
+python3 plugins/research-submission/scripts/ursatz_sample.py frame|draw|match <venue-id> ...   # Ursatz 的抽樣：frame（列出取樣窗、依種子排序）、draw（依額度抽）、match（比對下載的全文）
+python3 plugins/research-submission/scripts/ursatz_check.py check|render|tabulate <venue-id>   # Ursatz 的檢查（check，加 --complete 檢查是否做完）、文件裡由腳本產生的區塊（render）、各種章節與想法順序的篇數（tabulate）
+```
+
+其餘腳本只讀語料庫：
+
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate.py            # schema + 4 錯誤 / 3 警告 lint
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify.py <venue-id>   # 重抓、斷言、比對 hash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --term "<主題>"   # 期刊實際刊了什麼（OpenAlex 標題掃描）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_sample.py frame|draw|match <venue-id> ...   # Ursatz 的抽樣：frame（列出取樣窗、依種子排序）、draw（依額度抽）、match（比對下載的全文）
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_check.py check|render|tabulate <venue-id>   # Ursatz 的檢查（check，加 --complete 檢查是否做完）、文件裡由腳本產生的區塊（render）、各種章節與想法順序的篇數（tabulate）
 ```
 
 marketplace 維護者用的檢查（在本 repo clone 的根目錄執行；裝好的 plugin 底下沒有 `marketplace.json`）：

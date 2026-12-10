@@ -13,3 +13,6 @@ __pycache__/
 # Spectra app data
 .spectra/
 docs/spectra/.vector-search.db*
+
+# 期刊全文不進 repo：venue-flow 的全文放在 repo 以外，venues/ 底下不該出現 PDF
+plugins/research-submission/venues/**/*.pdf

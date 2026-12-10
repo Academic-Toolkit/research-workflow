@@ -4,14 +4,14 @@
 用法:  python3 scripts/validate.py [venues/**/*.yaml]
        不給參數則掃 venues/ 底下全部 venue 記錄（Ursatz 檔不是 venue 記錄，一律略過）
 """
-import sys, json, hashlib, datetime, re
+import sys, glob, json, hashlib, datetime, re
 from pathlib import Path
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from venue_files import is_ursatz_file, venue_record_files  # noqa: E402
+from venue_files import is_ursatz_argument, without_ursatz  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema" / "venue.schema.json").read_text())
@@ -163,13 +163,19 @@ def lint_warnings(rec):
     return warns
 
 
+def record_files():
+    """venues/ 底下全部 venue 記錄：沿用原本的 glob（不讀隱藏檔、會跟進符號連結的目錄），只多濾掉 Ursatz 檔。"""
+    venues = ROOT / "venues"
+    return without_ursatz(sorted(glob.glob(str(venues / "**" / "*.yaml"), recursive=True)), venues)
+
+
 def main(argv):
     given = argv[1:]
     # Ursatz 檔（<venue>.ursatz.yaml 與 <venue>.ursatz/ 底下的檔）不是 venue 記錄：點名但不驗證、不算失敗。
     for f in given:
-        if is_ursatz_file(f):
+        if is_ursatz_argument(f):
             print(f"  – {f}：Ursatz 檔，不是 venue 記錄，略過（用 scripts/ursatz_check.py 檢查）")
-    files = [f for f in given if not is_ursatz_file(f)] if given else [str(p) for p in venue_record_files(ROOT)]
+    files = [f for f in given if not is_ursatz_argument(f)] if given else record_files()
     if not files:
         if given:
             return 0
