@@ -2,6 +2,8 @@
 
 spec-example: analysis-setup / sheet names, cells and headers
 spec-example: analysis-setup / the workbook cannot be chosen
+spec-example: analysis-setup / cells that are not text
+spec-example: analysis-setup / files that are not counted as workbooks
 
 The workbooks are written with writexl when the test runs, so no binary fixture is kept in git.
 Every test is skipped, naming what is missing, when Rscript or one of the R packages is absent.
