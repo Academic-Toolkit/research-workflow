@@ -9,7 +9,7 @@ description: Use when the user has chosen (or is checking) a specific academic j
 
 投稿須知**不要憑記憶回答**。模型記憶對期刊規定特別不可靠：規定會改、各刊差異細碎，而錯誤的代價不對稱——照著錯的字數上限寫完一整篇稿，是不可逆的浪費。
 
-本 skill 讀 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`，每筆記錄都帶 provenance（來源 URL、擷取日、最後驗證日、內容 hash）。檔名以 `.ursatz.yaml` 結尾的檔，以及名字以 `.ursatz` 結尾的資料夾裡的檔，**不是** venue 記錄（那是 `venue-flow` 記的已刊文章結構），查規定時略過。
+本 skill 讀 `${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`，每筆記錄都帶 provenance（來源 URL、擷取日、最後驗證日、內容 hash）。檔名以 `.ursatz.yaml` 結尾的檔，以及 `*.ursatz/` 資料夾裡的檔，**不是** venue 記錄（那是 `venue-flow` 記的已刊文章結構），查規定時略過。
 
 ## Step 0 — 判斷情境，決定嚴格度
 
