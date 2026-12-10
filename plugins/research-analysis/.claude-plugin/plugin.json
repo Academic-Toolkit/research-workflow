@@ -1,0 +1,16 @@
+{
+  "name": "research-analysis",
+  "version": "0.1.0",
+  "description": "資料分析階段的工作，以一個 analysis（一個 R 專案）為單位：資料夾與五層資料（rawdata → raw_data → staged_data → transformed_data → processed_data）、腳本命名、git 與驗證清單，附把 xlsx 轉成原樣 CSV 的 R 範本；以及用 marker 把整合分析的文獻 PDF／DOCX 轉成 Markdown、逐檔核對有沒有轉出。",
+  "author": {
+    "name": "Che Cheng"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "data-analysis",
+    "r-project",
+    "meta-analysis",
+    "marker"
+  ]
+}

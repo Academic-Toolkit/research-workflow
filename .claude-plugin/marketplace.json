@@ -4,8 +4,8 @@
     "name": "Che Cheng"
   },
   "metadata": {
-    "description": "Research workflow plugins, from meeting records to venue submission. Every output traces back to its source: transcripts for meetings, timestamped primary-source snapshots for submission guidelines.",
-    "version": "0.5.0"
+    "description": "Research workflow plugins, from meeting records and data analysis to venue submission. Every output traces back to its source: transcripts for meetings, timestamped primary-source snapshots for submission guidelines.",
+    "version": "0.6.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "propositions-projects"
@@ -61,6 +61,16 @@
         "name": "Che Cheng"
       },
       "source": "./plugins/research-presentation",
+      "category": "productivity"
+    },
+    {
+      "name": "research-analysis",
+      "version": "0.1.0",
+      "description": "資料分析階段：以一個 analysis（一個 R 專案）為單位的資料夾與五層資料規範、xlsx → 原樣 CSV 的 R 範本，以及用 marker 把文獻 PDF／DOCX 轉成 Markdown 並逐檔核對。",
+      "author": {
+        "name": "Che Cheng"
+      },
+      "source": "./plugins/research-analysis",
       "category": "productivity"
     }
   ],
