@@ -21,6 +21,11 @@ _spec = importlib.util.spec_from_file_location("validate", SCRIPT)
 va = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(va)
 
+# The corpus-wide tests read venue records only; an Ursatz file beside a record is not one.
+_vf_spec = importlib.util.spec_from_file_location("venue_files", PLUGIN / "scripts" / "venue_files.py")
+vf = importlib.util.module_from_spec(_vf_spec)
+_vf_spec.loader.exec_module(vf)
+
 EDITOR = {"name": "A. Editor", "email": "a.editor@example.org"}
 OFFICE = {"email": "office@example.org"}
 
@@ -212,7 +217,7 @@ class Guidance(unittest.TestCase):
 class Corpus(unittest.TestCase):
     def test_bundled_records_have_no_w3(self):
         # spec-example: venue-contacts / bundled records have no W3
-        files = sorted((PLUGIN / "venues").rglob("*.yaml"))
+        files = vf.venue_record_files(PLUGIN)
         self.assertTrue(files)
         for f in files:
             with self.subTest(record=str(f.relative_to(PLUGIN))):
@@ -225,7 +230,7 @@ class Corpus(unittest.TestCase):
 
     def test_bundled_records_hold_no_personal_address(self):
         # spec-example: venue-contacts / bundled records hold no personal address
-        files = sorted((PLUGIN / "venues").rglob("*.yaml"))
+        files = vf.venue_record_files(PLUGIN)
         self.assertTrue(files)
         for f in files:
             rid = str(f.relative_to(PLUGIN / "venues"))[:-5]

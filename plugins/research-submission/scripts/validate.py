@@ -2,13 +2,16 @@
 """驗證 venue 記錄：JSON Schema + schema 表達不了的 lint 規則（4 條錯誤 L1–L4、3 條警告 W1–W3）。
 
 用法:  python3 scripts/validate.py [venues/**/*.yaml]
-       不給參數則掃 venues/ 底下全部 .yaml
+       不給參數則掃 venues/ 底下全部 venue 記錄（Ursatz 檔不是 venue 記錄，一律略過）
 """
 import sys, glob, json, hashlib, datetime, re
 from pathlib import Path
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from venue_files import is_ursatz_file, venue_record_files  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema" / "venue.schema.json").read_text())
@@ -161,8 +164,15 @@ def lint_warnings(rec):
 
 
 def main(argv):
-    files = argv[1:] or sorted(glob.glob(str(ROOT / "venues" / "**" / "*.yaml"), recursive=True))
+    given = argv[1:]
+    # Ursatz 檔（<venue>.ursatz.yaml 與 <venue>.ursatz/ 底下的檔）不是 venue 記錄：點名但不驗證、不算失敗。
+    for f in given:
+        if is_ursatz_file(f):
+            print(f"  – {f}：Ursatz 檔，不是 venue 記錄，略過（用 scripts/ursatz_check.py 檢查）")
+    files = [f for f in given if not is_ursatz_file(f)] if given else [str(p) for p in venue_record_files(ROOT)]
     if not files:
+        if given:
+            return 0
         print("找不到任何 venue 檔案"); return 1
 
     validator = Draft202012Validator(SCHEMA, format_checker=FormatChecker())

@@ -22,6 +22,9 @@ from pathlib import Path
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from venue_files import venue_record_files  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 EXTRACTOR = "stdlib-htmlparser/1"   # hash 只在同一 extractor 內可比，故記版本
 UA = "research-submission/0.1 (+https://github.com/Academic-Toolkit/research-workflow)"
@@ -108,7 +111,7 @@ def check_source(src):
 def main(argv):
     write = "--write" in argv
     targets = [a for a in argv[1:] if not a.startswith("--")]
-    files = sorted((ROOT / "venues").rglob("*.yaml"))
+    files = venue_record_files(ROOT)   # Ursatz 檔不是 venue 記錄
     if targets:
         files = [f for f in files if any(t in str(f) for t in targets)]
     if not files:
