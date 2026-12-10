@@ -26,6 +26,7 @@
 | `add-venue` | 場次尚未收錄 |
 | `update-venue` | 場次已收錄、記錄要更動：`verify.py` 回報來源已變動、記錄有缺口或寫錯、重新驗證、每年的指標與研討會換屆 |
 | `case-report` | 把病歷寫成去識別化、文獻有據、經對抗式驗證的病例報告（會議摘要或期刊稿）；投稿規定一律讀本語料庫 |
+| `venue-flow` | 想知道一本期刊**已刊出的文章**實際怎麼寫：抽樣、讀全文（章節與段落兩個層級），寫出這本期刊的 Ursatz；文件裡的數字都由腳本從逐篇的閱讀結果算出 |
 
 ## Scripts
 
@@ -35,6 +36,8 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify.py <venue-id>   # 重抓、斷言�
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --term "<主題>"   # 期刊實際刊了什麼（OpenAlex 標題掃描）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_sample.py frame|draw|match <venue-id> ...   # Ursatz 的抽樣：frame（列出取樣窗、依種子排序）、draw（依額度抽）、match（比對下載的全文）
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_check.py check <venue-id> [--complete]   # 檢查一本期刊的 Ursatz（樣本清單、frame、抽樣）
 ```
 
 marketplace 維護者用的檢查（在本 repo clone 的根目錄執行；裝好的 plugin 底下沒有 `marketplace.json`）：
@@ -52,6 +55,8 @@ scripts/{validate,verify}.py
 scripts/venue_topic_scan.py      # 期刊實際刊了什麼（OpenAlex 標題掃描，choose-venue 用）
 scripts/venue_table.py           # 比較表產生器（venue-report 用）
 scripts/sample_review_times.py   # 官方未公布審稿速度時，自行抽樣估計（只當估計）
+scripts/ursatz_{sample,check,core}.py   # Ursatz：已刊文章的結構（venue-flow 用）
+scripts/venue_files.py           # 哪些 YAML 是 venue 記錄（Ursatz 檔不是）
 skills/venue-report/templates/   # 報告 .tex 範本
 ```
 
