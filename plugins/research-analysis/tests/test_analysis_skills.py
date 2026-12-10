@@ -115,9 +115,14 @@ class ReferencesToMdStatesItsRules(unittest.TestCase):
 
     def test_the_four_statements_are_present(self) -> None:
         text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
-        for word in (".gitignore", "僅線上", "--use_llm", "table_rows"):
+        for word in (".gitignore", "僅線上", "--use_llm", "OllamaService", "table_rows", "marker-pdf[full]", "SIP"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
+
+    def test_a_replaced_source_is_explained_with_skip_existing(self) -> None:
+        text = (SKILLS / "references-to-md" / "SKILL.md").read_text(encoding="utf-8")
+        paragraph = next(line for line in text.splitlines() if "--skip_existing" in line and "刪掉" in line)
+        self.assertTrue(paragraph)
 
 
 if __name__ == "__main__":

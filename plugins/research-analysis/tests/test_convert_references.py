@@ -4,6 +4,10 @@ spec-example: references-to-md / marker calls for three folders
 spec-example: references-to-md / missing tool or folder
 spec-example: references-to-md / two inputs, one converted
 spec-example: references-to-md / library path passed to marker
+spec-example: references-to-md / entries that are and are not categories
+spec-example: references-to-md / marker fails for one category
+spec-example: references-to-md / two inputs with one stem
+spec-example: references-to-md / git warning
 
 No real marker runs here. A stand-in `marker` and `brew` go first on PATH. The stand-in marker is
 interpreted by this test's own Python, not by a system shell: macOS removes DYLD_* variables when it
@@ -29,9 +33,12 @@ from pathlib import Path
 src = Path(sys.argv[1])
 out = Path(sys.argv[sys.argv.index("--output_dir") + 1])
 log = Path(os.environ["STANDIN_LOG"])
+fail = os.environ.get("STANDIN_FAIL")
 with log.open("a", encoding="utf-8") as f:
     f.write("CALL " + " ".join(sys.argv[1:]) + "\\n")
     f.write("DYLD " + os.environ.get("DYLD_FALLBACK_LIBRARY_PATH", "<unset>") + "\\n")
+if fail and src.name == fail:
+    sys.exit(1)
 for p in sorted(src.iterdir()):
     if p.suffix.lower() in (".pdf", ".docx") and "Supplement" not in p.name:
         target = out / p.stem / (p.stem + ".md")
@@ -43,9 +50,13 @@ STAND_IN_BREW = """#!/bin/sh
 [ "$1" = "--prefix" ] && echo /opt/fakebrew
 """
 
+FAILING_BREW = """#!/bin/sh
+exit 1
+"""
+
 
 class Project:
-    def __init__(self, with_marker: bool = True, with_brew: bool = False) -> None:
+    def __init__(self, with_marker: bool = True, with_brew: bool = False, failing_brew: bool = False) -> None:
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name) / "project"
         self.root.mkdir()
@@ -57,6 +68,9 @@ class Project:
             self._tool("marker", STAND_IN_MARKER)
         if with_brew:
             self._tool("brew", STAND_IN_BREW)
+        if failing_brew:
+            self._tool("brew", FAILING_BREW)
+        self.extra_env: dict = {}
 
     def _tool(self, name: str, text: str) -> None:
         path = self.bin / name
@@ -72,6 +86,7 @@ class Project:
         env = {k: v for k, v in os.environ.items() if not k.startswith("DYLD_")}
         env["PATH"] = f"{self.bin}:{SYSTEM_PATH}"
         env["STANDIN_LOG"] = str(self.log)
+        env.update(self.extra_env)
         return env
 
     def run(self) -> subprocess.CompletedProcess:
@@ -176,7 +191,17 @@ class PassesTheHomebrewLibraryPath(unittest.TestCase):
             p.add("rct/Trial 2020.pdf")
             result = p.run()
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(p.library_paths(), ["/opt/fakebrew/lib"])
+            self.assertEqual(p.library_paths(), ["/opt/fakebrew/lib:/usr/local/lib:/usr/lib"])
+        finally:
+            p.close()
+
+    def test_a_failing_brew_leaves_the_variable_unset(self) -> None:
+        p = Project(failing_brew=True)
+        try:
+            p.add("rct/Trial 2020.pdf")
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(p.library_paths(), ["<unset>"])
         finally:
             p.close()
 
@@ -189,6 +214,104 @@ class PassesTheHomebrewLibraryPath(unittest.TestCase):
             self.assertEqual(p.library_paths(), ["/opt/fakebrew/lib:/usr/local/lib"])
         finally:
             p.close()
+
+
+class FindsCategories(unittest.TestCase):
+    """spec-example: references-to-md / entries that are and are not categories"""
+
+    def test_a_linked_folder_counts_and_a_dot_folder_does_not(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/Trial 2020.pdf")
+            p.add(".cache/Hidden.pdf")
+            elsewhere = Path(p.tmp.name) / "elsewhere"
+            elsewhere.mkdir()
+            (elsewhere / "Linked 2018.pdf").write_bytes(b"%PDF-stand-in")
+            (p.root / "references" / "linked").symlink_to(elsewhere)
+            result = p.run()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            calls = [c.split(" --output_dir")[0] for c in p.calls()]
+            self.assertEqual(calls, ["references/linked", "references/rct"])
+        finally:
+            p.close()
+
+    def test_a_loose_file_is_named(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/Trial 2020.pdf")
+            p.add("loose.pdf")
+            result = p.run()
+            self.assertIn("loose.pdf", result.stderr)
+            self.assertEqual([c.split(" --output_dir")[0] for c in p.calls()], ["references/rct"])
+        finally:
+            p.close()
+
+
+class KeepsGoingWhenMarkerFails(unittest.TestCase):
+    """spec-example: references-to-md / marker fails for one category"""
+
+    def test_other_categories_run_the_report_is_written_and_the_status_is_3(self) -> None:
+        p = Project()
+        try:
+            p.add("aa/One.pdf")
+            p.add("bb/Two.pdf")
+            p.extra_env = {"STANDIN_FAIL": "aa"}
+            result = p.run()
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertEqual([c.split(" --output_dir")[0] for c in p.calls()], ["references/aa", "references/bb"])
+            self.assertIn("aa", result.stderr)
+            report = (p.root / "references" / "md" / "_report.tsv").read_text(encoding="utf-8")
+            self.assertIn("aa\tOne.pdf\tMISSING", report)
+            self.assertIn("bb\tTwo.pdf\tok", report)
+        finally:
+            p.close()
+
+
+class MarksSharedStems(unittest.TestCase):
+    """spec-example: references-to-md / two inputs with one stem"""
+
+    def test_inputs_sharing_a_stem_are_conflicts(self) -> None:
+        p = Project()
+        try:
+            p.add("rct/Smith 2020.pdf")
+            p.add("rct/Smith 2020.docx")
+            p.add("rct/Jones 2021.pdf")
+            p.add("rct/Jones 2021.png")
+            result = p.run()
+            self.assertEqual(result.returncode, 2, result.stderr)
+            rows = [l.split("\t") for l in (p.root / "references" / "md" / "_report.tsv").read_text(encoding="utf-8").splitlines()[1:]]
+            by_file = {r[1]: r for r in rows}
+            self.assertEqual(by_file["Smith 2020.pdf"][2:], ["CONFLICT", "0", "0"])
+            self.assertEqual(by_file["Smith 2020.docx"][2:], ["CONFLICT", "0", "0"])
+            self.assertEqual(by_file["Jones 2021.pdf"][2], "CONFLICT")
+            self.assertNotIn("Jones 2021.png", by_file)
+            self.assertIn("rct/Smith 2020.pdf", result.stderr)
+        finally:
+            p.close()
+
+
+class WarnsWhenNotIgnored(unittest.TestCase):
+    """spec-example: references-to-md / git warning"""
+
+    def run_in_git(self, gitignore: str | None) -> subprocess.CompletedProcess:
+        p = Project()
+        self.addCleanup(p.close)
+        subprocess.run(["git", "init", "-q", str(p.root)], check=True)
+        if gitignore is not None:
+            (p.root / ".gitignore").write_text(gitignore, encoding="utf-8")
+        p.add("rct/Trial 2020.pdf")
+        return p.run()
+
+    def test_no_gitignore_warns(self) -> None:
+        result = self.run_in_git(None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("references/md", result.stderr)
+        self.assertIn(".gitignore", result.stderr)
+
+    def test_an_ignored_folder_does_not_warn(self) -> None:
+        result = self.run_in_git("references/\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(".gitignore", result.stderr)
 
 
 if __name__ == "__main__":

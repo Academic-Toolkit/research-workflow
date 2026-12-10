@@ -34,7 +34,7 @@ references/
     └── _report.tsv
 ```
 
-- `references/` 底下每個子資料夾（`md` 除外）都會轉，不寫死類別名，新增類別不必改腳本。
+- `references/` 底下每個子資料夾（`md` 與 `.` 開頭的除外；指向資料夾的符號連結也算）都會轉，不寫死類別名，新增類別不必改腳本。直接放在 `references/` 的檔不轉，腳本會在 stderr 列出來。
 - 轉出的 Markdown 與抽出的圖，和 PDF 一樣是著作權內容：`references/` 整個放進 `.gitignore`，不進 remote。私有 repo 也一樣。
 
 ## Step 2 — 檔案要先在本機
@@ -53,10 +53,11 @@ bash scripts/convert_references.sh          # 目前目錄就是專案根目錄
 bash scripts/convert_references.sh <專案路徑>
 ```
 
-- 用 marker 自己的模型，**預設不開 LLM 輔助**。使用者要求時才在腳本的 marker 指令加 `--use_llm`，並指定本機或 API 的服務；開 LLM 會讓轉檔變慢，也可能改寫數字，要另外抽查。
-- 加了 `--skip_existing`：中斷後重跑，只轉還沒轉的檔。
-- macOS 上 DOCX 轉檔要用 WeasyPrint，它找不到 Homebrew 的 glib 時會報 `cannot load library 'libgobject-2.0-0'`。腳本會把 `$(brew --prefix)/lib` 加進 `DYLD_FALLBACK_LIBRARY_PATH`；Homebrew 沒裝 `glib`、`pango` 時先 `brew install pango`。其他平台未驗證。
-- 動手前照 OCR 工具鏈的慣例，先看 marker 是不是最新版（`uv tool upgrade marker-pdf`），版本記進 CHANGELOG。
+- 安裝：`uv tool install 'marker-pdf[full]'`。只裝 `marker-pdf` 轉不了 DOCX。動手前先看是不是最新版（`uv tool upgrade marker-pdf`），版本記進 CHANGELOG。
+- 用 marker 自己的模型，**預設不開 LLM 輔助**。使用者要求時才在腳本的 marker 指令加 `--use_llm`。用本機模型時接 Ollama：`--use_llm --llm_service marker.services.ollama.OllamaService --ollama_model <模型>`，先 `ollama serve`、`ollama pull` 一個能看圖並輸出 JSON 的通用模型（只做 OCR 的模型不行）。開 LLM 會讓轉檔變慢，也可能改寫數字，要另外抽查。
+- 加了 `--skip_existing`：中斷後重跑，只轉還沒轉的檔。反過來說，換過的原檔不會重轉：先刪掉 `references/md/<類別>/<檔名>/` 再跑。
+- macOS 上 DOCX 轉檔要用 WeasyPrint，它找不到 Homebrew 的 glib 時會報 `cannot load library 'libgobject-2.0-0'`。腳本在 `brew --prefix` 成功時把 `<prefix>/lib` 放在 `DYLD_FALLBACK_LIBRARY_PATH` 最前面（原本沒設就補上 dyld 預設的 `/usr/local/lib:/usr/lib`）；Homebrew 沒裝 `glib`、`pango` 時先 `brew install pango`。在 shell 裡自己設的 `DYLD_*` 變數到不了腳本：macOS 的 SIP 會在啟動 `/bin/bash` 這類系統程式時拿掉它們。其他平台未驗證。
+- 專案在 git 裡、而 `references/md` 沒被忽略時，腳本會先在 stderr 警告。
 
 ## Step 4 — 讀報告
 
@@ -66,11 +67,12 @@ bash scripts/convert_references.sh <專案路徑>
 |---|---|
 | `category` | 類別資料夾 |
 | `file` | 檔名 |
-| `status` | `ok` 有轉出非空的 `.md`；`MISSING` 沒有 |
+| `status` | `ok` 有轉出非空的 `.md`；`MISSING` 沒有；`CONFLICT` 同一類別裡有別的檔主檔名相同（例如 `.pdf` 與 `.docx`、`.png`），marker 會把它們寫進同一個資料夾，改檔名後重跑 |
 | `bytes` | `.md` 的大小 |
 | `table_rows` | `.md` 裡以直線符號（pipe）開頭的行數，也就是表格的行數 |
 
-- 結束碼 2 表示有 `MISSING`，stderr 會列出是哪些檔。先看錯誤訊息（例如 DOCX 的函式庫路徑），修好之後重跑，已轉好的不會重轉。
+- 結束碼 2 表示有 `MISSING` 或 `CONFLICT`，stderr 會列出是哪些檔。先看錯誤訊息（例如 DOCX 的函式庫路徑），修好之後重跑，已轉好的不會重轉。
+- 結束碼 3 表示某些類別 marker 本身失敗（其他類別照轉、報告照寫），stderr 列出是哪幾類。
 - `table_rows` 為 0 的檔，抽數據前要對照原文：有時原文本來就沒有表格（結果寫在內文），有時是 marker 沒認出表格。
 - 檔案很短的（例如只有幾百 bytes）先打開看，常是只有一頁的聲明或補充材料。
 
