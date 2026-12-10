@@ -14,7 +14,8 @@ from pathlib import Path
 
 import yaml
 
-from ursatz_support import TEST_TYPES, VENUE_ID, load_script, make_root, paged_fetch, stored_items
+from ursatz_support import (TEST_TYPES, VENUE_ID, build_complete_venue, load_script, make_root, paged_fetch,
+                            stored_items)
 
 core = load_script("ursatz_core")
 sample = load_script("ursatz_sample")
@@ -460,6 +461,51 @@ class Match(unittest.TestCase):
             self.assertEqual((status, text), (2, ""))
             status, text = run(sample.cmd_match, Path(tmp), VENUE_ID, Path(tmp) / "absent")
             self.assertEqual((status, text), (2, ""))
+
+
+
+class TestVenueRun(unittest.TestCase):
+    """Requirement: A run on the test venue ends in a complete Ursatz."""
+
+    def test_the_test_venue(self):
+        # spec-example: venue-flow / the test venue
+        # build_complete_venue runs frame, draw and match, puts the invented readings in place and
+        # places the output of render in the document: the order the skill gives. Then the complete check.
+        render = load_script("ursatz_render")
+        with tempfile.TemporaryDirectory() as one, tempfile.TemporaryDirectory() as two:
+            built = [build_complete_venue(tmp) for tmp in (one, two)]
+            for tmp in (one, two):
+                status, text = run(check.main, ["ursatz_check.py", "check", "--complete", VENUE_ID, "--root", tmp])
+                self.assertEqual((status, text), (0, ""))
+            (a, names), (b, _names) = built
+            self.assertEqual(a.frame.read_bytes(), b.frame.read_bytes())
+            self.assertEqual(a.sample_list.read_bytes(), b.sample_list.read_bytes())
+            self.assertEqual(render.render(Path(one), VENUE_ID), render.render(Path(two), VENUE_ID))
+            self.assertEqual(a.document.read_bytes(), b.document.read_bytes())
+
+            rows = core.read_frame(a.frame)
+            listed = core.load_yaml(a.sample_list)
+            self.assertEqual(len(rows), 12)
+            self.assertEqual(sorted(r["excluded"] for r in rows if r["excluded"]), ["correction", "no-issue"])
+            self.assertEqual(listed["type_assignment"]["method"], "listing")
+            self.assertEqual(listed["quotas"], {"regular": 5, "short": "all"})
+            by_type = {}
+            for article in listed["articles"]:
+                by_type.setdefault(article["type"], []).append(article["status"])
+            self.assertEqual(by_type, {"regular": ["read"] * 5, "short": ["read", "read", "not-obtained"]})
+            seconds = sorted(p.name for p in a.readings.iterdir() if p.name.endswith(".second.yaml"))
+            expected = sorted(f"{core.key_of(names[n])}.second.yaml" for n in ("r4", "r5", "s1", "s2"))
+            self.assertEqual(seconds, expected)
+            self.assertEqual(sorted((p["type"], p["level"]) for p in listed["patterns"]),
+                             [("regular", "idea"), ("regular", "role"), ("regular", "section"), ("short", "section")])
+
+            # the record validator on the same root validates the venue record of the test venue only
+            validate = load_script("validate")
+            validate.ROOT = Path(one)
+            status, text = run(validate.main, ["validate.py"])
+            self.assertEqual(status, 0)
+            self.assertIn("1 個檔案", text)
+            self.assertNotIn("ursatz", text)
 
 
 if __name__ == "__main__":

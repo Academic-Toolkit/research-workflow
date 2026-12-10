@@ -33,7 +33,8 @@ ideas:
   - {section: 2, paragraphs: [1, 4], function: background, roles: [definition, scope]}
 ```
 
-These six keys and no others. `scheme_version` is the version of the scheme you were given.
+These six keys at the top level and no others. `scheme_version` is the version of the scheme you were
+given. A section or an idea takes one more key, `note`, only when it is labelled `other`.
 
 ## Numbers
 
@@ -55,23 +56,32 @@ top-level section that contains it.
 - `heading`: the heading as printed, without its number, at most 120 characters.
 - `kind`: one label of `section_kinds`. Choose by what the section does, not by its heading.
   The label `other` needs a `note`.
-- `paragraphs`: the number of **prose paragraphs** of the section, subsections included.
+- `paragraphs`: the number of **text blocks** of the section, subsections included. The word
+  "paragraph" below always means a text block as defined here.
 
 ### What counts as a paragraph
 
-A paragraph is a block of running text that the article sets off as one: it starts after a
-heading or with a new indented line, and runs to where the next block starts.
+Everything the section says in running text is counted, block by block, in reading order:
 
-- A displayed equation does not end a paragraph. Text that goes on after a display ("where …")
-  is the same paragraph.
-- A list belongs to the paragraph that introduces it; its items are not paragraphs.
-- A paragraph that runs over a page break or a column break is one paragraph.
+| Block | Counts as |
+| --- | --- |
+| a paragraph of ordinary prose | one paragraph |
+| a remark or an example set off with a label | each of its paragraphs is one paragraph: the one that carries the label, and each one that follows it |
+| a theorem, lemma, proposition, corollary, definition, assumption or condition set off with a label | one paragraph for the whole statement, however long |
+| a proof | one paragraph for the whole proof |
+| a displayed algorithm | one paragraph |
 
-These are **not** paragraphs and are not counted: a theorem-like environment (theorem, lemma,
-proposition, corollary, definition, assumption, condition, remark or example set off with its own
-label), a proof, a displayed algorithm, a table, a figure, a caption, a footnote, a heading.
+Because a remark's paragraphs are all counted, you never have to decide where a remark ends.
 
-A section that holds only such blocks has `paragraphs: 0` and no idea.
+Where a paragraph begins is decided by the layout: a new indented line, or the first line after a
+heading or after one of the blocks above. So:
+
+- a displayed equation does not end a paragraph, and text that goes on after a display without a
+  new indent is the same paragraph, even when it starts a new sentence;
+- a list belongs to the paragraph that introduces it; its items are not paragraphs;
+- a paragraph that runs over a page break or a column break is one paragraph.
+
+Not counted: a table, a figure, a caption, a footnote, a heading.
 
 ## Ideas
 
@@ -82,25 +92,38 @@ An idea never ends in the middle of a paragraph and never crosses from one secti
 - `paragraphs`: the first and the last paragraph it covers, counted from 1 inside the section.
 - `function`: one label of `idea_functions`: what the idea does for the article. The label `other`
   needs a `note`.
-- `roles`: the steps of the idea in order, each one label of `roles`, with a run of the same role
-  written once. `[context, context, claim]` is written `[context, claim]`. At least one role.
+- `roles`: the steps of the idea in order, each one label of `roles`. At least one role.
 
 The ideas of a section, in order, cover its paragraphs from 1 to `paragraphs`: every paragraph in
 exactly one idea, no gap, no overlap.
 
-### The nine roles
+Three rules for the cases where readers otherwise differ:
 
-| Role | What the step does |
+- **One idea or two.** Join neighbouring paragraphs into one idea only when they plainly make one
+  point together. When in doubt, one paragraph is one idea.
+- **A paragraph that does two jobs.** Label it by the job that takes up more of it; when the two
+  are balanced, by the job it ends on.
+- **Whose result.** `result` is for what this article found or proved. A result of someone else
+  that the article recalls is `background`.
+
+### Roles are read sentence by sentence
+
+Give each sentence of the idea one role, then write each run of the same role once:
+`context, context, claim` is written `[context, claim]`. For a theorem-like statement, a proof or
+an algorithm, give the block as a whole one role (a theorem is a `claim`, an assumption is a
+`scope`, a definition is a `definition`, a proof is a `support`).
+
+| Role | What the sentence does |
 | --- | --- |
-| `question` | states a question that what follows answers |
+| `question` | states a question that what follows answers, or says what will be looked into |
 | `context` | recalls a known fact, a cited result or the state of the literature |
-| `definition` | fixes the meaning of a term or a symbol |
-| `claim` | states a result or a thesis of the article or of a cited source |
-| `support` | gives the reason for the claim before it |
+| `definition` | fixes the meaning of a term or a symbol; also: sets out a procedure, an algorithm step or the design of an experiment |
+| `claim` | states a result or a thesis of the article or of a cited source; also: says what a result means |
+| `support` | gives the reason for a claim, whether it stands after the claim or before it |
 | `example` | gives a concrete instance |
 | `contrast` | sets one statement against another |
-| `scope` | says where a claim holds |
-| `transition` | hands the reader on to the next idea, with no new claim |
+| `scope` | says where a claim holds: an assumption, a condition, a restriction |
+| `transition` | hands the reader on to what comes next, with no new claim: a road map, an announcement |
 
 ### The default section kinds and idea functions
 
@@ -117,13 +140,17 @@ Use the lists of the scheme you were given. When it is the default scheme, they 
 | `results` | reports the findings of an empirical study |
 | `discussion` | closes the article: what was shown, its limits, what comes next |
 
+Choose the kind by what the whole section does. A section that does two of these things in two
+subsections (for example a simulation study and an analysis of real data under one heading) takes
+the kind of the larger part; when the parts are about equal it is `other`, with a note naming both.
+
 | Idea function | The idea … |
 | --- | --- |
-| `background` | says what is known or sets the scene |
+| `background` | says what is known, sets the scene, or fixes notation and set-up |
 | `gap` | says what is missing from, or wrong with, what is known |
 | `aim` | says what the article does or contributes |
-| `method-decision` | makes a choice of method and gives its reason |
-| `result` | says what was found or proved |
+| `method-decision` | sets out a choice of method, or the method itself, and its reason |
+| `result` | says what this article found or proved |
 | `interpretation` | says what a result means |
 | `limitation` | says where a result does not hold or what was not done |
 

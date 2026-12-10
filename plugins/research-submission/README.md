@@ -37,7 +37,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --t
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_sample.py frame|draw|match <venue-id> ...   # Ursatz 的抽樣：frame（列出取樣窗、依種子排序）、draw（依額度抽）、match（比對下載的全文）
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_check.py check <venue-id> [--complete]   # 檢查一本期刊的 Ursatz（樣本清單、frame、抽樣）
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/ursatz_check.py check|render|tabulate <venue-id>   # Ursatz 的檢查（check，加 --complete 檢查是否做完）、文件裡由腳本產生的區塊（render）、各種章節與想法順序的篇數（tabulate）
 ```
 
 marketplace 維護者用的檢查（在本 repo clone 的根目錄執行；裝好的 plugin 底下沒有 `marketplace.json`）：
@@ -55,7 +55,8 @@ scripts/{validate,verify}.py
 scripts/venue_topic_scan.py      # 期刊實際刊了什麼（OpenAlex 標題掃描，choose-venue 用）
 scripts/venue_table.py           # 比較表產生器（venue-report 用）
 scripts/sample_review_times.py   # 官方未公布審稿速度時，自行抽樣估計（只當估計）
-scripts/ursatz_{sample,check,core}.py   # Ursatz：已刊文章的結構（venue-flow 用）
+scripts/ursatz_{sample,check}.py   # Ursatz：已刊文章的結構（venue-flow 用）；ursatz_{core,readings,patterns,render}.py 是它們共用的模組
+schema/ursatz*.{json,yaml}       # 樣本清單與閱讀結果的 schema、預設標籤表
 scripts/venue_files.py           # 哪些 YAML 是 venue 記錄（Ursatz 檔不是）
 skills/venue-report/templates/   # 報告 .tex 範本
 ```

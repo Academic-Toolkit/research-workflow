@@ -49,6 +49,22 @@ def key_of(doi):
     return re.sub(r"[^a-z0-9._-]", "_", doi.lower())
 
 
+# ---------------------------------------------------------------- count tokens
+
+# A count written out for a reader. Outside the generated block of a document, and in the statement
+# of a pattern, none of these is allowed: counts come from the renderer.
+_COUNT_TOKENS = re.compile(
+    r"(?<![A-Za-z0-9./-])\d+\s*/\s*\d+(?![A-Za-z0-9./-])"      # 17/20, 17 / 20; not inside a DOI, URL or version
+    r"|\d+(?:\.\d+)?\s?%"                                      # 85%, 85.5 %
+    r"|\b\d+\s+(?:out\s+of|of)\s+\d+\b"                       # 17 of 20, 17 out of 20
+)
+
+
+def count_tokens(text):
+    """Every count token of a text, in order."""
+    return [match.group(0) for match in _COUNT_TOKENS.finditer(text)]
+
+
 # ---------------------------------------------------------------- YAML
 
 def normalize_dates(node):

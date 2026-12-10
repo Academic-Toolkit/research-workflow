@@ -1,11 +1,18 @@
 #!/usr/bin/env python3
-"""Check the Ursatz of a venue: the sample list, the frame and the draw.
+"""Check the Ursatz of a venue, print the generated block of its document, or tabulate its readings.
 
-    ursatz_check.py check <venue-id> [--complete] [--root DIR]
+    ursatz_check.py check    <venue-id> [--complete] [--root DIR]
+    ursatz_check.py render   <venue-id> [--root DIR]
+    ursatz_check.py tabulate <venue-id> [--root DIR]
 
-Prints each problem on its own line. Exit status: 0 no problem; 1 at least one problem;
-2 the sample list does not exist or is not YAML, or the venue id is not <publisher>/<venue>.
-With --complete it also reports whatever keeps the Ursatz from being complete.
+check     prints each problem on its own line. Exit status: 0 no problem; 1 at least one problem;
+          2 the sample list does not exist or is not YAML, or the venue id is not <publisher>/<venue>.
+          With --complete it also reports whatever keeps the Ursatz from being complete.
+render    prints the generated block of the document: every count a reader sees.
+tabulate  prints, for each article type, every distinct section sequence and idea sequence with the
+          number of articles that have it. Patterns are proposed from this.
+render and tabulate print the problems and exit with status 1 when the sample list, the frame or a
+reading has a problem.
 
 DIR holds `venues` and `schema` and defaults to the plugin directory.
 Specified in docs/spectra/specs/venue-ursatz and docs/spectra/specs/venue-flow.
@@ -20,6 +27,9 @@ from jsonschema import Draft202012Validator
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ursatz_core as core  # noqa: E402
+import ursatz_patterns as patterns_of  # noqa: E402
+import ursatz_readings as readings_of  # noqa: E402
+import ursatz_render as render_of  # noqa: E402
 
 DEFAULT_ROOT = Path(__file__).resolve().parent.parent
 LABEL = re.compile(r"[a-z][a-z0-9-]*")
@@ -234,33 +244,100 @@ def load(root, venue_id):
     return paths, listed
 
 
-def problems(root, venue_id, complete=False):
-    """Every problem of the Ursatz of a venue, one line each. Raises core.Unusable for exit status 2."""
+def readings_problems(root, paths, listed):
+    """Problems of the files of the readings directory: unknown files, and every reading."""
+    found = []
+    first, second, unknown = readings_of.reading_files(paths, listed)
+    for path in unknown:
+        found.append(f"readings: {path.name} belongs to no article of the sample list")
+    by_key = {core.key_of(a["doi"]): a for a in listed.get("articles") or []
+              if isinstance(a, dict) and isinstance(a.get("doi"), str)}
+    for files in (first, second):
+        for key, path in files.items():
+            article = by_key[key]
+            if article.get("status") != "read":
+                found.append(f"readings: {path.name} is a reading of {article['doi']}, "
+                             f"whose status is {article.get('status')}")
+            try:
+                reading = core.load_yaml(path)
+            except core.Unusable as reason:
+                found.append(f"readings: {reason}")
+                continue
+            found += schema_problems(root, "ursatz-reading.schema.json", reading, path.name)
+            found += readings_of.reading_problems(reading, path.name, article["doi"], listed.get("scheme"))
+            found += local_path_problems(reading, path.name)
+    return found
+
+
+def first_readings(paths, listed):
+    """{doi: first reading} of the articles that were read."""
+    return render_of.load_readings(paths, listed)[0]
+
+
+def input_problems(root, venue_id):
+    """(problems of everything but the document, paths, sample list, frame rows or None)."""
     paths, listed = load(root, venue_id)
     default = core.load_yaml(Path(root) / "schema" / "ursatz-scheme.yaml")
     found = schema_problems(root, "ursatz.schema.json", listed, "sample list")
     found += sample_list_problems(listed, paths, venue_id)
     found += local_path_problems(listed, "sample list")
     found += scheme_problems(listed.get("scheme"), default)
+    rows = None
     if paths.frame.is_file():
         try:
             rows = core.read_frame(paths.frame)
         except core.Unusable as reason:
-            rows = None
             found.append(f"frame: {reason}")
         if rows is not None:
             found += frame_problems(rows, listed)
-            found += draw_problems(rows, listed, complete)
+            found += draw_problems(rows, listed, complete=False)
     else:
         found.append("frame: frame.tsv is missing from the readings directory")
+    found += readings_problems(root, paths, listed)
+    found += patterns_of.pattern_problems(listed)
+    return found, paths, listed, rows
+
+
+def completeness_problems(paths, listed, rows):
+    """Whatever keeps an Ursatz from being complete."""
+    found = []
+    if rows is not None:
+        found += [line for line in draw_problems(rows, listed, complete=True) if line.startswith("not complete:")]
+    for article in listed.get("articles") or []:
+        if isinstance(article, dict) and article.get("status") == "pending":
+            found.append(f"not complete: {article.get('doi')} has the status pending")
+    if isinstance(listed.get("scheme"), dict) and listed["scheme"].get("status") != "fixed":
+        found.append("not complete: the scheme has the status provisional")
+    if not paths.document.is_file():
+        found.append(f"not complete: the document {paths.document.name} does not exist")
+    if rows is not None:
+        _first, second, _unknown = readings_of.reading_files(paths, listed)
+        for dois in render_of.required_second(listed, rows).values():
+            for doi in dois:
+                if core.key_of(doi) not in second:
+                    found.append(f"not complete: the second reading of {doi} is missing "
+                                 f"({core.key_of(doi)}.second.yaml)")
+    return found
+
+
+def problems(root, venue_id, complete=False):
+    """Every problem of the Ursatz of a venue, one line each. Raises core.Unusable for exit status 2."""
+    found, paths, listed, rows = input_problems(root, venue_id)
+    if paths.document.is_file():
+        try:
+            text = paths.document.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            text = None
+            found.append(f"document: cannot be read: {type(error).__name__}")
+        if text is not None:
+            rendered = evaluated = None
+            if not found and rows is not None:
+                first, second = render_of.load_readings(paths, listed)
+                rendered = render_of.render_block(listed, rows, first, second)
+                evaluated = patterns_of.evaluate_all(listed, first)
+            found += render_of.document_problems(text, rendered, evaluated)
     if complete:
-        for article in listed.get("articles") or []:
-            if isinstance(article, dict) and article.get("status") == "pending":
-                found.append(f"not complete: {article.get('doi')} has the status pending")
-        if isinstance(listed.get("scheme"), dict) and listed["scheme"].get("status") != "fixed":
-            found.append("not complete: the scheme has the status provisional")
-        if not paths.document.is_file():
-            found.append(f"not complete: the document {paths.document.name} does not exist")
+        found += completeness_problems(paths, listed, rows)
     return found
 
 
@@ -270,13 +347,25 @@ def main(argv):
     check = commands.add_parser("check")
     check.add_argument("venue_id")
     check.add_argument("--complete", action="store_true")
-    check.add_argument("--root", type=Path, default=DEFAULT_ROOT)
+    for sub in (check, commands.add_parser("render"), commands.add_parser("tabulate")):
+        if sub is not check:
+            sub.add_argument("venue_id")
+        sub.add_argument("--root", type=Path, default=DEFAULT_ROOT)
     try:
         args = parser.parse_args(argv[1:])
     except SystemExit as stop:
         return 2 if stop.code else 0
     try:
-        found = problems(args.root, args.venue_id, complete=args.complete)
+        if args.command == "check":
+            found = problems(args.root, args.venue_id, complete=args.complete)
+        else:
+            found, paths, listed, rows = input_problems(args.root, args.venue_id)
+            if not found:
+                first, second = render_of.load_readings(paths, listed)
+                text = (render_of.render_block(listed, rows, first, second) if args.command == "render"
+                        else patterns_of.tabulate(listed, first))
+                sys.stdout.write(text)
+                return 0
     except core.Unusable as reason:
         print(f"ursatz_check: {reason}", file=sys.stderr)
         return 2

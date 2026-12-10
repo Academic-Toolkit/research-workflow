@@ -127,8 +127,8 @@ Every section kind, idea function and role used in a reading or in a pattern SHA
 A reading SHALL be a YAML mapping that validates against `schema/ursatz-reading.schema.json` and holds exactly `doi`, `scheme_version`, `pages`, `quantities`, `sections` and `ideas`.
 
 - `pages` is the number of pages of the file that was read. `quantities` holds the non-negative integers `tables`, `figures` and `references` and the boolean `abstract_structured`.
-- `sections` lists the top-level sections of the main text in reading order. The abstract, acknowledgements, the reference list, appendices and supplementary material are not sections. Each section holds `n` (1 for the first section, increasing by 1), `heading` (the heading as printed, at most 120 characters), `kind` and `paragraphs` (the number of prose paragraphs of the section, 0 or more). A theorem-like environment, a proof, a displayed algorithm, a table, a figure and a caption are not paragraphs.
-- `ideas` lists the ideas in reading order. An idea is one or more whole consecutive paragraphs of one section that serve one point. Each idea holds `section` (the `n` of a section), `paragraphs` (a pair of the first and the last paragraph number, counted from 1 inside the section), `function` and `roles` (a non-empty list of roles in which no two neighbours are equal).
+- `sections` lists the top-level sections of the main text in reading order. The abstract, acknowledgements, the reference list, appendices and supplementary material are not sections. Each section holds `n` (1 for the first section, increasing by 1), `heading` (the heading as printed, at most 120 characters), `kind` and `paragraphs` (the number of text blocks of the section, 0 or more). In a reading the word paragraph means a text block: a paragraph of prose; each paragraph of a remark or an example that is set off with a label; the whole statement of a theorem, lemma, proposition, corollary, definition, assumption or condition that is set off with a label, as one block; a whole proof, as one block; a displayed algorithm, as one block. A table, a figure, a caption, a footnote and a heading are not paragraphs. Text that goes on after a displayed equation without a new indent belongs to the paragraph before the display.
+- `ideas` lists the ideas in reading order. An idea is one or more whole consecutive paragraphs of one section that serve one point. Each idea holds `section` (the `n` of a section), `paragraphs` (a pair of the first and the last paragraph number, counted from 1 inside the section), `function` and `roles` (a non-empty list of roles in which no two neighbours are equal). Roles are read sentence by sentence, with a run of the same role written once; a theorem-like statement, a proof or an algorithm has one role as a whole.
 - The ideas of a section SHALL cover its paragraphs from 1 to `paragraphs` once each, in order, with no gap and no overlap. A section with 0 paragraphs has no idea.
 
 #### Scenario: Ideas that leave a paragraph out
@@ -291,14 +291,17 @@ A second reading SHALL follow the same rules as a first reading and SHALL be use
 - the articles whose two readings do not have the same number of sections, as not comparable;
 - over the other articles, the number of sections and the number of them whose `kind` is the same in both readings;
 - the sections whose `paragraphs` differ between the two readings, as sections whose paragraphs are not comparable;
-- over the other sections, the number of paragraphs and the number of them for which the idea that covers the paragraph has the same `function` in both readings.
+- over the other sections, the number of paragraphs and the number of them for which the idea that covers the paragraph has the same `function` in both readings;
+- over the same sections, the number of ideas that both readings give with the same section and the same pair of paragraphs, and the number of them whose first role is the same in both readings.
+
+The last two numbers are there because the roles are the unit two readers agree on least: in the trial reading of two articles the function of a paragraph agreed in 39 of 40 paragraphs, and the full list of roles of an idea in 7 of 23 ideas.
 
 In a complete Ursatz, each article type with at least one article of the status `read` SHALL have second readings for a number of its articles equal to the smaller of two numbers: the number of its articles that were read, and the larger of 2 and one fifth of that number rounded up. The articles that need a second reading are not chosen: they are the articles of the type with the status `read` that come last in the order of the frame. A second reading of any other article is allowed and enters the agreement report.
 
 #### Scenario: Two readings that disagree on one paragraph
 
 - **WHEN** both readings of an article have 2 sections with the same kinds and the same numbers of paragraphs, 3 and 2, and the covering ideas have the same function for 4 of the 5 paragraphs
-- **THEN** the renderer reports 2 sections compared with 2 in agreement, and 5 paragraphs compared with 4 in agreement
+- **THEN** the renderer reports 2 sections compared with 2 in agreement, 5 paragraphs compared with 4 in agreement, and 1 idea with the same paragraphs in both readings
 
 ##### Example: second readings a complete Ursatz needs
 
