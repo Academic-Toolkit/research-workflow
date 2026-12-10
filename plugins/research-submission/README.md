@@ -26,8 +26,18 @@
 | `add-venue` | 場次尚未收錄 |
 | `update-venue` | 場次已收錄、記錄要更動：`verify.py` 回報來源已變動、記錄有缺口或寫錯、重新驗證、每年的指標與研討會換屆 |
 | `case-report` | 把病歷寫成去識別化、文獻有據、經對抗式驗證的病例報告（會議摘要或期刊稿）；投稿規定一律讀本語料庫 |
+| `venue-flow` | 想知道一本期刊**已刊出的文章**實際怎麼寫：抽樣、讀全文（章節與段落兩個層級），寫出這本期刊的 Ursatz；文件裡的數字都由腳本從逐篇的閱讀結果算出 |
 
 ## Scripts
+
+Ursatz 的兩支腳本會**寫檔**（frame、樣本清單），所以從這個 repo 的工作目錄執行，不用 `${CLAUDE_PLUGIN_ROOT}`：那個路徑指向外掛的快取，寫進去的檔下次更新就不見了，`match` 也認不出全文資料夾是不是在 repo 裡。
+
+```bash
+python3 plugins/research-submission/scripts/ursatz_sample.py frame|draw|match <venue-id> ...   # Ursatz 的抽樣：frame（列出取樣窗、依種子排序）、draw（依額度抽）、match（比對下載的全文）
+python3 plugins/research-submission/scripts/ursatz_check.py check|render|tabulate <venue-id>   # Ursatz 的檢查（check，加 --complete 檢查是否做完）、文件裡由腳本產生的區塊（render）、各種章節與想法順序的篇數（tabulate）
+```
+
+其餘腳本只讀語料庫：
 
 ```bash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate.py            # schema + 4 錯誤 / 3 警告 lint
@@ -52,6 +62,9 @@ scripts/{validate,verify}.py
 scripts/venue_topic_scan.py      # 期刊實際刊了什麼（OpenAlex 標題掃描，choose-venue 用）
 scripts/venue_table.py           # 比較表產生器（venue-report 用）
 scripts/sample_review_times.py   # 官方未公布審稿速度時，自行抽樣估計（只當估計）
+scripts/ursatz_{sample,check}.py   # Ursatz：已刊文章的結構（venue-flow 用）；ursatz_{core,readings,patterns,render}.py 是它們共用的模組
+schema/ursatz*.{json,yaml}       # 樣本清單與閱讀結果的 schema、預設標籤表
+scripts/venue_files.py           # 哪些 YAML 是 venue 記錄（Ursatz 檔不是）
 skills/venue-report/templates/   # 報告 .tex 範本
 ```
 

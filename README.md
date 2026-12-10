@@ -125,6 +125,6 @@ python3 plugins/research-submission/scripts/verify.py [venue-id] # 新鮮度驗�
 
 ### 現況（v0.5.0）
 
-**可用，但年輕。** 一個 schema、三支腳本（`validate.py`、`verify.py`、`venue_topic_scan.py`）、四個 skill（`choose-venue`、`submit-to`、`add-venue`、`case-report`），全部驗證過（含反例測試）。尚未決定的事誠實列在 `SCHEMA.md` 末尾 —— 主要是抽取器尚未定版（故 `extracted_sha256` 目前為 `null`）、以及是否需要 MCP server（目前判斷不需要）。
+**可用，但年輕。** venue 記錄的 schema 與它的腳本（`validate.py`、`verify.py`、`venue_topic_scan.py`、`venue_table.py`、`sample_review_times.py`、`check_marketplace.py`）、七個 skill（`choose-venue`、`submit-to`、`venue-report`、`add-venue`、`update-venue`、`case-report`、`venue-flow`），全部驗證過（含反例測試）。`venue-flow` 另有自己的格式與兩支腳本（`ursatz_sample.py`、`ursatz_check.py`），記的是期刊已刊文章的結構；第一本期刊還沒有做。尚未決定的事誠實列在 `SCHEMA.md` 末尾 —— 主要是抽取器尚未定版（故 `extracted_sha256` 目前為 `null`）、以及是否需要 MCP server（目前判斷不需要）。
 
 MIT License.

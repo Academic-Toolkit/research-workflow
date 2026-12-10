@@ -1,0 +1,17 @@
+# Default scheme of an Ursatz (see docs/spectra/specs/venue-ursatz).
+#
+# roles: the nine roles of the flow plugin, in the order of its format document, copied from the
+# version named in `source`. Every sample list carries exactly these; they are the vocabulary an
+# Ursatz shares with the flow of a manuscript. Changing them is a change of this file and of
+# every sample list.
+#
+# section_kinds and idea_functions: a starting point only. They belong to the venue: a run reads
+# a pilot under this provisional scheme, revises the two lists, and fixes them in the sample list
+# of the venue. `other` stays in both lists and carries a note where it is used.
+version: 1
+status: provisional
+section_kinds: [introduction, background, method, theory, simulation, application, results, discussion, other]
+idea_functions: [background, gap, aim, method-decision, result, interpretation, limitation, other]
+roles:
+  source: {plugin: flow, version: "0.1.3"}
+  values: [question, context, definition, claim, support, example, contrast, scope, transition]

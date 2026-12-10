@@ -75,7 +75,7 @@ boundary, how to keep PHI out of git).
 
 Establish the target journal or conference, then read its requirements from
 this plugin's venue corpus — the same primary-source records the `submit-to`
-skill reads (`${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`, each with source URL,
+skill reads (`${CLAUDE_PLUGIN_ROOT}/venues/**/*.yaml`, leaving out `*.ursatz.yaml` and anything under a `*.ursatz/` directory, which are not venue records; each with source URL,
 fetch and verification dates, and a content hash). Follow `submit-to`'s rules
 for reading a record: quote the provenance date, repeat every `warnings[]`
 entry to the user, and treat `status: not_found / not_published` as "the public

@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ursatz sample list",
+  "description": "How the sample behind the Ursatz of a venue was drawn, the labels it uses, the sampled articles and the patterns. Specified in docs/spectra/specs/venue-ursatz and venue-flow. Unknown keys are rejected so that no field can hold text of an article.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "venue",
+    "sampled_at",
+    "window",
+    "seed",
+    "frame",
+    "type_assignment",
+    "quotas",
+    "threshold",
+    "scheme",
+    "articles",
+    "patterns"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "venue": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*$"
+    },
+    "sampled_at": {
+      "$ref": "#/$defs/date"
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "until"
+      ],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/date"
+        },
+        "until": {
+          "$ref": "#/$defs/date"
+        }
+      }
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "issn",
+        "retrieved_at",
+        "works",
+        "excluded",
+        "without_issue"
+      ],
+      "properties": {
+        "source": {
+          "const": "crossref"
+        },
+        "issn": {
+          "type": "string"
+        },
+        "retrieved_at": {
+          "$ref": "#/$defs/date"
+        },
+        "works": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "excluded": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "propertyNames": {
+            "enum": [
+              "correction",
+              "retraction",
+              "editorial",
+              "discussion"
+            ]
+          }
+        },
+        "without_issue": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "type_assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "source"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "listing",
+            "after-reading",
+            "none"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "maxLength": 200
+        }
+      }
+    },
+    "quotas": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/label"
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "const": "all"
+          }
+        ]
+      }
+    },
+    "threshold": {
+      "type": "number",
+      "exclusiveMinimum": 0.5,
+      "maximum": 1
+    },
+    "scheme": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "status",
+        "section_kinds",
+        "idea_functions",
+        "roles"
+      ],
+      "properties": {
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "provisional",
+            "fixed"
+          ]
+        },
+        "section_kinds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "idea_functions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "roles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "values"
+          ],
+          "properties": {
+            "source": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "plugin",
+                "version"
+              ],
+              "properties": {
+                "plugin": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "string"
+                }
+              }
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "articles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "doi",
+          "type",
+          "status"
+        ],
+        "properties": {
+          "doi": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/$defs/label"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "read",
+              "not-obtained",
+              "ineligible"
+            ]
+          },
+          "read_at": {
+            "$ref": "#/$defs/date"
+          },
+          "file_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "level",
+          "test",
+          "values",
+          "statement"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Za-z0-9-]*$"
+          },
+          "type": {
+            "$ref": "#/$defs/label"
+          },
+          "level": {
+            "enum": [
+              "section",
+              "idea",
+              "role"
+            ]
+          },
+          "section_kind": {
+            "type": "string"
+          },
+          "idea_function": {
+            "type": "string"
+          },
+          "test": {
+            "enum": [
+              "contains",
+              "order",
+              "first",
+              "last"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "statement": {
+            "type": "string",
+            "maxLength": 200
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "label": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    }
+  }
+}
