@@ -8,8 +8,9 @@
 #   Rscript R/00_import_rawdata.R                       # the only workbook in data/rawdata/
 #   Rscript R/00_import_rawdata.R data/rawdata/new.xlsx # a named workbook
 #
-# raw_data changes the format only. Column names stay as they are, except that an empty header
-# becomes unnamed_<column letter>, the letter of its column on the sheet. Every cell is read as text:
+# raw_data changes the format only. Columns are read from column A of the sheet. Column names stay as
+# they are, except that an empty header becomes unnamed_<column letter>, the letter of its column on
+# the sheet; leading columns that hold nothing (an empty string counts as nothing) are dropped. Every cell is read as text:
 # a number becomes its text form, a date becomes its Excel serial number (2020-01-02 -> 43832).
 # A sheet with no cells becomes a file holding only the byte order mark. CSVs of sheets that no
 # longer exist are not deleted. Renaming, dropping blank rows and splitting tables belong to the
@@ -64,26 +65,23 @@ column_letter <- function(i) {
   paste(out, collapse = "")
 }
 
-# readxl drops leading empty columns, so a column's position in the data frame can differ from its
-# column on the sheet. Read the sheet once from A1 to find the first column in use.
-first_used_column <- function(workbook, sheet) {
-  probe <- suppressMessages(read_excel(
-    workbook, sheet = sheet, range = cell_limits(c(1, 1), c(NA, NA)),
-    col_names = FALSE, col_types = "text", .name_repair = "minimal"
-  ))
-  used <- which(vapply(probe, function(x) any(!is.na(x)), logical(1)))
-  if (length(used) == 0) 1L else used[[1]]
-}
-
-name_empty_headers <- function(d, workbook, sheet) {
+# Reading from column A (the row is left to readxl, which skips leading empty rows) makes a column's
+# position its column on the sheet, so the letter of an empty header needs no second read. readxl
+# keeps a leading column that holds only empty strings, and keeps none that holds no cell at all;
+# dropping every leading column with nothing in it treats both the same.
+read_sheet <- function(workbook, sheet) {
+  d <- read_excel(
+    workbook, sheet = sheet, range = cell_limits(c(NA, 1), c(NA, NA)),
+    col_types = "text", .name_repair = "minimal"
+  )
+  if (ncol(d) == 0) return(d)
   nm <- names(d)
   empty <- is.na(nm) | !nzchar(nm)
-  if (any(empty)) {
-    offset <- first_used_column(workbook, sheet) - 1L
-    nm[empty] <- paste0("unnamed_", vapply(which(empty) + offset, column_letter, ""))
-  }
+  nm[empty] <- paste0("unnamed_", vapply(which(empty), column_letter, ""))
   names(d) <- nm
-  d
+  blank <- empty & vapply(d, function(x) all(is.na(x) | !nzchar(x)), logical(1))
+  lead <- cumprod(blank) == 1
+  d[, !lead, drop = FALSE]
 }
 
 BOM <- as.raw(c(0xef, 0xbb, 0xbf))
@@ -104,12 +102,11 @@ if (length(dup) > 0) {
 
 dir.create(RAW_DATA_DIR, recursive = TRUE, showWarnings = FALSE)
 for (i in seq_along(sheets)) {
-  d <- read_excel(workbook, sheet = sheets[[i]], col_types = "text", .name_repair = "minimal")
+  d <- read_sheet(workbook, sheets[[i]])
   out <- file.path(RAW_DATA_DIR, paste0(slugs[[i]], ".csv"))
   if (ncol(d) == 0) {
     writeBin(BOM, out)  # write_excel_csv writes nothing, not even the byte order mark, for a sheet with no cells
   } else {
-    d <- name_empty_headers(d, workbook, sheets[[i]])
     write_excel_csv(d, out, na = "", quote = "needed")
   }
   message(sprintf("%s -> %s (%d rows)", sheets[[i]], out, nrow(d)))

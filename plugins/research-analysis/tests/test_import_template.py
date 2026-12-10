@@ -16,7 +16,7 @@ from pathlib import Path
 
 PLUGIN = Path(__file__).resolve().parent.parent
 TEMPLATE = PLUGIN / "skills" / "analysis-setup" / "templates" / "00_import_rawdata.R"
-PACKAGES = ("readxl", "readr", "writexl")
+PACKAGES = ("readxl", "readr", "writexl", "openxlsx")
 
 
 def missing_r() -> str:
@@ -220,6 +220,35 @@ class ReadsCellsThatAreNotText(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             text = (project / "data" / "raw_data" / "s.csv").read_text(encoding="utf-8-sig")
             self.assertEqual(text.splitlines()[0], "Study,unnamed_C")
+
+    def test_a_leading_column_holding_only_an_empty_string_is_dropped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            path = project / "data" / "rawdata" / "source.xlsx"
+            path.parent.mkdir(parents=True)
+            # A1 holds the formula ="" (an empty string): readxl keeps column A, the probe of round 1 did not.
+            script = (
+                'library(openxlsx); wb <- createWorkbook(); addWorksheet(wb, "s"); '
+                'writeFormula(wb, "s", x = \'=""\', startCol = 1, startRow = 1); '
+                'writeData(wb, "s", "Study", startCol = 2, startRow = 1); '
+                'writeData(wb, "s", "S1", startCol = 2, startRow = 2); '
+                'writeData(wb, "s", "x", startCol = 3, startRow = 2); '
+                f'saveWorkbook(wb, "{path.as_posix()}")'
+            )
+            subprocess.run(["Rscript", "-e", script], check=True, capture_output=True)
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = (project / "data" / "raw_data" / "s.csv").read_text(encoding="utf-8-sig")
+            self.assertEqual(text.splitlines(), ["Study,unnamed_C", "S1,x"])
+
+    def test_numbers_become_their_shortest_text(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            project = Path(tmp)
+            write_workbook(project / "data" / "rawdata" / "source.xlsx", 'list(n = data.frame(v = c(12, 0.1, 1e20)))')
+            result = run_template(project)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = (project / "data" / "raw_data" / "n.csv").read_text(encoding="utf-8-sig").splitlines()
+            self.assertEqual(lines, ["v", "12", "0.1", "1E+20"])
 
 
 @unittest.skipIf(MISSING, MISSING)
