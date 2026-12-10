@@ -44,12 +44,12 @@ Each directory under `plugins/research-analysis/skills/` SHALL hold a `SKILL.md`
 ---
 ### Requirement: The skill states the data layers as a closed list
 
-The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first cells are `data/<layer>/` in backticks, exactly five rows, in this order: `rawdata`, `raw_data`, `staged_data`, `transformed_data`, `processed_data`, each with what that layer is allowed to change, and SHALL say the list is closed. It SHALL state the verification checks: row counts against the source, a rerun leaving `git diff` empty, the byte order mark of every CSV, and Unicode NFC normalisation before matching file names. It SHALL state that templates are R by default, that Swift is the other preferred language, and that Python is used only when a project has a specific need.
+The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first cells are `data/<layer>/` in backticks, exactly five rows, in this order: `rawdata`, `raw_data`, `staged_data`, `transformed_data`, `processed_data`, each with what that layer is allowed to change, and SHALL say the list is closed. It SHALL state the verification checks: row counts against the source, a rerun leaving `git diff` empty, the byte order mark of every CSV, and Unicode NFC normalisation before matching file names. It SHALL state that templates are R by default, that Swift is the other preferred language, and that Python is used only when a project has a specific need. It SHALL state that the CSVs in `raw_data` copy the received data cell for cell, so they stay off a remote wherever the received file cannot be published; that the `.gitignore` lists `references/`; that the template does not delete CSVs of sheets that no longer exist; and that a cell starting with `=`, `+`, `-` or `@` is taken as a formula when a CSV is opened in Excel.
 
 #### Scenario: The rules of the skill are read
 
 - **WHEN** the SKILL.md of `analysis-setup` is read
-- **THEN** the five layer rows appear in order and the checks and the language rule are stated
+- **THEN** the five layer rows appear in order and the checks, the language rule and the four statements are present
 
 ##### Example: layer rows and stated rules
 
@@ -59,11 +59,19 @@ The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first
 | the words `封閉列舉` | present |
 | `git diff`, `BOM`, `NFC` | each present |
 | `R`, `Swift`, `Python` in the language rule | each present |
+| `逐格複本`, `references/`, `不會自動刪`, `公式` | each present |
 
 ---
 ### Requirement: The import template writes one raw CSV per sheet
 
-`templates/00_import_rawdata.R`, run with `Rscript R/00_import_rawdata.R [workbook]` from the project root, SHALL read every sheet of the workbook with every cell as text and write `data/raw_data/<slug>.csv` per sheet, encoded as UTF-8 with a byte order mark, with column names unchanged except that an empty header becomes `unnamed_<column letter>`. With no argument it SHALL use the only `.xlsx` file in `data/rawdata/` and SHALL stop with a non-zero status and a message when there are none or several. The slug of a sheet name SHALL be: lowercase; `-` removed; every run of characters outside `a-z0-9` replaced by one `_`; leading and trailing `_` removed; an empty result replaced by `sheet_<position>`, the sheet's 1-based position. Two sheets with the same slug SHALL stop the script with a non-zero status before any file is written. Running the template twice SHALL produce byte-identical files.
+`templates/00_import_rawdata.R`, run with `Rscript R/00_import_rawdata.R [workbook]` from the project root, SHALL read every sheet of the workbook with every cell as text and write `data/raw_data/<slug>.csv` per sheet, encoded as UTF-8 with a byte order mark.
+
+- Column names stay unchanged, except that an empty header becomes `unnamed_<column letter>`, where the letter is the header's column on the sheet (readxl drops leading empty columns, and the letter counts them).
+- Every cell is read as text: a text cell keeps its characters, a number becomes its shortest text form, and a date becomes the text of its Excel serial number.
+- A sheet with no cells is written as a file holding only the byte order mark.
+- With no argument the template SHALL use the only file in `data/rawdata/` whose name ends in `.xlsx` (case not significant) and does not start with `~$` or `.`, and SHALL stop with a non-zero status and a message naming `data/rawdata` when there are none or several. An argument naming a file that does not exist SHALL stop the template with a non-zero status and a message naming that file.
+- The slug of a sheet name SHALL be: lowercase; `-` removed; every run of characters outside `a-z0-9` replaced by one `_`; leading and trailing `_` removed; an empty result replaced by `sheet_<position>`, the sheet's 1-based position. Two sheets with the same slug SHALL stop the script with a non-zero status, before any file is written, with a message naming the shared slug.
+- Running the template twice SHALL produce byte-identical files.
 
 #### Scenario: A workbook is imported
 
@@ -77,14 +85,31 @@ The `analysis-setup` SKILL.md SHALL state the data layers as a table whose first
 | sheet `08 Previous Reviews Cross-check` | file `08_previous_reviews_crosscheck.csv` |
 | sheet `摘要` as the 2nd sheet | file `sheet_2.csv` |
 | cell `007` in a text column | written as `007` |
-| header row `Study`, (empty) in column B | header `Study,unnamed_B` |
+| header row `Study`, (empty) in columns A and B | header `Study,unnamed_B` |
 | any written file | begins with the bytes `EF BB BF` |
 | second run | every file byte-identical to the first run |
 
+##### Example: cells that are not text
+
+| Cell | Written as |
+| --- | --- |
+| the date 2020-01-02 | `43832` |
+| a sheet with no cells | a 3-byte file holding `EF BB BF` |
+| a table whose header row is `Study` in B1 and empty in C1, column A empty | header `Study,unnamed_C` |
+
 ##### Example: the workbook cannot be chosen
 
-| `data/rawdata/` holds | Exit status | Message mentions |
+| `data/rawdata/` holds, or the argument is | Exit status | Message mentions |
 | --- | --- | --- |
 | no `.xlsx` | non-zero | `data/rawdata` |
 | two `.xlsx` files | non-zero | `data/rawdata` |
 | one workbook whose sheets `A-B` and `AB` share a slug | non-zero, no CSV written | `ab` |
+| argument `data/rawdata/missing.xlsx` | non-zero | `missing.xlsx` |
+
+##### Example: files that are not counted as workbooks
+
+| `data/rawdata/` holds | Workbook used |
+| --- | --- |
+| `a.xlsx` and `~$a.xlsx` | `a.xlsx` |
+| `A.XLSX` | `A.XLSX` |
+| `a.xlsx` and `._a.xlsx` | `a.xlsx` |

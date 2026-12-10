@@ -8,7 +8,7 @@ Defines the references-to-md skill and its conversion script: how the PDF and DO
 
 ### Requirement: Every category folder is converted
 
-`scripts/convert_references.sh [project-root]` SHALL, with the project root defaulting to the current directory, run `marker references/<category> --output_dir references/md/<category> --output_format markdown --skip_existing` once for every immediate subdirectory of `references/` other than `md`, in sorted order, creating `references/md/<category>/` first. It SHALL stop with status 1 and a message, before converting anything, when `marker` is not on `PATH` or `references/` does not exist.
+`scripts/convert_references.sh [project-root]` SHALL, with the project root defaulting to the current directory, run `marker references/<category> --output_dir references/md/<category> --output_format markdown --skip_existing` once for every category, in sorted order, creating `references/md/<category>/` first. A category is an immediate entry of `references/` that is a directory or a symbolic link to a directory, other than `md` and other than a name starting with `.`. The script SHALL stop with status 1 and a message, before converting anything, when `marker` is not on `PATH` or `references/` does not exist. Every regular file placed directly in `references/` SHALL be named on stderr as not converted. When marker exits non-zero for a category, the script SHALL go on with the other categories, write the report, name the failed categories on stderr and exit 3.
 
 #### Scenario: Category folders are found
 
@@ -21,6 +21,13 @@ Defines the references-to-md skill and its conversion script: how the PDF and DO
 | --- | --- |
 | `reviews/`, `rct/`, `md/` | `references/rct`, then `references/reviews` |
 
+##### Example: entries that are and are not categories
+
+| `references/` holds | marker is called for | stderr names |
+| --- | --- | --- |
+| `rct/`, `.cache/`, a link `linked` to a folder | `references/linked`, then `references/rct` | (nothing) |
+| `rct/` and a file `loose.pdf` | `references/rct` | `loose.pdf` |
+
 ##### Example: missing tool or folder
 
 | Situation | Exit status | Message mentions |
@@ -28,10 +35,16 @@ Defines the references-to-md skill and its conversion script: how the PDF and DO
 | no `marker` on `PATH` | 1 | `marker` |
 | no `references/` folder | 1 | `references` |
 
+##### Example: marker fails for one category
+
+| Situation | Result |
+| --- | --- |
+| marker exits 1 for `aa/` and succeeds for `bb/` | marker is called for both; the report has rows for both; stderr names `aa`; exit status 3 |
+
 ---
 ### Requirement: Every input file is accounted for in the report
 
-After conversion the script SHALL write `references/md/_report.tsv` with the header `category`, `file`, `status`, `bytes`, `table_rows` and one row per `.pdf` or `.docx` file (extension matched without regard to case) directly inside a category folder. `status` SHALL be `ok` when `references/md/<category>/<stem>/<stem>.md` exists and is not empty, with `bytes` its size and `table_rows` its count of lines starting with `|`; otherwise `status` SHALL be `MISSING` with `bytes` and `table_rows` 0. The script SHALL exit 0 when no row is `MISSING`, and otherwise exit 2 and list every missing file on stderr as `<category>/<file>`.
+After conversion the script SHALL write `references/md/_report.tsv` with the header `category`, `file`, `status`, `bytes`, `table_rows` and one row per `.pdf` or `.docx` file (extension matched without regard to case, name not starting with `.`) directly inside a category. `status` SHALL be `CONFLICT` when another file in the same category, other than a name starting with `.`, has the same name without its extension, because marker writes both to one output folder; otherwise `ok` when `references/md/<category>/<stem>/<stem>.md` exists and is not empty, with `bytes` its size and `table_rows` its count of lines starting with the pipe character; otherwise `MISSING`. `CONFLICT` and `MISSING` rows have `bytes` and `table_rows` 0. Unless a marker run failed, the script SHALL exit 0 when every row is `ok`, and otherwise exit 2 and list every row that is not `ok` on stderr as `<category>/<file>`.
 
 #### Scenario: One file is not converted
 
@@ -46,10 +59,17 @@ After conversion the script SHALL write `references/md/_report.tsv` with the hea
 | `rct/Supplement.DOCX` | none | `rct`, `Supplement.DOCX`, `MISSING`, `0`, `0` |
 | exit status | | 2, stderr lists `rct/Supplement.DOCX` |
 
+##### Example: two inputs with one stem
+
+| Input | Report row |
+| --- | --- |
+| `rct/Smith 2020.pdf` with `rct/Smith 2020.docx` beside it | both rows `CONFLICT`, `0`, `0`; exit status 2 |
+| `rct/Jones 2021.pdf` with `rct/Jones 2021.png` beside it | `CONFLICT` |
+
 ---
 ### Requirement: DOCX conversion gets Homebrew's libraries
 
-When `brew` is on `PATH`, the script SHALL prepend `$(brew --prefix)/lib` to `DYLD_FALLBACK_LIBRARY_PATH` before running marker, keeping any value already set after it, because WeasyPrint, which marker uses for DOCX, does not otherwise find glib on macOS.
+When `brew --prefix` succeeds and prints a non-empty prefix, the script SHALL put `<prefix>/lib` first in `DYLD_FALLBACK_LIBRARY_PATH` before running marker, followed by the value already set or, when none is set, by `/usr/local/lib:/usr/lib`, dyld's default fallback that setting the variable would otherwise replace. When `brew` is missing or `brew --prefix` fails, the variable SHALL be left as it was.
 
 #### Scenario: Homebrew is present
 
@@ -60,18 +80,19 @@ When `brew` is on `PATH`, the script SHALL prepend `$(brew --prefix)/lib` to `DY
 
 | `brew --prefix` | `DYLD_FALLBACK_LIBRARY_PATH` before | seen by marker |
 | --- | --- | --- |
-| `/opt/fakebrew` | (unset) | `/opt/fakebrew/lib` |
-| `/opt/fakebrew` | `/usr/local/lib` | `/opt/fakebrew/lib:/usr/local/lib` |
+| prints `/opt/fakebrew` | (unset) | `/opt/fakebrew/lib:/usr/local/lib:/usr/lib` |
+| prints `/opt/fakebrew` | `/usr/local/lib` | `/opt/fakebrew/lib:/usr/local/lib` |
+| exits 1 | (unset) | (unset) |
 
 ---
 ### Requirement: The skill states what stays out of git and what to do first
 
-The `references-to-md` SKILL.md SHALL state that the converted Markdown and images stay out of the remote like the PDFs, that files a cloud-synced folder keeps online only are downloaded before conversion, that conversion uses marker's own models unless the user asks for LLM assistance, and that rows with `table_rows` 0 are compared with the source before data are extracted from them.
+The `references-to-md` SKILL.md SHALL state that the converted Markdown and images stay out of the remote like the PDFs, that files a cloud-synced folder keeps online only are downloaded before conversion, that conversion uses marker's own models unless the user asks for LLM assistance and how a local model is used then, that rows with `table_rows` 0 are compared with the source before data are extracted from them, that DOCX needs `marker-pdf[full]`, that a replaced source file keeps its old Markdown until its output folder is deleted, and that on macOS a library path set in the calling shell does not reach the script.
 
 #### Scenario: The skill is read
 
 - **WHEN** the SKILL.md of `references-to-md` is read
-- **THEN** each of the four statements is present
+- **THEN** each of the statements is present
 
 ##### Example: stated rules of the conversion skill
 
@@ -79,5 +100,25 @@ The `references-to-md` SKILL.md SHALL state that the converted Markdown and imag
 | --- | --- |
 | `.gitignore` | present |
 | `僅線上` (online only) | present |
-| `--use_llm` | present |
+| `--use_llm` and `OllamaService` | present |
 | `table_rows` | present |
+| `marker-pdf[full]` | present |
+| `刪掉` with `--skip_existing` in the same paragraph | present |
+| `SIP` | present |
+
+---
+### Requirement: The script warns when the conversions are not ignored
+
+When the project root is inside a git work tree and git does not ignore `references/md/`, the script SHALL print a warning naming `references/md` on stderr before converting, and SHALL NOT change its exit status for this reason.
+
+#### Scenario: The output is not ignored
+
+- **WHEN** the script runs in a git work tree without a `.gitignore` entry for `references/`
+- **THEN** stderr warns about `references/md` and the exit status is the one the other rules give
+
+##### Example: git warning
+
+| Project | stderr | Exit status |
+| --- | --- | --- |
+| git work tree, no `.gitignore` | contains `references/md` and `.gitignore` | 0 when every input converts |
+| git work tree, `.gitignore` lists `references/` | no such warning | 0 when every input converts |
