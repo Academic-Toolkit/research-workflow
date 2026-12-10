@@ -117,11 +117,11 @@ The key has seven candidates, c1 to c7, in frame order.
 
 ### Requirement: Downloaded files are matched by name
 
-`python3 plugins/research-submission/scripts/ursatz_sample.py match <venue-id> --fulltext-dir PATH [--root DIR]` SHALL match the PDF files directly inside `PATH` to the rows of the frame that are not excluded. A file matches a row when its name without the `.pdf` extension, in lower case, equals the key of the row's DOI or the part of the DOI after its last slash in lower case. It SHALL print one tab-separated line for each result and nothing else: `matched`, the DOI, the file name and the SHA-256 of the file, for a file that matches exactly one row; `ambiguous` and the file name, for a file that matches more than one row; `unmatched` and the file name, for a PDF that matches no row; and `missing` and the DOI, for an article with the status `pending` that no file matches. It SHALL NOT print `PATH` or any other directory name, SHALL NOT write, move or rename any file, and SHALL exit with status 2 when `PATH` is inside the directory given as the root or does not exist.
+`python3 plugins/research-submission/scripts/ursatz_sample.py match <venue-id> --fulltext-dir PATH [--root DIR]` SHALL match the PDF files directly inside `PATH` to the rows of the frame that are not excluded. A file matches a row when its name without the `.pdf` extension, in lower case, equals the key of the row's DOI or the part of the DOI after its last slash in lower case. It SHALL print one tab-separated line for each result and nothing else: `matched`, the DOI, the file name and the SHA-256 of the file, for a file that matches exactly one row; `ambiguous` and the file name, for a file that matches more than one row; `unmatched` and the file name, for a PDF that matches no row; and `missing` and the DOI, for an article with the status `pending` that no file matches. It SHALL NOT print `PATH` or any other directory name, SHALL NOT write, move or rename any file, and SHALL exit with status 2 when `PATH` does not exist, is inside the directory given as the root, or is inside the git repository that holds the root.
 
 #### Scenario: A full-text directory inside the repository
 
-- **WHEN** `match` is given a `--fulltext-dir` that lies inside the root
+- **WHEN** `match` is given a `--fulltext-dir` that lies inside the root, or elsewhere inside the repository that holds the root
 - **THEN** it exits with status 2 and prints no result line
 
 ##### Example: matching of files

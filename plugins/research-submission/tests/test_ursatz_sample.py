@@ -462,6 +462,33 @@ class Match(unittest.TestCase):
             status, text = run(sample.cmd_match, Path(tmp), VENUE_ID, Path(tmp) / "absent")
             self.assertEqual((status, text), (2, ""))
 
+    def test_a_full_text_directory_elsewhere_in_the_repository_is_refused(self):
+        with tempfile.TemporaryDirectory() as repository:
+            (Path(repository) / ".git").mkdir()
+            root = Path(repository) / "plugins" / "research-submission"
+            root.mkdir(parents=True)
+            self._venue(root)
+            elsewhere = Path(repository) / "downloads"
+            elsewhere.mkdir()
+            (elsewhere / "example.2025.001.pdf").write_bytes(b"x")
+            status, text = run(sample.cmd_match, root, VENUE_ID, elsewhere)
+            self.assertEqual((status, text), (2, ""))
+
+    def test_match_through_the_command_line(self):
+        with tempfile.TemporaryDirectory() as tmp, tempfile.TemporaryDirectory() as texts:
+            self._venue(tmp)
+            (Path(texts) / "example.2025.001.pdf").write_bytes(b"%PDF-1.4 invented\n")
+            status, text = run(sample.main, ["ursatz_sample.py", "match", VENUE_ID, "--fulltext-dir", texts,
+                                             "--root", tmp])
+            self.assertEqual(status, 0)
+            lines = [line.split("\t") for line in text.splitlines()]
+            self.assertEqual([l[:3] for l in lines if l[0] == "matched"],
+                             [["matched", "10.1234/example.2025.001", "example.2025.001.pdf"]])
+            self.assertIn(["missing", "10.1234/other.2025.001"], lines)
+            status, text = run(sample.main, ["ursatz_sample.py", "draw", VENUE_ID, "--root", tmp])
+            self.assertEqual(status, 0)
+            self.assertTrue(all(line.split("\t")[0] == "pending" for line in text.splitlines()))
+
 
 
 class TestVenueRun(unittest.TestCase):

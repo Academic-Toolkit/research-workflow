@@ -279,6 +279,14 @@ def cmd_draw(root, venue_id):
 
 # ---------------------------------------------------------------- match
 
+def _repository_of(path):
+    """The top of the git repository that holds a path, or None."""
+    for candidate in (path, *path.parents):
+        if (candidate / ".git").exists():
+            return candidate
+    return None
+
+
 def cmd_match(root, venue_id, fulltext_dir):
     try:
         folder, base = Path(fulltext_dir).resolve(), Path(root).resolve()
@@ -286,6 +294,9 @@ def cmd_match(root, venue_id, fulltext_dir):
             raise core.Unusable("the full-text directory does not exist")
         if folder == base or base in folder.parents:
             raise core.Unusable("the full-text directory lies inside the root; full texts stay outside the repository")
+        repository = _repository_of(base)
+        if repository is not None and (folder == repository or repository in folder.parents):
+            raise core.Unusable("the full-text directory lies inside the repository; full texts stay outside it")
         _paths, listed, rows = _load(root, venue_id)
     except core.Unusable as reason:
         print(f"ursatz_sample match: {reason}", file=sys.stderr)
