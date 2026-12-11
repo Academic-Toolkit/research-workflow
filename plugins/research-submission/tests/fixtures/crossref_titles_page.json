@@ -1,0 +1,357 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message": {
+  "next-cursor": "AoE",
+  "total-results": 12,
+  "items": [
+   {
+    "DOI": "10.9999/a1",
+    "title": [
+     "Lumbar fusion versus decompression: a retrospective cohort study"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       3,
+       1
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example0"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ],
+    "volume": "12",
+    "issue": "3",
+    "page": "101-109"
+   },
+   {
+    "DOI": "10.9999/a2",
+    "title": [
+     "Early surgery is associated with a shorter hospital stay"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       6,
+       2
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example1"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a2",
+    "title": [
+     "Early surgery is associated with a shorter hospital stay"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       6,
+       2
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example2"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a3",
+    "title": [
+     "Does age predict disc degeneration?"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2024,
+       1,
+       5
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example3"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a4",
+    "title": [
+     "Scoliosis: bracing is associated with less curve progression"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       1,
+       9
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example4"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a5",
+    "title": [
+     "Sagittal alignment in older adults"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2023,
+       2,
+       2
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example5"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a6",
+    "title": [
+     "Cage subsidence after fusion: a multicenter analysis"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       5,
+       1
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example6"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a7",
+    "title": [
+     "Robotic screw placement – a matched comparison"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2022,
+       7,
+       7
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "name": "Example Study Group"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/a8",
+    "title": [
+     "Pain after discectomy"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2021,
+       8,
+       8
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example8"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ],
+    "article-number": "e42"
+   },
+   {
+    "DOI": "10.9999/x1",
+    "title": [
+     "Correction to: Spinal fusion outcomes"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       9,
+       9
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example9"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/x2",
+    "title": [
+     "Letter to the editor concerning “Disc height after fusion”"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       10,
+       1
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example10"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   },
+   {
+    "DOI": "10.9999/x3",
+    "title": [
+     "Announcements"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       2,
+       1
+      ]
+     ]
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example11"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
+   }
+  ]
+ }
+}

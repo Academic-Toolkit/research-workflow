@@ -1,0 +1,13 @@
+{
+ "args": [
+  "--issn",
+  "2071-1050",
+  "--preset",
+  "mdpi-safari",
+  "--year",
+  "2025",
+  "--n",
+  "4"
+ ],
+ "out": false
+}

@@ -22,6 +22,7 @@
 |---|---|
 | `choose-venue` | 判斷哪本（或某一本）適合這篇稿件：用官方規定淘汰、看期刊實際刊了什麼判斷主題契合、比對最接近的前人結果，排序並給投稿順序 |
 | `submit-to` | 查詢規定、跨刊對照單一規定、對照已選定期刊的稿件、投稿前驗證 |
+| `choose-title` | 為已選定的期刊決定標題：讀該刊全部已刊標題、用腳本量寫法的比例、找前例，提出 2–3 個候選；可選擇把書目存進 Akashic |
 | `venue-report` | `choose-venue` 跑完後，把結果做成 `.tex` 與 PDF 報告（逐刊優缺＋由腳本產生的比較表，含 IF 與分區） |
 | `add-venue` | 場次尚未收錄 |
 | `update-venue` | 場次已收錄、記錄要更動：`verify.py` 回報來源已變動、記錄有缺口或寫錯、重新驗證、每年的指標與研討會換屆 |
@@ -34,6 +35,7 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/validate.py            # schema + 4 錯誤
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/verify.py <venue-id>   # 重抓、斷言、比對 hash
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_topic_scan.py --venue <venue-id> --term "<主題>"   # 期刊實際刊了什麼（OpenAlex 標題掃描）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/sample_review_times.py --issn <ISSN> --preset frontiers --journal-path journals/psychology --year 2025   # 自行估計投稿到接受（非官方）
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/title_census.py --issn <ISSN> --like <詞>   # 該刊全部標題的寫法與比例（Crossref，choose-title 用）
 python3 ${CLAUDE_PLUGIN_ROOT}/scripts/venue_table.py <venue-id> ...   # 比較表（IF、分區、接受率、速度、APC），讀記錄產生，不手抄
 ```
 
@@ -51,6 +53,7 @@ schema/venue.schema.json          # 形式契約
 scripts/{validate,verify}.py
 scripts/venue_topic_scan.py      # 期刊實際刊了什麼（OpenAlex 標題掃描，choose-venue 用）
 scripts/venue_table.py           # 比較表產生器（venue-report 用）
+scripts/title_census.py          # 期刊標題的寫法與比例（Crossref，choose-title 用）
 scripts/sample_review_times.py   # 官方未公布審稿速度時，自行抽樣估計（只當估計）
 skills/venue-report/templates/   # 報告 .tex 範本
 ```

@@ -1,0 +1,100 @@
+{
+ "meta": {
+  "count": 6,
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "publication_year": 2013,
+   "title": "Identifiability of Gaussian structural equation models with equal error variances",
+   "doi": "https://doi.org/10.1093/biomet/ast043",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Jonas Peters"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Peter Bühlmann"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2011,
+   "title": "A unified framework for studying parameter identifiability and estimation in biased sampling designs",
+   "doi": "https://doi.org/10.1093/biomet/asq059",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Hua Yun Chen"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2007,
+   "title": "Identifiability of single-index models and additive-index models",
+   "doi": "https://doi.org/10.1093/biomet/asm029",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Wei Lin"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Karunarathna B. Kulasekera"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2007,
+   "title": "Interval censoring: identifiability and the constant-sum property",
+   "doi": "https://doi.org/10.1093/biomet/asm002",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Ramón Oller"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Guadalupe Gómez Melis"
+     }
+    },
+    {
+     "author": {
+      "display_name": "M. Luz Calle"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2007,
+   "title": "Graphical identifiability criteria for causal effects in studies with an unobserved treatment/response variable",
+   "doi": "https://doi.org/10.1093/biomet/asm005",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Manabu Kuroki"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2003,
+   "title": "Identifiability and censored data",
+   "doi": "https://doi.org/10.1093/biomet/90.3.724",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Nader Baradaran Ebrahimi"
+     }
+    }
+   ]
+  }
+ ]
+}

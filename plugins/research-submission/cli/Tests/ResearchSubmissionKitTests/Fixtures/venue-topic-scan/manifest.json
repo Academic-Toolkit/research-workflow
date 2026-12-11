@@ -1,0 +1,118 @@
+{
+ "https://api.openalex.org/sources?filter=issn%3A1464-3510&per_page=5": [
+  {
+   "file": "sources_biometrika.json"
+  }
+ ],
+ "https://api.openalex.org/sources?filter=issn%3A1464-3510&per_page=5&mailto=someone%40example.org": [
+  {
+   "file": "sources_biometrika.json"
+  }
+ ],
+ "https://api.openalex.org/sources?filter=issn%3A0000-0000&per_page=5": [
+  {
+   "file": "sources_empty.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3A%22finite+mixture%22&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_finite_mixture.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Afinite+mixture&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_finite_mixture.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aidentifiability&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_identifiability.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aidentifiability&per_page=200&sort=publication_year%3Adesc&cursor=%2A&mailto=someone%40example.org": [
+  {
+   "file": "works_identifiability.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aidentifiability%2Cpublication_year%3A2000-2015&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_identifiability_2000_2015.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aidentifiability%2Cpublication_year%3A2000-&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_identifiability_2000_.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aidentifiability%2Cpublication_year%3A-1999&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_identifiability__1999.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Apaged&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_paged_1.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Apaged&per_page=200&sort=publication_year%3Adesc&cursor=c2": [
+  {
+   "file": "works_paged_2.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Apaged&per_page=200&sort=publication_year%3Adesc&cursor=c3": [
+  {
+   "file": "works_paged_3.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Azzz&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_empty.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Anocount&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_nocount.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aodd&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "works_odd.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aflaky&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "http": 503
+  },
+  {
+   "http": 503
+  },
+  {
+   "file": "works_flaky_ok.json"
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Adown&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "http": 503
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Agone&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "http": 404
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Aneterr&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "neterr": "boom"
+  }
+ ],
+ "https://api.openalex.org/sources?filter=issn%3A1111-1111&per_page=5": [
+  {
+   "http": 404
+  }
+ ],
+ "https://api.openalex.org/works?filter=primary_location.source.issn%3A1464-3510%2Ctitle.search%3Anotjson&per_page=200&sort=publication_year%3Adesc&cursor=%2A": [
+  {
+   "file": "not_json.txt"
+  }
+ ]
+}

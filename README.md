@@ -49,7 +49,7 @@
 
 投稿須知不該憑模型記憶回答：規定會改、各刊差異細碎，而錯誤的代價不對稱 —— **照著錯的字數上限寫完一整篇稿是不可逆的浪費**。
 
-裝好之後照常問投稿問題即可（「Psychological Methods 字數上限多少」「幫我對照 IMPS 的規定」），`submit-to` skill 會自動接手；問「這篇該投哪」「A 跟 B 哪個適合這篇」時由 `choose-venue` 接手。要把病歷寫成病例報告投稿時，`case-report` skill 會從本語料庫讀該場次的規定。
+裝好之後照常問投稿問題即可（「Psychological Methods 字數上限多少」「幫我對照 IMPS 的規定」），`submit-to` skill 會自動接手；問「這篇該投哪」「A 跟 B 哪個適合這篇」時由 `choose-venue` 接手。要把病歷寫成病例報告投稿時，`case-report` skill 會從本語料庫讀該場次的規定。問「標題怎麼取」「這個標題在這本期刊常見嗎」時由 `choose-title` 接手：它量該刊刊過的全部標題，提出有前例的候選。
 
 ### 跟 livedocs 的關係：哲學相同，機制相反
 

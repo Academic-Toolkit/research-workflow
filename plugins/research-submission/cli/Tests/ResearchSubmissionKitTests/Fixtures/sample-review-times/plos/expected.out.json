@@ -1,0 +1,63 @@
+{
+ "issn": "1932-6203",
+ "preset": "plos",
+ "published_from": "2023-01-01",
+ "published_until": "2023-06-30",
+ "queried": "2026-12-12",
+ "n_sampled": 4,
+ "n_parsed": 4,
+ "n_failed": 0,
+ "pool_size": null,
+ "seed": null,
+ "received_range": [
+  "2022-05-16",
+  "2022-11-01"
+ ],
+ "sub_to_acceptance_days": {
+  "median": 149.0,
+  "q1": 73.75,
+  "q3": 239.0,
+  "p10": 71.5,
+  "p90": 267.8,
+  "min": 70,
+  "max": 287
+ },
+ "acceptance_to_publication_days": {
+  "median": 33.0,
+  "q1": 27.0,
+  "q3": 54.5
+ },
+ "caveats": [
+  "自行抽樣估計，不是官方統計",
+  "只含最後被刊出的稿件，看不到被拒稿",
+  "樣本是某段期間刊出的文章，不是某段期間投稿的稿件",
+  "Received 是否等於首次投稿日需看出版社說明"
+ ],
+ "rows": [
+  {
+   "id": "10.1371/journal.pone.0280845",
+   "sub_to_acc": 70,
+   "acc_to_pub": 37,
+   "received": "2022-11-01"
+  },
+  {
+   "id": "10.1371/journal.pone.0280600",
+   "sub_to_acc": 75,
+   "acc_to_pub": 107,
+   "received": "2022-10-20"
+  },
+  {
+   "id": "10.1371/journal.pone.0283633",
+   "sub_to_acc": 223,
+   "acc_to_pub": 29,
+   "received": "2022-08-02"
+  },
+  {
+   "id": "10.1371/journal.pone.0282946",
+   "sub_to_acc": 287,
+   "acc_to_pub": 21,
+   "received": "2022-05-16"
+  }
+ ],
+ "failed": []
+}
