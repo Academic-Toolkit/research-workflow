@@ -1,8 +1,10 @@
+# choose-title Specification
+
 ## Purpose
 
 Defines the choose-title skill of research-submission and its title census script: how the titles a journal has published are read, which items are left out, how each title's form is classified, and what the skill reports when it proposes titles. It exists so that a title is chosen from what the target journal actually publishes, measured by a script, not from general advice.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Non-research items are excluded by a closed list
 
@@ -34,9 +36,10 @@ Defines the choose-title skill of research-submission and its title census scrip
 | (empty) | untitled |
 | Lumbar fusion versus decompression: a retrospective cohort study | research |
 
+---
 ### Requirement: Research titles are classified into a closed list of forms
 
-Each research title SHALL be tested against each of these six forms independently, so that one title may have several forms or none; no other form is reported:
+Each research title SHALL be tested against each of these six forms independently, so that one title can have several forms or none; no other form is reported:
 
 - `colon`: contains `:`
 - `design-suffix`: ends with a colon followed by `a` or `an` and a phrase whose last word is `study`, `analysis`, `trial`, `review`, `meta-analysis`, `series`, `cohort`, `survey` or `report`
@@ -60,6 +63,7 @@ Each research title SHALL be tested against each of these six forms independentl
 | Scoliosis: bracing is associated with less curve progression | colon, declarative, topic-colon |
 | Sagittal alignment after fusion in older adults | (none) |
 
+---
 ### Requirement: The census reports counts, quartiles, shares and examples
 
 Given research titles, the script SHALL report the number of items read, the number of distinct DOIs, the research count, the count per exclusion category, the median and the first and third quartiles of the number of words per research title (words are runs of non-whitespace; quartiles by linear interpolation), and for each form its count, its share of research titles as a percentage rounded to one decimal, and up to three example titles. Items with the same DOI SHALL be counted once. `--json` SHALL print the same report as one JSON object; without it the script prints a text report.
@@ -75,6 +79,7 @@ Given research titles, the script SHALL report the number of items read, the num
 - **WHEN** `title_census.py --from-file <fixture> --json` runs
 - **THEN** `items` is 12, `unique_dois` is 11, `research` is 8, `excluded` is `{"correction": 1, "letter": 1, "announcement": 1}`, and `forms.colon.count` equals the number of the eight research titles that contain a colon
 
+---
 ### Requirement: Titles containing given words are listed as precedents
 
 With one or more `--like WORD` options, the script SHALL list, after the report, the research titles that contain every given word as a case-insensitive substring, newest first by published date, at most `--examples` of them (default 10), and the number found.
@@ -90,6 +95,7 @@ With one or more `--like WORD` options, the script SHALL list, after the report,
 - **WHEN** `title_census.py --from-file <fixture> --json --like fusion` runs
 - **THEN** `like.found` is 2 and `like.titles` lists the 2026 title before the 2025 title
 
+---
 ### Requirement: Fetching by ISSN pages through every year and caches the pages
 
 With `--issn ISSN` (checked against `^[0-9]{4}-[0-9]{3}[0-9X]$`), the script SHALL fetch `https://api.crossref.org/journals/<ISSN>/works` with `filter=type:journal-article`, `rows=1000`, the fields it uses and cursor paging, without a year filter, pausing at least one second between requests and stopping after `--max-pages` pages (default 50) with a warning that the census is incomplete. Each page SHALL be stored in the cache directory (`$RESEARCH_SUBMISSION_CACHE` or `~/.cache/research-submission`, under `title-census/<ISSN>/`) and a later run with the same ISSN SHALL read the cached pages without fetching unless `--refresh` is given. An ISSN of the wrong shape SHALL stop the script with exit status 2 before any request.
@@ -111,6 +117,7 @@ With `--issn ISSN` (checked against `^[0-9]{4}-[0-9]{3}[0-9X]$`), the script SHA
 - **WHEN** the script runs
 - **THEN** it exits with status 2 and makes no request
 
+---
 ### Requirement: The skill proposes titles from the census and keeps Akashic optional
 
 `skills/choose-title/SKILL.md` SHALL tell the agent to read the venue record's title rules with submit-to's corpus, run `title_census.py` on the journal, and propose two or three titles, each stating its forms, the share of each form in the journal, the closest published precedent from `--like`, and how it meets the venue's rules. It SHALL state that the shares are for English titles. Writing the records to an Akashic library SHALL be optional, start with a dry run shown to the user, create a venue only for this journal, resolve authors only at the exact tier, and be skipped when the `akashic` command is not available. The plugin README SHALL list the skill and the script.
