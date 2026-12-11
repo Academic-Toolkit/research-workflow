@@ -1,0 +1,202 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message": {
+  "next-cursor": "AoE",
+  "total-results": 12,
+  "items": [
+   {
+    "DOI": "10.9999/a1",
+    "title": [
+     "Lumbar fusion versus decompression: a retrospective cohort study"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       3,
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a2",
+    "title": [
+     "Early surgery is associated with a shorter hospital stay"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       6,
+       2
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a2",
+    "title": [
+     "Early surgery is associated with a shorter hospital stay"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       6,
+       2
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a3",
+    "title": [
+     "Does age predict disc degeneration?"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2024,
+       1,
+       5
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a4",
+    "title": [
+     "Scoliosis: bracing is associated with less curve progression"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       1,
+       9
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a5",
+    "title": [
+     "Sagittal alignment in older adults"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2023,
+       2,
+       2
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a6",
+    "title": [
+     "Cage subsidence after fusion: a multicenter analysis"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       5,
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a7",
+    "title": [
+     "Robotic screw placement – a matched comparison"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2022,
+       7,
+       7
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/a8",
+    "title": [
+     "Pain after discectomy"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2021,
+       8,
+       8
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/x1",
+    "title": [
+     "Correction to: Spinal fusion outcomes"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       9,
+       9
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/x2",
+    "title": [
+     "Letter to the editor concerning “Disc height after fusion”"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2025,
+       10,
+       1
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.9999/x3",
+    "title": [
+     "Announcements"
+    ],
+    "type": "journal-article",
+    "published": {
+     "date-parts": [
+      [
+       2026,
+       2,
+       1
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}
