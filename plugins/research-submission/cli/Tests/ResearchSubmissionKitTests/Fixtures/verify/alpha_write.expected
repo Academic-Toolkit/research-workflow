@@ -1,0 +1,15 @@
+
+syn/alpha
+  + BASELINE           base             首次建立基準（46 chars）
+  ✓ UNCHANGED          same             46 chars
+  ! CHANGED            changed          來源已變動 — 須重新擷取內容並人工覆核
+  ! EXTRACTOR_MISMATCH mismatch         記錄用 other/2，現行 stdlib-htmlparser/1 — hash 不可比，需重建基準
+  ✗ INVALID            invalid_need     缺少必含字串 'it\'s "missing"\tx' — 疑似 404/挑戰頁，不入庫
+  ✗ INVALID            invalid_len      抽取長度 46 < 下限 100000
+  ✗ FETCH_FAILED       failed           HTTPError: HTTP Error 403: Forbidden
+  ✗ FETCH_FAILED       nourl            KeyError: 'url'
+  → NEEDS_AGENT        agent            method=browser — 需 agent/瀏覽器擷取（長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長）
+  → NEEDS_AGENT        agent2           method=webfetch — 需 agent/瀏覽器擷取（）
+  → NEEDS_AGENT        12345            method=None — 需 agent/瀏覽器擷取（）
+  + BASELINE           nosnap           首次建立基準（46 chars）
+  (--write: 已更新 last_verified_at；hash 基準請人工覆核後再提交)

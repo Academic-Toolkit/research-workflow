@@ -1,0 +1,36 @@
+{
+ "issn": "2071-1050",
+ "preset": "mdpi-safari",
+ "published_from": "2025-01-01",
+ "published_until": "2025-12-31",
+ "queried": "2026-12-12",
+ "n_sampled": 5,
+ "n_parsed": 2,
+ "n_failed": 3,
+ "pool_size": null,
+ "seed": null,
+ "received_range": [
+  "2024-11-02",
+  "2024-12-19"
+ ],
+ "sub_to_acceptance_days": {
+  "median": 32.5,
+  "q1": 32.25,
+  "q3": 32.75,
+  "p10": 32.1,
+  "p90": 32.9,
+  "min": 32,
+  "max": 33
+ },
+ "acceptance_to_publication_days": {
+  "median": 4.5,
+  "q1": 4.25,
+  "q3": 4.75
+ },
+ "caveats": [
+  "自行抽樣估計，不是官方統計",
+  "只含最後被刊出的稿件，看不到被拒稿",
+  "樣本是某段期間刊出的文章，不是某段期間投稿的稿件",
+  "Received 是否等於首次投稿日需看出版社說明"
+ ]
+}

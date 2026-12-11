@@ -8,7 +8,10 @@ struct ResearchSubmission: ParsableCommand {
         commandName: "research-submission",
         abstract: "Tools of the research-submission plugin (macOS only).",
         version: "0.1.0",
-        subcommands: [TitleCensusCommand.self, DebugYAMLCommand.self]
+        subcommands: [
+            TitleCensusCommand.self, ValidateCommand.self, VerifyCommand.self, VenueTableCommand.self,
+            VenueTopicScanCommand.self, SampleReviewTimesCommand.self, CheckMarketplaceCommand.self, DebugYAMLCommand.self,
+        ]
     )
 }
 

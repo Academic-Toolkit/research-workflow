@@ -1,0 +1,41 @@
+id: syn/alpha
+sources:
+  - id: base
+    url: https://x.test/page
+    fetch: {method: http, validity: {must_contain: "word limit", min_extracted_chars: 10}}
+    snapshot:
+      fetched_at: 2026-10-25
+      extracted_sha256: null
+  - id: same
+    url: https://x.test/page
+    fetch: {method: http}
+    snapshot: {extracted_sha256: "a10541ccc11106e16a206dbeb2525030971fcfb08900f70ce53fb0836b695e8d", extractor: stdlib-htmlparser/1}
+  - id: changed
+    url: https://x.test/page
+    fetch: {method: http}
+    snapshot: {extracted_sha256: "abc", extractor: stdlib-htmlparser/1}
+  - id: mismatch
+    url: https://x.test/page
+    fetch: {method: http}
+    snapshot: {extracted_sha256: "abc", extractor: other/2}
+  - id: invalid_need
+    url: https://x.test/page
+    fetch: {method: http, validity: {must_contain: "it's \"missing\"\tx"}}
+  - id: invalid_len
+    url: https://x.test/page
+    fetch: {method: http, validity: {min_extracted_chars: 100000}}
+  - id: failed
+    url: https://x.test/fail
+    fetch: {method: http}
+  - id: nourl
+    fetch: {method: http}
+  - id: agent
+    url: https://x.test/page
+    fetch: {method: browser, http_failure_mode: "長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長長"}
+  - id: agent2
+    fetch: {method: webfetch}
+  - id: 12345
+    url: https://x.test/page
+    fetch: {method: null}
+  - id: nosnap
+    url: https://x.test/page

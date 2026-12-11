@@ -1,0 +1,36 @@
+{
+ "issn": "2076-328X",
+ "preset": "europepmc",
+ "published_from": "2025-01-01",
+ "published_until": "2025-12-31",
+ "queried": "2026-12-12",
+ "n_sampled": 4,
+ "n_parsed": 3,
+ "n_failed": 1,
+ "pool_size": 4,
+ "seed": 20261013,
+ "received_range": [
+  "2025-10-05",
+  "2025-11-10"
+ ],
+ "sub_to_acceptance_days": {
+  "median": 38,
+  "q1": 36.0,
+  "q3": 48.5,
+  "p10": 34.8,
+  "p90": 54.8,
+  "min": 34,
+  "max": 59
+ },
+ "acceptance_to_publication_days": {
+  "median": 6,
+  "q1": 5.0,
+  "q3": 7.5
+ },
+ "caveats": [
+  "自行抽樣估計，不是官方統計",
+  "只含最後被刊出的稿件，看不到被拒稿",
+  "樣本是某段期間刊出的文章，不是某段期間投稿的稿件",
+  "Received 是否等於首次投稿日需看出版社說明"
+ ]
+}
