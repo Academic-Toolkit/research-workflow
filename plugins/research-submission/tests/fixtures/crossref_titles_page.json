@@ -19,7 +19,23 @@
        1
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example0"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ],
+    "volume": "12",
+    "issue": "3",
+    "page": "101-109"
    },
    {
     "DOI": "10.9999/a2",
@@ -35,7 +51,20 @@
        2
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example1"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a2",
@@ -51,7 +80,20 @@
        2
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example2"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a3",
@@ -67,7 +109,20 @@
        5
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example3"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a4",
@@ -83,7 +138,20 @@
        9
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example4"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a5",
@@ -99,7 +167,20 @@
        2
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example5"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a6",
@@ -115,7 +196,20 @@
        1
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example6"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a7",
@@ -131,7 +225,15 @@
        7
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "name": "Example Study Group"
+     }
+    ]
    },
    {
     "DOI": "10.9999/a8",
@@ -147,7 +249,21 @@
        8
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example8"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ],
+    "article-number": "e42"
    },
    {
     "DOI": "10.9999/x1",
@@ -163,7 +279,20 @@
        9
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example9"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/x2",
@@ -179,7 +308,20 @@
        1
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example10"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    },
    {
     "DOI": "10.9999/x3",
@@ -195,7 +337,20 @@
        1
       ]
      ]
-    }
+    },
+    "container-title": [
+     "Journal of Examples"
+    ],
+    "author": [
+     {
+      "given": "Ann",
+      "family": "Example11"
+     },
+     {
+      "given": "Ben",
+      "family": "Sample"
+     }
+    ]
    }
   ]
  }
