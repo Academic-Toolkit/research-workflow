@@ -1,0 +1,219 @@
+--- # research-submission venue record
+# 內容擷取自 link.springer.com 官方頁面 2026-12-11（Safari 讀取；curl 對三個 URL 都回同一個 3,038 bytes 的挑戰頁）。
+# 收錄緣由：一篇脊椎感染回溯世代研究在另外兩本脊椎期刊之後改投本刊，
+# 投稿前用 submit-to 核對時發現語料庫沒有這本。
+
+schema_version: 1
+id: springer/european-spine-journal
+kind: journal
+family: springer
+status: active
+
+sources:
+  - id: submission_guidelines
+    role: authoritative
+    url: https://link.springer.com/journal/586/submission-guidelines
+    note: >-
+      文章類型與字數上限、雙盲審查、title page、摘要、正文格式、期刊自訂的
+      「Important notes」（假說、MCID、結論用語、報告規範）、文獻格式、表、圖、
+      補充資料、資料政策、倫理聲明都在這一頁。頁首有一段公告：期刊剛換到新的
+      投稿系統（SNAPP），部分作者資訊與聲明改在系統介面填寫，須知尚未改寫完成。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 with a 3,038-byte challenge page, identical size across three link.springer.com/journal/586 URLs"
+      validity:
+        must_contain: "A separate cover letter is not allowed"
+        min_extracted_chars: 30000
+    snapshot:
+      fetched_at: 2026-12-11
+      last_verified_at: 2026-12-11
+      extracted_sha256: null
+
+  - id: journal_home
+    role: authoritative
+    url: https://link.springer.com/journal/586
+    note: 出版模式、主編、期刊指標、ISSN、收錄索引清單。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 with the same 3,038-byte challenge page"
+      validity:
+        must_contain: "Submission to first decision (median)"
+        min_extracted_chars: 3000
+    snapshot:
+      fetched_at: 2026-12-11
+      last_verified_at: 2026-12-11
+      extracted_sha256: null
+
+identity:
+  name: European Spine Journal
+  abbreviation: "Eur Spine J"
+  publisher: Springer (Springer Nature)
+  issn: {print: "0940-6719", electronic: "1432-0932"}
+  homepage: https://link.springer.com/journal/586
+  open_access: hybrid
+  editors_in_chief: [Riccardo Cecchinato, Dino Samartzis]
+  metrics:
+    impact_factor: {value: 3.2, year: 2025, src: journal_home, note: 出版社頁面自述，未另以 JCR 核對}
+    impact_factor_5yr: {value: 3.4, year: 2025, src: journal_home}
+    quartiles: {status: not_published, checked: 2026-12-11, src: journal_home}
+    acceptance_rate: {status: not_published, checked: 2026-12-11, src: journal_home}
+    time_to_first_decision: {statistic: median, value: 10, unit: days, src: journal_home, as_of: 2026-12-11}
+    time_submission_to_acceptance: {status: not_published, checked: 2026-12-11, src: journal_home}
+  indexing:
+    listed_by_publisher: [Medline, Science Citation Index Expanded (SCIE), SCOPUS, EMBASE, Current Contents/Clinical Medicine]
+    note: 出版社頁面的自述清單（節錄），未以 Clarivate Master Journal List 核對。
+    src: journal_home
+
+requirements:
+  refresh: {check_every: P6M, method: manual}
+
+  length: {value: 2500, unit: words}
+  length_note: >-
+    原著的正文上限。原文："Original articles Text: limit of 2,500 words, abstract: 150 to 250 words,
+    references: limit of 25"。頁面沒有寫正文的起訖範圍（是否含圖說、表），也沒有寫表圖數量上限
+    （只有 Case Reports 有）。src: submission_guidelines
+
+  article_types:
+    - id: original_article
+      label: Original article
+      limits: {text_words: 2500, abstract_words_min: 150, abstract_words_max: 250, references: 25}
+    - id: review
+      label: Review article / meta-analysis
+      limits: {text_words: 3500, references: "50 to 70"}
+    - id: case_report
+      label: Case report
+      limits: {text_words: 1500, abstract_words_max: 350, references: 15, images_or_drawings: 5, figures_or_tables: 2}
+      structure: [Introduction, Case Presentation, Discussion, Conclusion, "Patient Perspective (optional)"]
+  article_types_src: submission_guidelines
+
+  abstracts:
+    - id: structured
+      structure: [Purpose, Methods, Results, Conclusion]
+      words: {min: 150, max: 250}
+      extension: >-
+        原文："the abstract length can be increased from the 250-word limit (to up to 450 words)
+        if the topic dictates, and to allow full compliance with the relevant reporting guidelines."
+      src: submission_guidelines
+
+  keywords: {min: 4, max: 6, src: submission_guidelines}
+
+  title:
+    rules:
+      - >-
+        原文："the subject of your article should be mentioned within the first three words of the title.
+        Please use standard expressions."
+    src: submission_guidelines
+
+  title_page:
+    separate_file: true
+    required_fields:
+      - 標題
+      - 作者姓名、單位（機構、（科部）、城市、（州）、國家）
+      - 通訊作者的標示與有效 email
+      - ORCID（有的話）
+      - Acknowledgments、資金（資助單位寫全名）
+      - Statements and Declarations（Funding、Competing interests、Ethics approval、Consent、Data availability、Authors' contributions）
+    note: >-
+      頁首公告說，換系統後部分資訊改在投稿介面填寫；Author Contribution 與 Competing Interest
+      「must be provided at submission via the submission interface」，刊出版本只用介面上填的內容。
+    src: submission_guidelines
+
+  sections:
+    notes:
+      - Methods 必須以清楚的假說開頭；比較性研究還要寫出對立假說
+      - 前瞻性研究要有樣本數計算與主要結果的預期差異
+      - 統計方法寫在 Methods：軟體、用了哪些檢定、各用於什麼目的
+      - 比較治療時重點放在 minimal clinically important difference，作者要為主要結果定義它
+      - 統計顯著但未達 MCID 時，結論要明說
+      - >-
+        原文："Any suggestive interpretations ("a trend is seen", "promising", "might be", etc.) that is
+        not based on the results of the study are not allowed."
+      - >-
+        原文："Expressions like "more studies are needed" are unfit for the European Spine Journal,
+        since they are meaningless."
+      - 使用的報告規範要在 Methods 寫明（觀察性研究為 STROBE）
+      - 標題最多三層
+    src: submission_guidelines
+
+  formatting:
+    file_formats: [Microsoft Word (.docx 或 .doc), LaTeX（含數學內容時）]
+    text: 一般字體（例 10 點 Times Roman）、自動頁碼、不用 field functions、用註腳不用尾註
+    tables: 阿拉伯數字編號、依序在正文引用、每表有標題、表註用上標小寫字母
+    figures: >-
+      圖放在正文檔裡（"Figures should be submitted within the body of the text"），檔案太大才分開上傳；
+      向量圖 EPS、半色調 TIFF，檔名 Fig1 起；線圖 1200 dpi、半色調 300 dpi、組合圖 600 dpi；
+      線上彩色免費；字體 Helvetica 或 Arial、8–12 pt；圖內不放標題；分圖用小寫字母 a、b、c；
+      圖說以粗體 "Fig." 加圖號開頭，圖號後與圖說結尾都不加標點；以圖樣輔助顏色
+    supplementary: 檔名 ESM_1 起，正文以 "Online Resource 1" 引用；cover letter 不得當成補充資料上傳
+    src: submission_guidelines
+
+  references:
+    style: Springer basic（方括號數字引用）
+    rules:
+      - 正文以方括號數字引用，例 [3]、[1-3, 7]
+      - 文獻表連續編號；只列已發表或已接受的著作
+      - 作者全列為佳，長名單可用 et al
+      - 有 DOI 就寫成完整連結（https://doi.org/...）
+      - 期刊名用 ISSN LTWA 縮寫；格式例："Gamelin FX, Baquet G, ... (2009) Title. Eur J Appl Physiol 105:731-738. https://doi.org/..."
+    src: submission_guidelines
+
+  standards:
+    - id: strobe
+      statement: 觀察性研究依 STROBE；RCT 依 CONSORT；系統性回顧依 PRISMA。使用的規範要在 Methods 寫明
+      src: submission_guidelines
+
+  data_policy:
+    data_availability_statement: required
+    note: 原文："authors must add a Data Availability Statement to original research articles."
+    src: submission_guidelines
+
+  ai_use:
+    note: >-
+      LLM 不得列為作者；使用 LLM 要寫在 Methods。只做 "AI assisted copy editing"（改善可讀性、文法、
+      拼字、語氣，不含生成內容）不必聲明。
+    src: submission_guidelines
+
+  review:
+    type: double_blind
+    conditional:
+      - id: double_blind_anonymization
+        when: always
+        requirements:
+          - 稿件正文與所有附檔（含圖、補充資料）移除作者姓名、單位與其他可辨識資訊
+          - title page 另成一檔，Acknowledgments、揭露、資金都放在那一頁
+          - 引用自己的著作時不得透露身分
+          - 提供審稿人資料存取時，資料裡的作者資訊也建議匿名
+    src: submission_guidelines
+
+  submission:
+    portal_note: 從期刊頁的 "Submit your manuscript" 進入（Springer Nature 的 SNAPP 系統）
+    cover_letter: not_allowed
+    source_files: 每次投稿與修訂都要附可編輯的原始檔，缺了不送審
+    src: submission_guidelines
+
+  fees:
+    submission: 0
+    apc: {amount: {status: not_found, checked: 2026-12-11}, mandatory: false, note: 選付的 Open Choice；金額在另一頁（Open access publishing），本記錄未讀該頁, src: submission_guidelines}
+    color_figures: 0
+
+cycle:
+  applies_to: null
+
+warnings:
+  - >-
+    原著正文上限 2,500 字、文獻 25 篇，比多數脊椎期刊短得多。從其他期刊轉投時這通常是最大的改寫量。
+  - >-
+    雙盲審查：正文、圖、補充資料都要匿名，倫理聲明裡的機構名稱也算可辨識資訊。不收 cover letter。
+  - >-
+    期刊對用語有明文限制：結論不得寫「需要更多研究」，不得有不是由結果支持的暗示性詮釋
+    （trend、promising、might be）；比較治療要以 MCID 為準而不是統計顯著。
+  - >-
+    須知頁首公告：期刊剛換到 SNAPP 系統，須知尚未改寫完成，title page 上的部分項目會改在系統介面填。
+    實際要填哪些，以投稿當下的介面為準。
+  - >-
+    link.springer.com 擋 curl（回 200 的挑戰頁），verify.py 只會回 NEEDS_AGENT；投稿前要用瀏覽器重讀。
+  - >-
+    未讀取的相關頁：Open access publishing（APC 金額）、SNAPP Double Anonymous Peer Review Guidelines、
+    Springer 的 generative AI 政策頁。用到時要另外查。
