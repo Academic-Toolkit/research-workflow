@@ -22,7 +22,7 @@ description: 研究計畫的申請書、計畫書、進度報告、結案報告�
 
 報告多半是填表，最常見的錯是寫進格子的東西不是那一格問的，見 Step 5「貼合每一格的要求」。
 
-## Step 0：建 task list
+## 開始前：建 task list
 
 用 `TaskCreate` 建下列步驟，做完一步 `TaskUpdate → completed`：
 

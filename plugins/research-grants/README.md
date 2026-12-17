@@ -24,6 +24,7 @@ skills/grant-documents/SKILL.md                         # 八個步驟、各節�
 tests/Package.swift                                     # 測試套件（Swift Testing）
 tests/Tests/GrantDocumentsTests/                        # 每條規格一個測試，檢查 skill 的規則文字
 tests/fixtures/report-with-process-item.md              # 虛構的報告，驗收「逐格對照」用
+tests/fixtures/report-with-process-item.expected.md     # 那次驗收預期的結果，不給讀者看
 ```
 
 測試從 repo 根目錄跑，需要 Swift 6 的工具鏈：
