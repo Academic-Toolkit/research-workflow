@@ -6,6 +6,10 @@
 //
 // What these tests do not show: that a sentence means what the requirement means. A phrase can be
 // present in a sentence that says the opposite. The review of meaning is done by readers.
+//
+// The helpers below are not a Markdown parser. Known limits: a code fence indented under a list item
+// is not seen as a fence, and inline code written with two or more backticks is not tracked. The files
+// checked here use neither.
 
 import Foundation
 import Testing
@@ -60,14 +64,17 @@ func jsonObject(_ url: URL) throws -> [String: Any] {
 // MARK: - Parts of the skill file
 
 enum FrontMatterError: Error, Equatable {
+    case notOpened
+    case notClosed
     case keyWrittenTwice(String)
 }
 
 /// The `key: value` lines between the two `---` lines that open the file. A key written twice is an error.
 func frontMatter(of text: String) throws -> [String: String] {
     let lines = splitLines(text)
-    try #require(lines.first == "---", "the skill file does not open with front matter")
-    let end = try #require(lines.dropFirst().firstIndex(of: "---"), "the front matter is not closed")
+    // Thrown, not asserted on the lines: a failed assertion would print the text it was given.
+    guard lines.first == "---" else { throw FrontMatterError.notOpened }
+    guard let end = lines.dropFirst().firstIndex(of: "---") else { throw FrontMatterError.notClosed }
     var fields: [String: String] = [:]
     for line in lines[1..<end] {
         guard let colon = line.firstIndex(of: ":") else { continue }
@@ -381,6 +388,11 @@ struct SkillFileParts {
         let missing = pluginDirectory.appendingPathComponent("no-such-file.md")
         let error = #expect(throws: UnreadableFile.self) { try read(missing) }
         #expect(error?.path == "plugins/research-grants/no-such-file.md")
+    }
+
+    @Test func `Front matter that is not opened or not closed is refused`() {
+        #expect(throws: FrontMatterError.notOpened) { try frontMatter(of: "name: x\n---\n") }
+        #expect(throws: FrontMatterError.notClosed) { try frontMatter(of: "---\nname: x\n") }
     }
 
     @Test func `A front matter key written twice is refused`() {
