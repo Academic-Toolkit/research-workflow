@@ -21,8 +21,30 @@ let pluginDirectory = URL(fileURLWithPath: #filePath)
 
 let repositoryRoot = pluginDirectory.deletingLastPathComponent().deletingLastPathComponent()
 
+/// A file of the repository that could not be read, named by its path inside the repository only.
+struct UnreadableFile: Error, CustomStringConvertible {
+    let path: String
+    var description: String { "cannot read \(path)" }
+}
+
+func pathInRepository(_ url: URL) -> String {
+    let root = repositoryRoot.standardizedFileURL.path
+    let full = url.standardizedFileURL.path
+    return full.hasPrefix(root + "/") ? String(full.dropFirst(root.count + 1)) : url.lastPathComponent
+}
+
 func read(_ url: URL) throws -> String {
-    try String(contentsOf: url, encoding: .utf8)
+    guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+        throw UnreadableFile(path: pathInRepository(url))
+    }
+    return text
+}
+
+/// The lines of a text, whichever line ending the working copy uses.
+func splitLines(_ text: String) -> [String] {
+    text.replacingOccurrences(of: "\r\n", with: "\n")
+        .replacingOccurrences(of: "\r", with: "\n")
+        .components(separatedBy: "\n")
 }
 
 func skillText() throws -> String {
@@ -30,7 +52,8 @@ func skillText() throws -> String {
 }
 
 func jsonObject(_ url: URL) throws -> [String: Any] {
-    let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+    guard let data = try? Data(contentsOf: url) else { throw UnreadableFile(path: pathInRepository(url)) }
+    let object = try JSONSerialization.jsonObject(with: data)
     return try #require(object as? [String: Any], "\(url.lastPathComponent) is not a JSON object")
 }
 
@@ -42,40 +65,80 @@ enum FrontMatterError: Error, Equatable {
 
 /// The `key: value` lines between the two `---` lines that open the file. A key written twice is an error.
 func frontMatter(of text: String) throws -> [String: String] {
-    let lines = text.components(separatedBy: "\n")
+    let lines = splitLines(text)
     try #require(lines.first == "---", "the skill file does not open with front matter")
     let end = try #require(lines.dropFirst().firstIndex(of: "---"), "the front matter is not closed")
     var fields: [String: String] = [:]
     for line in lines[1..<end] {
         guard let colon = line.firstIndex(of: ":") else { continue }
-        let key = String(line[..<colon])
-        guard key.allSatisfy({ $0.isLowercase || $0 == "-" || $0 == "_" }) else { continue }
+        // `name :` and `"name":` are the same key as `name:`.
+        let key = line[..<colon].trimmingCharacters(in: CharacterSet(charactersIn: " \t\"'"))
+        guard !key.isEmpty, key.allSatisfy({ $0.isLowercase || $0 == "-" || $0 == "_" }) else { continue }
         guard fields[key] == nil else { throw FrontMatterError.keyWrittenTwice(key) }
         fields[key] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
     }
     return fields
 }
 
+/// The fence a line opens or closes: its character and its length, when the line starts, after spaces,
+/// with three or more backticks or three or more tildes.
+func fence(of line: String) -> (character: Character, length: Int, rest: Substring)? {
+    let trimmed = line.drop(while: { $0 == " " })
+    guard let first = trimmed.first, first == "`" || first == "~" else { return nil }
+    let run = trimmed.prefix(while: { $0 == first })
+    guard run.count >= 3 else { return nil }
+    return (first, run.count, trimmed.dropFirst(run.count))
+}
+
 /// The indexes of the lines that are not inside a code fence and are not a fence line themselves.
-/// A fence opens and closes on a line whose first characters, after spaces, are three backticks or three tildes.
+/// A fence closes only on a line of the same character, at least as long as the opening one, with nothing after it.
 func indexesOutsideFences(of lines: [String]) -> [Int] {
     var outside: [Int] = []
-    var insideFence = false
+    var open: (character: Character, length: Int)?
     for (index, line) in lines.enumerated() {
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
-            insideFence.toggle()
-        } else if !insideFence {
+        if let current = open {
+            if let found = fence(of: line), found.character == current.character, found.length >= current.length,
+                found.rest.allSatisfy({ $0 == " " || $0 == "\t" })
+            {
+                open = nil
+            }
+        } else if let found = fence(of: line) {
+            open = (found.character, found.length)
+        } else {
             outside.append(index)
         }
     }
     return outside
 }
 
+/// The items of the list that follows the first line, outside code fences, that contains `marker`:
+/// the lines up to the first line that is neither blank nor a list item.
+func listItems(after marker: String, in text: String) -> [String] {
+    let lines = splitLines(text)
+    let outside = indexesOutsideFences(of: lines)
+    guard let start = outside.first(where: { lines[$0].contains(marker) }) else { return [] }
+    var items: [String] = []
+    for index in outside where index > start {
+        let line = lines[index].trimmingCharacters(in: .whitespaces)
+        if line.isEmpty { continue }
+        let isItem = line.hasPrefix("- ") || line.prefix(while: \.isNumber).count > 0 && line.drop(while: \.isNumber).hasPrefix(".")
+        if !isItem { break }
+        items.append(line)
+    }
+    return items
+}
+
+/// True when a line of `text` outside code fences holds a Markdown link to `target`.
+func hasLink(to target: String, in text: String) throws -> Bool {
+    let lines = splitLines(text)
+    let pattern = try Regex(#"\[[^\]]+\]\("# + NSRegularExpression.escapedPattern(for: target) + #"\)"#)
+    return indexesOutsideFences(of: lines).contains(where: { lines[$0].contains(pattern) })
+}
+
 /// The lines from the second-level heading that starts with `prefix` up to the next second-level heading.
 /// Only a line outside code fences is a heading, at the start of the block and at its end.
 func block(startingWith prefix: String, in text: String) throws -> String {
-    let lines = text.components(separatedBy: "\n")
+    let lines = splitLines(text)
     let outside = indexesOutsideFences(of: lines)
     let start = try #require(
         outside.first(where: { lines[$0].hasPrefix(prefix) }),
@@ -86,7 +149,7 @@ func block(startingWith prefix: String, in text: String) throws -> String {
 
 /// True when `phrase` is a whole line of `text`, outside code fences.
 func isLine(_ phrase: String, of text: String) -> Bool {
-    let lines = text.components(separatedBy: "\n")
+    let lines = splitLines(text)
     return indexesOutsideFences(of: lines).contains(where: { lines[$0] == phrase })
 }
 
@@ -95,7 +158,7 @@ func stepHeading(_ number: Int) -> String { "## Step \(number)：" }
 /// What is wrong with the step headings of `text`: outside code fences, the lines that start with
 /// `## Step ` must be exactly eight, numbered 1 to 8 in order. An empty list means nothing is wrong.
 func stepHeadingProblems(in text: String) -> [String] {
-    let lines = text.components(separatedBy: "\n")
+    let lines = splitLines(text)
     let found = indexesOutsideFences(of: lines).map { lines[$0] }.filter { $0.hasPrefix("## Step ") }
     var problems: [String] = []
     if found.count != 8 { problems.append("\(found.count) step headings, not 8") }
@@ -150,11 +213,9 @@ struct Check: Sendable, CustomTestStringConvertible {
 
     func run() throws {
         let text = try place.text(in: try skillText())
-        if asLine {
-            #expect(isLine(phrase, of: text), "\(place) has no line 「\(phrase)」 outside code fences")
-        } else {
-            #expect(text.contains(phrase), "\(place) does not contain 「\(phrase)」")
-        }
+        // The result is computed first, so that a failure prints the message and not the checked text.
+        let found = asLine ? isLine(phrase, of: text) : text.contains(phrase)
+        #expect(found, "\(place) does not hold 「\(phrase)」\(asLine ? " as a line outside code fences" : "")")
     }
 }
 
@@ -162,10 +223,10 @@ struct Check: Sendable, CustomTestStringConvertible {
 
 /// The four patterns of the Example "No template numbers", by name. Digits of either width.
 let templateNumberPatterns: [(name: String, pattern: String)] = [
-    ("page limit", #"[0-9０-９]+ ?頁"#),
-    ("word limit", #"[0-9０-９]+ ?個?字(?![型級元體])"#),
-    ("length", #"[0-9０-９]+([.．][0-9０-９]+)? ?(cm|mm|公分)"#),
-    ("point size", #"[0-9０-９]+([.．][0-9０-９]+)? ?pt"#),
+    ("page limit", #"[0-9０-９]+[ 　]?頁"#),
+    ("word limit", #"[0-9０-９]+[ 　]?個?字(?![型級元體])"#),
+    ("length", #"[0-9０-９]+([.．][0-9０-９]+)?[ 　]?(cm|mm|公分)"#),
+    ("point size", #"[0-9０-９]+([.．][0-9０-９]+)?[ 　]?pt"#),
 ]
 
 /// The names of the patterns that match the line.
@@ -235,6 +296,56 @@ struct SkillFileParts {
         #expect(!stepHeadingProblems(in: fenced).isEmpty)
     }
 
+    @Test func `A fence closes only on its own character and length`() {
+        let sample = """
+            ````markdown
+            ```
+            ## Step 9：inside the long fence
+            ```
+            ~~~
+            ````
+            ## Step 1：outside
+            """
+        let lines = splitLines(sample)
+        #expect(indexesOutsideFences(of: lines).map { lines[$0] } == ["## Step 1：outside"])
+    }
+
+    @Test func `Either line ending gives the same lines`() {
+        #expect(splitLines("a\r\nb\rc\nd") == ["a", "b", "c", "d"])
+        #expect(isLine("### x", of: "intro\r\n### x\r\n"))
+    }
+
+    @Test func `The items of a list stop at the first line that is not an item`() {
+        let sample = """
+            不代做的事（只有這兩件）：
+
+            1. 線上系統的送出。
+            2. 簽名。
+
+            可以代做的：
+
+            - 寫信稿。
+            """
+        #expect(listItems(after: "不代做的事", in: sample) == ["1. 線上系統的送出。", "2. 簽名。"])
+    }
+
+    @Test func `A link inside a code fence or without a link text is not a link`() throws {
+        #expect(try hasLink(to: "plugins/research-grants", in: "| [`research-grants`](plugins/research-grants) | x |"))
+        #expect(try !hasLink(to: "plugins/research-grants", in: "```\n[x](plugins/research-grants)\n```"))
+        #expect(try !hasLink(to: "plugins/research-grants", in: "see ](plugins/research-grants)"))
+    }
+
+    @Test(arguments: ["---\nname: wrong\nname : grant-documents\n---\n", "---\n\"name\": wrong\nname: grant-documents\n---\n"])
+    func `A key written with a space or in quotes is the same key`(text: String) {
+        #expect(throws: FrontMatterError.keyWrittenTwice("name")) { try frontMatter(of: text) }
+    }
+
+    @Test func `A file that cannot be read is named by its path in the repository`() {
+        let missing = pluginDirectory.appendingPathComponent("no-such-file.md")
+        let error = #expect(throws: UnreadableFile.self) { try read(missing) }
+        #expect(error?.path == "plugins/research-grants/no-such-file.md")
+    }
+
     @Test func `A front matter key written twice is refused`() {
         #expect(throws: FrontMatterError.keyWrittenTwice("name")) {
             try frontMatter(of: "---\nname: wrong\nname: grant-documents\n---\n")
@@ -254,6 +365,8 @@ struct SkillFileParts {
         ("四邊邊界 2.5 cm", "length"),
         ("內文字級 12 pt", "point size"),
         ("內文至少 12 pts", "point size"),
+        ("正文限１２　頁", "page limit"),
+        ("內文１２　pt", "point size"),
     ])
     func `The number patterns report invented template lines`(line: String, name: String) throws {
         #expect(try templateNumbers(in: line) == [name])
@@ -290,12 +403,14 @@ struct GrantDocumentsSkill {
     @Test(arguments: ["線上系統的送出", "簽名"])
     func `Step 8 lists submission and signatures under what is not done for the applicant`(phrase: String) throws {
         let step = try Place.step(8).text(in: try skillText())
-        let marker = try #require(step.range(of: "不代做的事"), "step 8 has no list headed 不代做的事")
-        #expect(step[marker.upperBound...].contains(phrase), "「\(phrase)」 does not come after 不代做的事 in step 8")
+        let items = listItems(after: "不代做的事", in: step)
+        let found = items.contains(where: { $0.contains(phrase) })
+        #expect(found, "no item of the list under 不代做的事 in step 8 holds 「\(phrase)」")
     }
 
     // spec-example: grant-documents / Finding the rules
     @Test(arguments: [
+        Check("當年度的範本", in: .step(1)),
         Check("先找該補助單位的專屬 skill", in: .step(1)),
         Check("列給使用者選", in: .step(1)),
         Check("已經載入的不重複載入", in: .step(1)),
@@ -304,7 +419,9 @@ struct GrantDocumentsSkill {
         Check("或它沒有這個計畫的規定檔", in: .step(1)),
         Check("專屬 skill 提供的規定檔不改", in: .step(1)),
         Check("範本明訂的事實以專屬 skill 的規定檔為準，做法以本 skill 為準", in: .step(1)),
+        Check("有差異的條目以補充規定檔為準", in: .step(1)),
         Check("逐字引用", in: .step(1)),
+        Check("查證日期", in: .step(1)),
         Check("讀法", in: .step(1)),
         Check("不知道、要問的事", in: .step(1)),
     ])
@@ -320,6 +437,8 @@ struct GrantDocumentsSkill {
         Check("成果報告", in: .reportSection),
         Check("Step 3 只在報告有共同主持人各自填寫的部分時才做", in: .reportSection),
         Check("代列的項目", in: .reportSection),
+        Check("依成果的種類查證", in: .reportSection),
+        Check("基準值引自核定文件", in: .reportSection),
     ])
     func `Reports follow the same steps and collection is conditional`(check: Check) throws {
         try check.run()
@@ -346,14 +465,18 @@ struct GrantDocumentsSkill {
         Check("成果一覽表", in: .step(4)),
         Check("致謝", in: .step(4)),
         Check("改查那一種成果自己的憑據", in: .step(4)),
+        Check("經費歸屬的憑據", in: .step(4)),
+        Check("不以致謝篩選", in: .step(4)),
         Check("閱讀單位", in: .step(5)),
         Check("整組一致", in: .step(5)),
         Check("合成一大組", in: .step(5)),
         Check("網頁類的成果一律附網址", in: .step(5)),
         Check("存取權杖", in: .step(5)),
+        Check("只寫名稱，並註明向誰索取", in: .step(5)),
         Check("敘述性的段落首行縮排兩個字", in: .step(5)),
         Check("表格內的格子不縮排", in: .step(5)),
         Check("範本明文另有規定時照範本", in: .step(5)),
+        Check("照範例", in: .step(5)),
     ])
     func `Body-text rules are in the steps that apply them`(check: Check) throws {
         try check.run()
@@ -383,7 +506,11 @@ struct GrantDocumentsSkill {
         Check("不寫「符合」兩個字就算", in: .step(7)),
         Check("每一段的字型設定", in: .step(7)),
         Check("實際套用的字級", in: .step(7)),
+        Check("逐筆與來源比對", in: .step(7)),
         Check("上限值、實際值與差額", in: .step(7)),
+        Check("Step 2 記下的依據", in: .step(7)),
+        Check("寫了名稱與索取方式", in: .step(7)),
+        Check("標成線上填的格子", in: .step(7)),
     ])
     func `Each row of the check table carries a measured value`(check: Check) throws {
         try check.run()
@@ -391,7 +518,7 @@ struct GrantDocumentsSkill {
 
     // spec-example: grant-documents / No template numbers
     @Test func `No line of the skill states a number of one template`() throws {
-        let lines = try skillText().components(separatedBy: "\n")
+        let lines = splitLines(try skillText())
         for (offset, line) in lines.enumerated() {
             let found = try templateNumbers(in: line)
             // The message names the line and the kind of number, not the text of the line.
@@ -402,9 +529,12 @@ struct GrantDocumentsSkill {
     // spec-example: grant-documents / Figures and budget
     @Test(arguments: [
         Check("圖放進文件之後的實際寬度", in: .step(5)),
+        Check("寬與高兩個方向", in: .step(5)),
+        Check("圖放在第一次提到它的段落之後", in: .step(5)),
         Check("數字只有一個來源", in: .step(5)),
         Check("上限由程式檢查", in: .step(5)),
         Check("超過時不輸出預算表", in: .step(5)),
+        Check("總表不放進那一格", in: .step(5)),
     ])
     func `Figures are measured as placed and budgets are checked against limits`(check: Check) throws {
         try check.run()
@@ -413,7 +543,9 @@ struct GrantDocumentsSkill {
     // spec-example: grant-documents / Outside review
     @Test(arguments: [
         Check("先給使用者看過並得到同意再送", in: .reviewSection),
+        Check("提示的全文", in: .reviewSection),
         Check("必改", in: .reviewSection),
+        Check("可改可不改", in: .reviewSection),
         Check("輪數上限", in: .reviewSection),
         Check("重跑 Step 6 與 Step 7", in: .reviewSection),
     ])
@@ -421,10 +553,31 @@ struct GrantDocumentsSkill {
         try check.run()
     }
 
+    // spec-example: grant-documents / Working files
+    @Test func `Step 1 lists the working files that stay out of a shared remote`() throws {
+        let step = try Place.step(1).text(in: try skillText())
+        let line = splitLines(step).first(where: { $0.contains("不進 git remote") && $0.contains("章節對照表") })
+        let list = try #require(line, "no line of step 1 lists the files that are not pushed")
+        for name in ["章節對照表", "預算依據", "進度檔"] {
+            let found = list.contains(name)
+            #expect(found, "the list of files that are not pushed does not name \(name)")
+        }
+    }
+
+    // spec-example: grant-documents / Collection and assembly
+    @Test(arguments: [
+        Check("只動版面，不改字", in: .step(3)),
+        Check("一對一", in: .step(3)),
+        Check("另存新版本號", in: .step(6)),
+    ])
+    func `Contributed text is kept verbatim and each assembly is a new version`(check: Check) throws {
+        try check.run()
+    }
+
     // spec-example: grant-documents / Outside review
     @Test func `The review section is done only when the user asks`() throws {
         let section = try Place.reviewSection.text(in: try skillText())
-        let heading = try #require(section.components(separatedBy: "\n").first)
+        let heading = try #require(splitLines(section).first)
         #expect(heading.contains("使用者要求時才做"))
     }
 }
@@ -449,7 +602,9 @@ struct ResearchGrantsPlugin {
 
     // spec-example: grant-documents / Registration
     @Test func `The READMEs link to the plugin and name its skill`() throws {
-        #expect(try read(repositoryRoot.appendingPathComponent("README.md")).contains("](plugins/research-grants)"))
+        let rootReadme = try read(repositoryRoot.appendingPathComponent("README.md"))
+        let linked = try hasLink(to: "plugins/research-grants", in: rootReadme)
+        #expect(linked, "the root README has no Markdown link to plugins/research-grants outside code fences")
         #expect(try read(pluginDirectory.appendingPathComponent("README.md")).contains("grant-documents"))
     }
 }
