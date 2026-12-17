@@ -13,3 +13,6 @@ __pycache__/
 # Spectra app data
 .spectra/
 docs/spectra/.vector-search.db*
+
+# SwiftPM build output
+.build/
