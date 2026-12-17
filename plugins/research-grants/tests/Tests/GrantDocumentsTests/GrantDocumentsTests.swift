@@ -73,7 +73,7 @@ func frontMatter(of text: String) throws -> [String: String] {
         guard let colon = line.firstIndex(of: ":") else { continue }
         // `name :` and `"name":` are the same key as `name:`.
         let key = line[..<colon].trimmingCharacters(in: CharacterSet(charactersIn: " \t\"'"))
-        guard !key.isEmpty, key.allSatisfy({ $0.isLowercase || $0 == "-" || $0 == "_" }) else { continue }
+        guard !key.isEmpty, key.allSatisfy({ $0.isLowercase || $0.isNumber || $0 == "-" || $0 == "_" }) else { continue }
         guard fields[key] == nil else { throw FrontMatterError.keyWrittenTwice(key) }
         fields[key] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
     }
@@ -81,9 +81,12 @@ func frontMatter(of text: String) throws -> [String: String] {
 }
 
 /// The fence a line opens or closes: its character and its length, when the line starts, after spaces,
-/// with three or more backticks or three or more tildes.
+/// with three or more backticks or three or more tildes. "After spaces" means after at most three.
 func fence(of line: String) -> (character: Character, length: Int, rest: Substring)? {
-    let trimmed = line.drop(while: { $0 == " " })
+    // Four or more leading spaces make an indented code line, not a fence.
+    let indent = line.prefix(while: { $0 == " " }).count
+    guard indent <= 3 else { return nil }
+    let trimmed = line.dropFirst(indent)
     guard let first = trimmed.first, first == "`" || first == "~" else { return nil }
     let run = trimmed.prefix(while: { $0 == first })
     guard run.count >= 3 else { return nil }
@@ -112,13 +115,14 @@ func indexesOutsideFences(of lines: [String]) -> [Int] {
 }
 
 /// The items of the list that follows the first line, outside code fences, that contains `marker`:
-/// the lines up to the first line that is neither blank nor a list item.
+/// the lines up to the first line that is neither blank nor a list item. A code fence ends the list.
 func listItems(after marker: String, in text: String) -> [String] {
     let lines = splitLines(text)
-    let outside = indexesOutsideFences(of: lines)
-    guard let start = outside.first(where: { lines[$0].contains(marker) }) else { return [] }
+    let outside = Set(indexesOutsideFences(of: lines))
+    guard let start = outside.sorted().first(where: { lines[$0].contains(marker) }) else { return [] }
     var items: [String] = []
-    for index in outside where index > start {
+    for index in lines.indices where index > start {
+        guard outside.contains(index) else { break }
         let line = lines[index].trimmingCharacters(in: .whitespaces)
         if line.isEmpty { continue }
         let isItem = line.hasPrefix("- ") || line.prefix(while: \.isNumber).count > 0 && line.drop(while: \.isNumber).hasPrefix(".")
@@ -128,11 +132,26 @@ func listItems(after marker: String, in text: String) -> [String] {
     return items
 }
 
-/// True when a line of `text` outside code fences holds a Markdown link to `target`.
+/// A line without its inline code spans: what stands between two backticks is code, not Markdown.
+func withoutInlineCode(_ line: String) -> String {
+    var result = ""
+    var insideCode = false
+    for character in line {
+        if character == "`" { insideCode.toggle() } else if !insideCode { result.append(character) }
+    }
+    return result
+}
+
+/// True when a line of `text` outside code fences holds a Markdown link to `target`, outside inline code.
+/// The link text may itself be inline code, as in [`name`](target).
 func hasLink(to target: String, in text: String) throws -> Bool {
     let lines = splitLines(text)
     let pattern = try Regex(#"\[[^\]]+\]\("# + NSRegularExpression.escapedPattern(for: target) + #"\)"#)
-    return indexesOutsideFences(of: lines).contains(where: { lines[$0].contains(pattern) })
+    return indexesOutsideFences(of: lines).contains(where: { index in
+        // Keep link texts written as code, then drop every other inline code span.
+        let line = lines[index].replacingOccurrences(of: "[`", with: "[").replacingOccurrences(of: "`](", with: "](")
+        return withoutInlineCode(line).contains(pattern)
+    })
 }
 
 /// The lines from the second-level heading that starts with `prefix` up to the next second-level heading.
@@ -327,6 +346,24 @@ struct SkillFileParts {
             - 寫信稿。
             """
         #expect(listItems(after: "不代做的事", in: sample) == ["1. 線上系統的送出。", "2. 簽名。"])
+    }
+
+    @Test func `Three backticks after four spaces do not open a fence`() {
+        let lines = splitLines("    ```\n## Step 9：outside any fence\n")
+        #expect(indexesOutsideFences(of: lines).map { lines[$0] }.contains("## Step 9：outside any fence"))
+    }
+
+    @Test func `A code fence ends a list`() {
+        let sample = "不代做的事：\n\n1. 線上系統的送出。\n\n```\ncode\n```\n\n2. 簽名。\n"
+        #expect(listItems(after: "不代做的事", in: sample) == ["1. 線上系統的送出。"])
+    }
+
+    @Test func `A key with a digit written twice is refused`() {
+        #expect(throws: FrontMatterError.keyWrittenTwice("tag2")) { try frontMatter(of: "---\ntag2: a\ntag2: b\n---\n") }
+    }
+
+    @Test func `A link written inside inline code is not a link`() throws {
+        #expect(try !hasLink(to: "plugins/research-grants", in: "write `[x](plugins/research-grants)` to link"))
     }
 
     @Test func `A link inside a code fence or without a link text is not a link`() throws {
@@ -578,7 +615,8 @@ struct GrantDocumentsSkill {
     @Test func `The review section is done only when the user asks`() throws {
         let section = try Place.reviewSection.text(in: try skillText())
         let heading = try #require(splitLines(section).first)
-        #expect(heading.contains("使用者要求時才做"))
+        let onRequest = heading.contains("使用者要求時才做")
+        #expect(onRequest, "the heading of the review section does not say it is done only on request")
     }
 }
 
@@ -605,6 +643,7 @@ struct ResearchGrantsPlugin {
         let rootReadme = try read(repositoryRoot.appendingPathComponent("README.md"))
         let linked = try hasLink(to: "plugins/research-grants", in: rootReadme)
         #expect(linked, "the root README has no Markdown link to plugins/research-grants outside code fences")
-        #expect(try read(pluginDirectory.appendingPathComponent("README.md")).contains("grant-documents"))
+        let named = try read(pluginDirectory.appendingPathComponent("README.md")).contains("grant-documents")
+        #expect(named, "the README of the plugin does not name grant-documents")
     }
 }
