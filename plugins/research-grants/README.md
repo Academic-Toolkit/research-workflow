@@ -27,7 +27,7 @@ tests/fixtures/report-with-process-item.md              # 虛構的報告，驗�
 tests/fixtures/report-with-process-item.expected.md     # 那次驗收預期的結果，不給讀者看
 ```
 
-測試從 repo 根目錄跑，需要 Swift 6 的工具鏈：
+測試從 repo 根目錄跑，需要 Swift 6.2 以上的工具鏈（測試用了這一版才有的寫法）：
 
 ```
 swift test --package-path plugins/research-grants/tests
