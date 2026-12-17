@@ -8,63 +8,63 @@ Defines the text contract of the `grant-documents` skill in the `research-grants
 
 ### Requirement: The skill is named grant-documents and its description covers applications and reports
 
-The skill file at plugins/research-grants/skills/grant-documents/SKILL.md SHALL carry front matter whose `name` is `grant-documents`. Its `description` SHALL name applications and the three kinds of report, and SHALL say the documents are filled in from a funder's template.
+The skill file at plugins/research-grants/skills/grant-documents/SKILL.md SHALL carry front matter whose `name` is `grant-documents`. Its `description` SHALL name applications and the three kinds of report, SHALL say the documents are filled in from a funder's template, and SHALL limit its use to documents of a grant or research project, so that a progress report or a checklist of another kind does not call for it. Each key of the front matter SHALL appear once.
 
 #### Scenario: A user asks for help with a progress report that follows a funder's form
 
 - **WHEN** the request mentions a progress report for a research grant
 - **THEN** the description of the skill contains the word for that kind of document
 
+#### Scenario: A progress report that is not a grant document
+
+- **WHEN** the reader of the description decides whether a company's internal progress report calls for the skill
+- **THEN** the description states that the skill is used only on documents of a grant or research project
+
 ##### Example: Front matter
 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
-| name | grant-documents | the `name` field of the front matter |
+| name | grant-documents | the `name` field of the front matter, written once |
 | application | 申請書 | the `description` field |
 | proposal | 計畫書 | the `description` field |
 | progress report | 進度報告 | the `description` field |
 | closing report | 結案報告 | the `description` field |
 | results report | 成果報告 | the `description` field |
 | template | 範本 | the `description` field |
+| limit of use | 只在補助或研究計畫的文件上使用 | the `description` field |
 
 ---
 ### Requirement: The workflow has eight steps and leaves submission and signatures to the applicant
 
-The skill SHALL lay out the work as eight numbered steps, each under a second-level heading that starts with `## Step` followed by the step number and a full-width colon. The skill SHALL state that submitting through an online system and signing are done by the people concerned, not by the assistant.
+The skill SHALL lay out the work as eight numbered steps. Outside code fences, the lines that start with `## Step ` SHALL be exactly eight, numbered 1 to 8 in order, each followed by a full-width colon. Step 8 SHALL hold a list headed by the words for "what is not done for the applicant" that names submission through an online system and signing.
 
 #### Scenario: A reader looks for the step that follows writing the body text
 
-- **WHEN** the reader scans the second-level headings
-- **THEN** the headings for step 1 through step 8 are present in order
+- **WHEN** the reader scans the second-level headings outside code fences
+- **THEN** the headings for step 1 through step 8 are present in order and no other heading starts with `## Step `
 
 ##### Example: Eight steps
 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
-| step 1 | ## Step 1： | a second-level heading |
-| step 2 | ## Step 2： | a second-level heading after step 1 |
-| step 3 | ## Step 3： | a second-level heading after step 2 |
-| step 4 | ## Step 4： | a second-level heading after step 3 |
-| step 5 | ## Step 5： | a second-level heading after step 4 |
-| step 6 | ## Step 6： | a second-level heading after step 5 |
-| step 7 | ## Step 7： | a second-level heading after step 6 |
-| step 8 | ## Step 8： | a second-level heading after step 7 |
-| submission | 線上系統的送出 | the block of step 8 |
-| signature | 簽名 | the block of step 8 |
+| the step headings | ## Step 1： to ## Step 8：, eight in all, in order | the second-level headings outside code fences |
+| not done for the applicant | 不代做的事 | the block of step 8 |
+| submission | 線上系統的送出 | the block of step 8, after 不代做的事 |
+| signature | 簽名 | the block of step 8, after 不代做的事 |
 
 ---
 ### Requirement: Template rules come from a funder-specific skill when one exists
 
-Step 1 SHALL direct the reader to look first for a skill specific to the funder among the available skills and to load it. Step 1 SHALL hold a table of public funder-specific plugins with the columns funder, plugin and entry skill. When no funder-specific skill exists, step 1 SHALL direct the reader to write a rules file in the project folder. Step 1 SHALL state which side wins when the two disagree: facts stated by the template follow the funder-specific rules file, and procedure follows this skill.
+Step 1 SHALL direct the reader to look first for a skill specific to the funder among the available skills and to load it, to let the user choose when more than one fits, and not to load again a skill that is already loaded. Step 1 SHALL hold a table of public funder-specific plugins with the columns funder, plugin and entry skill. When no funder-specific skill exists, or the one that exists has no rules file for this programme, step 1 SHALL direct the reader to write a rules file in the project folder. A rules file that a funder-specific skill provides SHALL NOT be edited: differences found in the template are recorded in the project folder. Step 1 SHALL state which side wins when the two disagree: facts stated by the template follow the funder-specific rules file, and procedure follows this skill. Step 1 SHALL say how a rules file is written: rules quoted verbatim with their source, the reader's own reading kept apart, what was not seen marked as such, and a closing list of open questions.
 
 #### Scenario: The funder has its own skill
 
 - **WHEN** a skill whose description names the funder and its template rules is available
 - **THEN** step 1 tells the reader to load that skill before writing
 
-#### Scenario: The funder has no skill of its own
+#### Scenario: The funder has no skill of its own, or no rules for this programme
 
-- **WHEN** no funder-specific skill is available
+- **WHEN** no funder-specific skill is available, or it has no rules file for the programme
 - **THEN** step 1 tells the reader to write a rules file in the project folder
 
 ##### Example: Finding the rules
@@ -72,61 +72,86 @@ Step 1 SHALL direct the reader to look first for a skill specific to the funder 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
 | look first | 先找該補助單位的專屬 skill | the block of step 1 |
+| more than one candidate | 列給使用者選 | the block of step 1 |
+| already loaded | 已經載入的不重複載入 | the block of step 1 |
 | table header | \| 補助單位 \| plugin \| 入口 skill \| | the block of step 1 |
 | fallback | 在專案資料夾建一份規定檔 | the block of step 1 |
+| no rules for the programme | 或它沒有這個計畫的規定檔 | the block of step 1 |
+| provided file is not edited | 專屬 skill 提供的規定檔不改 | the block of step 1 |
 | precedence | 範本明訂的事實以專屬 skill 的規定檔為準，做法以本 skill 為準 | the block of step 1 |
+| verbatim | 逐字引用 | the block of step 1 |
+| reading apart | 讀法 | the block of step 1 |
+| open questions | 不知道、要問的事 | the block of step 1 |
 
 ---
 ### Requirement: Reports follow the same workflow and the collection step is conditional
 
-The skill SHALL have a section headed `## 報告類文件` that names progress reports, closing reports and results reports, and that states step 3 is done for a report only when co-investigators each fill in a part of it.
+The skill SHALL have a section headed `## 報告類文件` that names progress reports, closing reports and results reports, and that states step 3 is done for a report only when co-investigators each fill in a part of it. The section SHALL say where a report without a collection step records the items listed on someone's behalf.
 
 #### Scenario: A report has a single author
 
 - **WHEN** the document is a report with no part written by a co-investigator
-- **THEN** the section tells the reader that step 3 is not done
+- **THEN** the section tells the reader that step 3 is not done, and names the place where listed items are recorded instead of the collection sheet
 
 ##### Example: Report section
 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
-| heading | ## 報告類文件 | a second-level heading |
+| heading | ## 報告類文件 | a second-level heading outside code fences |
 | progress report | 進度報告 | the report section |
 | closing report | 結案報告 | the report section |
 | results report | 成果報告 | the report section |
 | conditional step | Step 3 只在報告有共同主持人各自填寫的部分時才做 | the report section |
+| listed items without a collection sheet | 代列的項目 | the report section |
 
 ---
 ### Requirement: Every field answers only what the form asks
 
-Step 2 SHALL give the chapter table a column that records what each field asks, copied from the form. Step 5 SHALL have a subsection headed `### 貼合每一格的要求` that tells the writer to answer only what the field asks and to keep process items out of a results field. Step 7 SHALL require a field-by-field comparison in which content the form did not ask for and questions left unanswered both count as a mismatch. The skill SHALL tell the reader to measure only the shape of a filled-in sample and not to copy its content.
+Step 2 SHALL give the chapter table a column that records what each field asks, copied from the form. Step 5 SHALL have a subsection headed `### 貼合每一格的要求` that tells the writer to answer only what the field asks, to keep process items out of a field that asks for results only, and to answer both when a field asks for both. Step 7 SHALL require a field-by-field comparison in which content the form did not ask for and questions left unanswered both count as a mismatch. The skill SHALL tell the reader to measure only the shape of a filled-in sample, not to copy its content, and to let limits stated by the template come before the sample.
 
 #### Scenario: A results field lists a meeting that set the direction of the project
 
 - **WHEN** the field asks for results and one item is a process step
 - **THEN** the field-by-field comparison of step 7 lists that item as a mismatch
 
+#### Scenario: A field asks for both the process and the results
+
+- **WHEN** the field names both
+- **THEN** step 5 tells the writer to answer both
+
 ##### Example: Field fit
 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
 | column | 這一格問什麼 | the block of step 2 |
-| subsection | ### 貼合每一格的要求 | the block of step 5 |
+| subsection | ### 貼合每一格的要求 | a line of its own in the block of step 5, outside code fences |
 | answer only | 每一格只回答那一格問的事 | the block of step 5 |
 | process is not a result | 過程不放進成果 | the block of step 5 |
+| both asked | 兩者都答 | the block of step 5 |
+| samples | 只量形狀，不抄內容 | the block of step 5 |
+| template before sample | 範本明文的上限與必答的項目優先於範例 | the block of step 5 |
 | comparison | 逐格對照表格的要求 | the block of step 7 |
 | mismatch | 多寫與沒答到都算不貼合 | the block of step 7 |
-| samples | 只量形狀，不抄內容 | the block of step 5 |
 
 ---
 ### Requirement: Body-text rules cover abbreviations, the outputs list, web outputs and paragraph indent
 
-Step 5 SHALL count abbreviations per reading unit and keep a group of institutions listed together consistent. Step 4 SHALL apply the acknowledgment check to the outputs list of a report. Step 5 SHALL require a web address for every output that is a web page, and SHALL require a first-line indent of two characters for prose paragraphs while cells of a table are not indented.
+Step 5 SHALL count abbreviations per reading unit, SHALL keep a group of institutions listed together consistent, and SHALL treat groups that share a name as one group. Step 4 SHALL apply the acknowledgment check to the publications of an outputs list and SHALL direct that an output of another kind, which carries no printed acknowledgment, is checked against its own evidence. Step 5 SHALL require a web address for every output that is a web page, and SHALL exclude an address that carries an access token. Step 5 SHALL require a first-line indent of two characters for prose paragraphs while cells of a table are not indented, unless the template states otherwise.
 
 #### Scenario: A report lists three web pages as outputs
 
 - **WHEN** one of the three is listed without a web address
 - **THEN** step 5 tells the writer that every web output carries its address
+
+#### Scenario: An institution is listed with one that cannot be abbreviated, and elsewhere with one that can
+
+- **WHEN** two groups of the same reading unit share that institution
+- **THEN** step 5 treats the two as one group, and every member is written in full
+
+#### Scenario: The outputs list of a report asks for patents
+
+- **WHEN** a patent carries no printed acknowledgment
+- **THEN** step 4 tells the writer to check the evidence of that kind of output and does not drop it for want of an acknowledgment
 
 ##### Example: Body rules
 
@@ -134,31 +159,43 @@ Step 5 SHALL count abbreviations per reading unit and keep a group of institutio
 | --- | --- | --- |
 | reading unit | 閱讀單位 | the block of step 5 |
 | group consistency | 整組一致 | the block of step 5 |
+| groups that share a name | 合成一大組 | the block of step 5 |
 | outputs list | 成果一覽表 | the block of step 4 |
 | acknowledgment | 致謝 | the block of step 4 |
+| other kinds of output | 改查那一種成果自己的憑據 | the block of step 4 |
 | web address | 網頁類的成果一律附網址 | the block of step 5 |
+| access token | 存取權杖 | the block of step 5 |
 | indent | 敘述性的段落首行縮排兩個字 | the block of step 5 |
 | table cells | 表格內的格子不縮排 | the block of step 5 |
+| template states otherwise | 範本明文另有規定時照範本 | the block of step 5 |
 
 ---
 ### Requirement: Fonts follow the template first and the form's own text is left alone
 
-Step 5 SHALL state that fonts stated by the template come first. For forms of agencies in Taiwan where the template is silent, step 5 SHALL name 標楷體 for Chinese and Times New Roman for Latin letters and digits. When the body style of the form uses other fonts and the template text states no Chinese font, step 5 SHALL direct that filled-in text uses those two fonts and that the form's own text is not changed. Step 5 SHALL name `pdffonts` as the check on the exported PDF. The check table of step 7 SHALL hold one row for the fonts of filled-in text and one row for the fonts of the form's own text.
+Step 5 SHALL state that fonts stated by the template come first, and that when the template states the font of one script only, that script follows the template and the default fills only the other. For forms of agencies in Taiwan where the template is silent, step 5 SHALL name 標楷體 for Chinese and Times New Roman for Latin letters and digits; forms of other regions or languages SHALL NOT get this default. When the body style of such a form uses other fonts, step 5 SHALL direct that filled-in text uses the default for the scripts the template leaves open and that the form's own text is not changed, unless the user decides to keep the form's fonts, which is followed and recorded. Step 5 SHALL name `pdffonts` as the check on the exported PDF. The check table of step 7 SHALL hold one row for the fonts of filled-in text and one row for the fonts of the form's own text.
 
 #### Scenario: A form whose body style uses another Chinese font
 
 - **WHEN** text is filled into the form without a font set on the new runs
 - **THEN** step 5 tells the writer to set the two fonts on the filled-in text and leave the form's labels as they are
 
+#### Scenario: A template that states the Latin font only
+
+- **WHEN** the template names a Latin font and is silent on Chinese
+- **THEN** step 5 keeps the stated Latin font and applies the default to Chinese only
+
 ##### Example: Fonts
 
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
 | template first | 範本明訂的優先 | the block of step 5 |
+| one script stated | 那一種照範本 | the block of step 5 |
 | scope | 臺灣的機關表單 | the block of step 5 |
+| other regions | 不套這組預設 | the block of step 5 |
 | Chinese font | 標楷體 | the block of step 5 |
 | Latin font | Times New Roman | the block of step 5 |
 | form text | 表格原有的文字不改 | the block of step 5 |
+| the user's decision | 照他的決定 | the block of step 5 |
 | check | pdffonts | the block of step 5 |
 | row for filled-in text | 填寫內容的字型 | the block of step 7 |
 | row for form text | 表格原有文字的字型 | the block of step 7 |
@@ -166,12 +203,17 @@ Step 5 SHALL state that fonts stated by the template come first. For forms of ag
 ---
 ### Requirement: Each row of the check table carries a measured value
 
-Step 7 SHALL require that every row of the check table holds a measured value or a result that can be located, and SHALL state that writing the word for "conforms" alone does not count.
+Step 7 SHALL require that every row of the check table holds a measured value or a result that can be located, and SHALL state that writing the word for "conforms" alone does not count. The row for the form's own text SHALL be measured on each paragraph of that text and not on the list of fonts of the whole file. The row for font size SHALL be measured on the size each paragraph has in effect. The row for the budget SHALL list, for every limit, the limit, the actual value and the difference.
 
 #### Scenario: A row says only that the margins conform
 
 - **WHEN** a row of the check table has no measured value
 - **THEN** step 7 tells the writer that the row is not acceptable
+
+#### Scenario: A label of the form was set in a font the file already uses
+
+- **WHEN** the list of fonts of the whole file is unchanged
+- **THEN** the row for the form's own text still shows the change, because it is measured on each paragraph
 
 ##### Example: Check table
 
@@ -179,30 +221,33 @@ Step 7 SHALL require that every row of the check table holds a measured value or
 | --- | --- | --- |
 | measured value | 量到的值 | the block of step 7 |
 | not enough | 不寫「符合」兩個字就算 | the block of step 7 |
+| form text, per paragraph | 每一段的字型設定 | the block of step 7 |
+| size in effect | 實際套用的字級 | the block of step 7 |
+| every limit | 上限值、實際值與差額 | the block of step 7 |
 
 ---
 ### Requirement: The skill carries no funder-specific facts
 
-The skill file SHALL NOT name any single funder or programme, and SHALL NOT state a page limit, a word limit, a length or a point size of a particular template: numbers of that kind belong to a rules file. The check for numbers is executable. The check for names is a content review before each push, because a list of names to search for would itself name funders in this public repository.
+The skill file SHALL NOT name any single funder, programme or person, except that the rows of the table of public funder-specific plugins in step 1 name the funders those plugins serve. The skill file SHALL NOT state a page limit, a word limit, a length or a point size of a particular template: numbers of that kind belong to a rules file. The check for numbers is executable and covers digits of either width. The check for names is a content review before each push, because a list of names to search for would itself name funders and people in this public repository. A failed check SHALL report the number of the line and the kind of number, not the text of the line.
 
 #### Scenario: The procedure of a funder-specific skill is rewritten for this skill
 
 - **WHEN** a line of the skill file carries a page count, a word count, a length or a point size written with digits
-- **THEN** the check reports that line
+- **THEN** the check reports the number of that line and the kind of number
 
 ##### Example: No template numbers
 
 | Element | Pattern that SHALL NOT match | Where |
 | --- | --- | --- |
-| page limit | digits, an optional space, then 頁 | anywhere in the skill file |
-| word limit | digits, an optional space, then 字, unless 字 starts 字型, 字級, 字元 or 字體 | anywhere in the skill file |
-| length | digits, an optional decimal part, an optional space, then cm, mm or 公分 | anywhere in the skill file |
-| point size | digits, an optional decimal part, an optional space, then pt | anywhere in the skill file |
+| page limit | digits of either width, an optional space, then 頁 | anywhere in the skill file |
+| word limit | digits of either width, an optional space, an optional 個, then 字, unless 字 starts 字型, 字級, 字元 or 字體 | anywhere in the skill file |
+| length | digits of either width, an optional decimal part, an optional space, then cm, mm or 公分 | anywhere in the skill file |
+| point size | digits of either width, an optional decimal part, an optional space, then pt | anywhere in the skill file |
 
 ---
 ### Requirement: The plugin is registered in the marketplace and listed in the READMEs
 
-The plugin manifest at plugins/research-grants/.claude-plugin/plugin.json SHALL carry the name `research-grants` and a version. The marketplace file SHALL hold an entry of that name with the same version and the source `./plugins/research-grants`. The README at the repository root SHALL link to the plugin directory, and the README of the plugin SHALL name the skill.
+The plugin manifest at plugins/research-grants/.claude-plugin/plugin.json SHALL carry the name `research-grants` and a version of three numbers separated by dots. The marketplace file SHALL hold an entry of that name with the same version and the source `./plugins/research-grants`. The README at the repository root SHALL link to the plugin directory with a Markdown link, and the README of the plugin SHALL name the skill.
 
 #### Scenario: A user installs the plugin from the marketplace
 
@@ -214,8 +259,49 @@ The plugin manifest at plugins/research-grants/.claude-plugin/plugin.json SHALL 
 | Element | Value that SHALL appear | Where |
 | --- | --- | --- |
 | manifest name | research-grants | `name` of plugins/research-grants/.claude-plugin/plugin.json |
+| manifest version | three numbers separated by dots | `version` of the manifest |
 | marketplace entry | research-grants | `name` of one entry of `plugins` in .claude-plugin/marketplace.json |
 | same version | the version of the manifest | `version` of that entry |
 | source | ./plugins/research-grants | `source` of that entry |
-| root README | plugins/research-grants | README.md at the repository root |
+| root README | ](plugins/research-grants) | README.md at the repository root |
 | plugin README | grant-documents | plugins/research-grants/README.md |
+
+---
+### Requirement: Figures are measured at their placed width and budgets are checked against every limit
+
+Step 5 SHALL direct that the size of text inside a figure is computed from the width the figure has once it is placed in the document. Step 5 SHALL direct that every amount of the budget comes from one source, that limits are checked by a program, and that a budget over a limit is not written out until the excess is reported.
+
+#### Scenario: A figure takes half the width of the text block
+
+- **WHEN** the size of its labels is computed
+- **THEN** step 5 uses the placed width of the figure, not the width of the text block
+
+##### Example: Figures and budget
+
+| Element | Text that SHALL appear | Where |
+| --- | --- | --- |
+| placed width | 圖放進文件之後的實際寬度 | the block of step 5 |
+| one source | 數字只有一個來源 | the block of step 5 |
+| limits by program | 上限由程式檢查 | the block of step 5 |
+| over the limit | 超過時不輸出預算表 | the block of step 5 |
+
+---
+### Requirement: Review by another model needs the user's consent to what is sent
+
+The skill SHALL have a section headed `## 請另一個模型審核` that is done only when the user asks for it. Before anything is sent, the section SHALL require that the list of files and the receiving model are shown to the user and agreed to. The section SHALL sort review comments into classes, one of which is named 必改, SHALL stop when a round leaves none of that class, SHALL set a limit on the number of rounds, and SHALL require steps 6 and 7 to be run again after each round of changes.
+
+#### Scenario: The user asks for a review by another model
+
+- **WHEN** the writer is about to send the chapters
+- **THEN** the section tells the writer to show the user the list of what is sent and to whom, and to send only after the user agrees
+
+##### Example: Outside review
+
+| Element | Text that SHALL appear | Where |
+| --- | --- | --- |
+| heading | ## 請另一個模型審核 | a second-level heading outside code fences |
+| on request | 使用者要求時才做 | the heading line of the section |
+| consent | 先給使用者看過並得到同意再送 | the review section |
+| class that must be changed | 必改 | the review section |
+| limit of rounds | 輪數上限 | the review section |
+| run again | 重跑 Step 6 與 Step 7 | the review section |
