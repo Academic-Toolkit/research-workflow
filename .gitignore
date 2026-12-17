@@ -14,5 +14,5 @@ __pycache__/
 .spectra/
 docs/spectra/.vector-search.db*
 
-# SwiftPM build output
-.build/
+# SwiftPM build output of the research-grants tests
+/plugins/research-grants/tests/.build/
