@@ -32,8 +32,10 @@ struct UnreadableFile: Error, CustomStringConvertible {
 }
 
 func pathInRepository(_ url: URL) -> String {
-    let root = repositoryRoot.standardizedFileURL.path
-    let full = url.standardizedFileURL.path
+    // Compared as written, without resolving symbolic links: a file that does not exist resolves
+    // differently from the directory above it when the checkout sits behind a link.
+    let root = repositoryRoot.path
+    let full = url.path
     return full.hasPrefix(root + "/") ? String(full.dropFirst(root.count + 1)) : url.lastPathComponent
 }
 
