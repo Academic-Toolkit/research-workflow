@@ -49,12 +49,23 @@ func frontMatter(of text: String) throws -> [String: String] {
 }
 
 /// The lines from the second-level heading that starts with `prefix` up to the next second-level heading.
+/// A line inside a code fence is not a heading, whatever it starts with.
 func block(startingWith prefix: String, in text: String) throws -> String {
     let lines = text.components(separatedBy: "\n")
     let start = try #require(
         lines.firstIndex(where: { $0.hasPrefix(prefix) }),
         "no second-level heading starts with \(prefix)")
-    let end = lines[(start + 1)...].firstIndex(where: { $0.hasPrefix("## ") }) ?? lines.endIndex
+    var end = lines.endIndex
+    var insideFence = false
+    for index in (start + 1)..<lines.endIndex {
+        let line = lines[index]
+        if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
+            insideFence.toggle()
+        } else if !insideFence && line.hasPrefix("## ") {
+            end = index
+            break
+        }
+    }
     return lines[start..<end].joined(separator: "\n")
 }
 
@@ -255,6 +266,24 @@ struct GrantDocumentsSkill {
     @Test(arguments: ["Step 5 字型第 3 項", "第 6 節", "三次以上", "首行縮排兩個字"])
     func `The number patterns leave references and the skill's own rules alone`(line: String) throws {
         #expect(try templateNumbers(in: line).isEmpty)
+    }
+}
+
+struct SkillFileParts {
+
+    @Test func `A heading inside a code fence does not end a block`() throws {
+        let sample = """
+            ## Step 1：first
+            before the fence
+            ```markdown
+            ## not a heading
+            ```
+            after the fence
+            ## Step 2：second
+            """
+        let found = try block(startingWith: "## Step 1：", in: sample)
+        #expect(found.contains("after the fence"))
+        #expect(!found.contains("## Step 2："))
     }
 }
 
