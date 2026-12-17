@@ -1,0 +1,16 @@
+{
+  "name": "research-grants",
+  "version": "0.1.0",
+  "description": "研究計畫的申請書與報告：照補助單位的範本或表格寫，並逐條核對。先把範本的規定逐字落檔，每一格只回答它問的事，縮寫、圖、預算、字型各有規則，最後交出核對表。不含任何補助單位的規定；各單位的規定由專屬 plugin 或專案的規定檔提供。",
+  "author": {
+    "name": "Che Cheng"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "grant",
+    "proposal",
+    "progress-report",
+    "checklist"
+  ]
+}
