@@ -296,8 +296,7 @@ class NoVersionRangeNote(unittest.TestCase):
         self.assertIn("### 維護：依賴的版本", headings)
         self.assertNotIn("### 維護：依賴的版本範圍", headings)
         section = text.split("### 維護：依賴的版本\n", 1)[1].split("\n#", 1)[0]
-        for item in ("沒有設", "目前的版本", "沿用", "刻意", "#49", "2.1.353", "不相容",
-                     "check_marketplace.py", "unittest discover", "一起更新"):
+        for item in ("沒有設", "還沒裝的，裝的是", "目前的版本", "已經裝好的，沿用", "刻意", "#49", "2.1.353", "不相容"):
             self.assertIn(item, section)
         self.assertNotIn("放寬", section)
         items = [line for line in section.splitlines() if line.startswith("- ")]
@@ -305,6 +304,10 @@ class NoVersionRangeNote(unittest.TestCase):
                                   ("plugin.json", "限制使用者自己裝的", "marketplace.json")):
             self.assertTrue(any(file in i and says in i and other not in i for i in items),
                             f"no list item says of {file}: {says}")
+        steps = [line for line in section.splitlines() if re.match(r"\d+\. ", line)]
+        for words in (("同時升", "marketplace.json", "plugin.json"), ("check_marketplace.py", "unittest discover"),
+                      ("一起更新", "flow", "propositions")):
+            self.assertTrue(any(all(w in s for w in words) for s in steps), f"no numbered step has {words}")
 
 
 class CheckerInvocation(unittest.TestCase):

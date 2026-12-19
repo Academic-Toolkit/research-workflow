@@ -5,7 +5,7 @@
 
 ## 2. READMEs
 
-- [x] 2.1 [after: 1.1, 1.2] README.md and plugins/research-submission/README.md say which version a new install brings; the maintenance note of README.md has the release steps and the request to update; README.md names 0.10.0 or later for users who update; verified by tests 1.1 and 1.2 passing
+- [x] 2.1 [after: 1.1, 1.2] README.md and plugins/research-submission/README.md say which version a new install brings; the maintenance note of README.md has the release steps and the request to update; verified by tests 1.1 and 1.2 passing; README.md names 0.10.0 or later for users who update, checked by reading
 
 ## 3. Verification
 

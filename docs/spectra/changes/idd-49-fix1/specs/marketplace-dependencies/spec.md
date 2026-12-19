@@ -43,7 +43,7 @@ The root `README.md` and `plugins/research-submission/README.md` SHALL each cont
 
 After a clean install of research-submission with `propositions-projects` registered, the skills of `flow` and `propositions` SHALL be available in the same session as the skills of research-submission. Loading the three plugin directories with `--plugin-dir` SHALL load the three plugins in one session. That second check does not exercise the dependency relation: `--plugin-dir` reads dependencies from `plugin.json`, and research-submission declares them in its marketplace entry only.
 
-No executable check: both need the `claude` command and the `flow` and `propositions` plugins, which live in another repository; the test suite has neither. Neither check needs a signed-in Claude Code: the session's start event lists the loaded skills before any request to the model. Both are checked by hand in an isolated configuration directory, and the result is recorded in the Implementation Complete comment of issue 28.
+No executable check: both need the `claude` command and the `flow` and `propositions` plugins, which live in another repository; the test suite has neither. Neither check needs a signed-in Claude Code: the session's start event lists the loaded skills before any request to the model. Both are checked by hand in an isolated configuration directory, and the results are recorded on issues 28 and 49.
 
 #### Scenario: A clean install
 
@@ -64,8 +64,11 @@ The root `README.md` SHALL contain the heading `### 維護：依賴的版本` fo
 | Item | Present in `README.md` |
 | --- | --- |
 | heading `### 維護：依賴的版本` | yes |
-| after the heading: `沒有設`, `目前的版本`, `沿用`, `刻意`, `#49`, `2.1.353`, `不相容`, `check_marketplace.py`, `unittest discover` and `一起更新` | yes |
+| after the heading: `沒有設`, `還沒裝的，裝的是`, `目前的版本`, `已經裝好的，沿用`, `刻意`, `#49`, `2.1.353` and `不相容` | yes |
 | a list item with `marketplace.json` and `沒有作用`, without `plugin.json` | yes |
 | a list item with `plugin.json` and `限制使用者自己裝的`, without `marketplace.json` | yes |
+| a numbered step with `同時升`, `marketplace.json` and `plugin.json` | yes |
+| a numbered step with `check_marketplace.py` and `unittest discover` | yes |
+| a numbered step with `一起更新`, `flow` and `propositions` | yes |
 | after the heading: `放寬` | no |
 | heading `### 維護：依賴的版本範圍`, with or without spaces at its end | no |
