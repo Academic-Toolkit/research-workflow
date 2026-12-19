@@ -11,5 +11,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 [after: 2.1, 2.2] The whole suite, `claude plugin validate .` and the checker run on the repository pass together
-- [ ] 3.2 [after: 2.1] An install from this branch in an isolated configuration directory enables `flow`, `propositions` and research-submission, and an update of `flow` to a new minor version goes through with research-submission still enabled; verified by the recorded output in the Implementation Complete comment of issue 49
+- [x] 3.1 [after: 2.1, 2.2] The whole suite, `claude plugin validate .` and the checker run on the repository pass together
+- [x] 3.2 [after: 2.1] An install from this branch in an isolated configuration directory enables `flow`, `propositions` and research-submission, and an update of `flow` to a new minor version goes through with research-submission still enabled; verified by the recorded output in the Implementation Complete comment of issue 49
