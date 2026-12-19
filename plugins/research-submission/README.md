@@ -14,7 +14,7 @@
 
 更新時要自動補裝依賴，需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
 
-**已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。
+**已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。還沒裝的依賴，裝的是 `propositions-projects` 目前的版本。`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。
 
 ## Skills
 

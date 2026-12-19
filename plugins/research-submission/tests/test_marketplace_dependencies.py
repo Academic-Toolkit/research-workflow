@@ -5,6 +5,7 @@ The fragments use the invented marketplaces `m` and `other`.
 """
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ README_PLUGIN = PLUGIN / "README.md"
 
 REGISTER = "/plugin marketplace add PsychQuantHsu/propositions-projects"
 INSTALL = "/plugin install research-submission@research-workflow"
+# A version range in any of its forms: an operator followed by a number.
+VERSION_RANGE = re.compile(r"(?:[\^~<>]=?|=)\s*v?\d")
 
 _checker = None
 
@@ -279,20 +282,29 @@ class PreinstalledNote(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 paragraph = next((p for p in text.split("\n\n") if p.lstrip("- ").startswith(label)), None)
                 self.assertIsNotNone(paragraph, "no paragraph begins with the label")
-                self.assertIn("沒有限制依賴的版本", paragraph)
-                self.assertNotIn("^0.", paragraph)
+                for item in ("直接沿用", "目前的版本", "沒有限制依賴的版本"):
+                    self.assertIn(item, paragraph)
+                self.assertIsNone(VERSION_RANGE.search(paragraph), paragraph)
+                self.assertNotIn("不會載入", text)
 
 
 class NoVersionRangeNote(unittest.TestCase):
     def test_no_version_range_note(self):
         # spec-example: marketplace-dependencies / no version range note
         text = README_ROOT.read_text(encoding="utf-8")
-        headings = text.splitlines()
+        headings = [line.rstrip() for line in text.splitlines()]
         self.assertIn("### 維護：依賴的版本", headings)
         self.assertNotIn("### 維護：依賴的版本範圍", headings)
         section = text.split("### 維護：依賴的版本\n", 1)[1].split("\n#", 1)[0]
-        for item in ("沒有設", "沒有作用", "plugin.json", "#49", "2.1.353", "不相容"):
+        for item in ("沒有設", "目前的版本", "沿用", "刻意", "#49", "2.1.353", "不相容",
+                     "check_marketplace.py", "unittest discover", "一起更新"):
             self.assertIn(item, section)
+        self.assertNotIn("放寬", section)
+        items = [line for line in section.splitlines() if line.startswith("- ")]
+        for file, says, other in (("marketplace.json", "沒有作用", "plugin.json"),
+                                  ("plugin.json", "限制使用者自己裝的", "marketplace.json")):
+            self.assertTrue(any(file in i and says in i and other not in i for i in items),
+                            f"no list item says of {file}: {says}")
 
 
 class CheckerInvocation(unittest.TestCase):
