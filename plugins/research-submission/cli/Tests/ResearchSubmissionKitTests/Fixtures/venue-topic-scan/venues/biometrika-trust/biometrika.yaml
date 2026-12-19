@@ -1,0 +1,6 @@
+# Trimmed from venues/biometrika-trust/biometrika.yaml: only what venue-topic-scan reads.
+identity:
+  name: Biometrika
+  issn:
+    electronic: "1464-3510"
+    print: {status: not_found, checked: 2026-10-08}

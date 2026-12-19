@@ -1,0 +1,36 @@
+{
+ "issn": "1932-6203",
+ "preset": "plos",
+ "published_from": "2023-01-01",
+ "published_until": "2023-06-30",
+ "queried": "2026-12-12",
+ "n_sampled": 10,
+ "n_parsed": 2,
+ "n_failed": 8,
+ "pool_size": null,
+ "seed": null,
+ "received_range": [
+  "2023-01-03",
+  "2023-01-03"
+ ],
+ "sub_to_acceptance_days": {
+  "median": 32.0,
+  "q1": 32.0,
+  "q3": 32.0,
+  "p10": 32.0,
+  "p90": 32.0,
+  "min": 32,
+  "max": 32
+ },
+ "acceptance_to_publication_days": {
+  "median": 25.0,
+  "q1": 25.0,
+  "q3": 25.0
+ },
+ "caveats": [
+  "自行抽樣估計，不是官方統計",
+  "只含最後被刊出的稿件，看不到被拒稿",
+  "樣本是某段期間刊出的文章，不是某段期間投稿的稿件",
+  "Received 是否等於首次投稿日需看出版社說明"
+ ]
+}

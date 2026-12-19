@@ -1,0 +1,54 @@
+{
+ "meta": {
+  "count": 11,
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "publication_year": 1994,
+   "title": "A Note on Identifiability of the Regression Parameter and Validity of the Partial Likelihood Approach in General Relative Risk Regression",
+   "doi": "https://doi.org/10.1093/biomet/81.4.802",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Minggao Gu"
+     }
+    },
+    {
+     "author": {
+      "display_name": "JIANG LU"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 1989,
+   "title": "The Identifiability of the Competing Risks Model",
+   "doi": "https://doi.org/10.1093/biomet/76.2.325",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "James J. Heckman"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Bo E. Honoré"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 1974,
+   "title": "Exploratory Latent Structure Analysis Using Both Identifiable and Unidentifiable Models",
+   "doi": "https://doi.org/10.1093/biomet/61.2.215",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Leo A. Goodman"
+     }
+    }
+   ]
+  }
+ ]
+}

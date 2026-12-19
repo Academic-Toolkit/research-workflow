@@ -1,0 +1,71 @@
+{
+ "meta": {
+  "count": 4,
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "publication_year": null,
+   "title": null,
+   "doi": null
+  },
+  {
+   "publication_year": 2020,
+   "title": "Five authors, Estimating things",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "A One"
+     }
+    },
+    {
+     "author": {
+      "display_name": "B Two"
+     }
+    },
+    {
+     "author": {
+      "display_name": "C Three"
+     }
+    },
+    {
+     "author": {
+      "display_name": "D Four"
+     }
+    },
+    {
+     "author": {
+      "display_name": "E Five"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 5,
+   "title": "An estimator from year five",
+   "doi": "https://doi.org/10.1/x",
+   "authorships": [
+    {
+     "author": {
+      "display_name": null
+     }
+    },
+    {
+     "author": {}
+    },
+    {}
+   ]
+  },
+  {
+   "publication_year": 1969,
+   "title": "Ünïcode tïtle – estimation",
+   "authorships": [
+    {
+     "author": {
+      "display_name": ""
+     }
+    }
+   ]
+  }
+ ]
+}

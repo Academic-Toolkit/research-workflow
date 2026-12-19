@@ -1,0 +1,3 @@
+{
+ "https://api.crossref.org/journals/2071-1050/works?filter=from-pub-date%3A2025-01-01%2Cuntil-pub-date%3A2025-12-31%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource": "r00.json"
+}

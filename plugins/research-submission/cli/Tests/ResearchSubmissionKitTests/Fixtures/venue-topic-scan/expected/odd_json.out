@@ -1,0 +1,71 @@
+{
+  "venue": "1464-3510",
+  "issn": "1464-3510",
+  "openalex_source": [
+    "Biometrika"
+  ],
+  "queried": "2026-12-12",
+  "since": null,
+  "until": null,
+  "phrase": true,
+  "results": [
+    {
+      "term": "odd",
+      "count": 4,
+      "retrieved": 4,
+      "by_decade": {
+        "1960s": 1,
+        "2020s": 1
+      },
+      "by_decade_truncated": false,
+      "pairs": {
+        "estimat": {
+          "with": 3,
+          "of": 4
+        }
+      },
+      "examples": [
+        {
+          "year": null,
+          "title": null,
+          "authors": [],
+          "doi": null
+        },
+        {
+          "year": 2020,
+          "title": "Five authors, Estimating things",
+          "authors": [
+            "A One",
+            "B Two",
+            "C Three"
+          ],
+          "doi": null
+        },
+        {
+          "year": 5,
+          "title": "An estimator from year five",
+          "authors": [
+            "?",
+            "?",
+            "?"
+          ],
+          "doi": "https://doi.org/10.1/x"
+        },
+        {
+          "year": 1969,
+          "title": "Ünïcode tïtle – estimation",
+          "authors": [
+            "?"
+          ],
+          "doi": null
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    "只掃標題",
+    "同義詞需自行另下 term",
+    "只算 primary_location 是本刊的論文；OpenAlex 期刊歸屬偶有錯置",
+    "多字詞以片語比對"
+  ]
+}

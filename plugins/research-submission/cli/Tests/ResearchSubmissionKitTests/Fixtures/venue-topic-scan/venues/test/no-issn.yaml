@@ -1,0 +1,4 @@
+# Synthetic: no usable ISSN.
+identity:
+  name: No ISSN
+  issn: {print: "12345678"}

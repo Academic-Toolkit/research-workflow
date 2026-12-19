@@ -1,0 +1,28 @@
+{
+  "venue": "1464-3510",
+  "issn": "1464-3510",
+  "openalex_source": [
+    "Biometrika"
+  ],
+  "queried": "2026-12-12",
+  "since": null,
+  "until": null,
+  "phrase": true,
+  "results": [
+    {
+      "term": "zzz",
+      "count": 0,
+      "retrieved": 0,
+      "by_decade": {},
+      "by_decade_truncated": false,
+      "pairs": {},
+      "examples": []
+    }
+  ],
+  "caveats": [
+    "只掃標題",
+    "同義詞需自行另下 term",
+    "只算 primary_location 是本刊的論文；OpenAlex 期刊歸屬偶有錯置",
+    "多字詞以片語比對"
+  ]
+}

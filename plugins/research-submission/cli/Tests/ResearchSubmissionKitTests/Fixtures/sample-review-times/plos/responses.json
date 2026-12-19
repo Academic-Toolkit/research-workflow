@@ -1,0 +1,7 @@
+{
+ "https://api.crossref.org/journals/1932-6203/works?filter=from-pub-date%3A2023-01-01%2Cuntil-pub-date%3A2023-06-30%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource": "r00.json",
+ "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0280845": "r01.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0280600": "r02.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0283633": "r03.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0282946": "r04.html"
+}

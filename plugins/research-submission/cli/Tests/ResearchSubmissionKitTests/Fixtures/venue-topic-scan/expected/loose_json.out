@@ -1,0 +1,68 @@
+{
+  "venue": "1464-3510",
+  "issn": "1464-3510",
+  "openalex_source": [
+    "Biometrika"
+  ],
+  "queried": "2026-12-12",
+  "since": null,
+  "until": null,
+  "phrase": false,
+  "results": [
+    {
+      "term": "finite mixture",
+      "count": 4,
+      "retrieved": 4,
+      "by_decade": {
+        "1990s": 2,
+        "2000s": 1,
+        "2010s": 1
+      },
+      "by_decade_truncated": false,
+      "pairs": {},
+      "examples": [
+        {
+          "year": 2015,
+          "title": "Order selection in finite mixture models: complete or observed likelihood information criteria?",
+          "authors": [
+            "Francis K. C. Hui",
+            "David I. Warton",
+            "Scott D. Foster"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asv027"
+        },
+        {
+          "year": 2001,
+          "title": "Alternative EM methods for nonparametric finite mixture models",
+          "authors": [
+            "Ramani S. Pilla"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/88.2.535"
+        },
+        {
+          "year": 1999,
+          "title": "Miscellanea. An extension of Morel-Nagaraj's finite mixture distribution for modelling multinomial clustered data",
+          "authors": [
+            "Tathagata Banerjee"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/86.3.723"
+        },
+        {
+          "year": 1993,
+          "title": "A Finite Mixture Distribution for Modelling Multinomial Extra Variation",
+          "authors": [
+            "Jorge G. Morel",
+            "Neerchal K. Nagaraj"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/80.2.363"
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    "只掃標題",
+    "同義詞需自行另下 term",
+    "只算 primary_location 是本刊的論文；OpenAlex 期刊歸屬偶有錯置",
+    "多字詞各字都出現即算"
+  ]
+}

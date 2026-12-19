@@ -1,0 +1,5 @@
+# Synthetic: the openalex candidate comes first and OpenAlex does not know it; the second is used.
+identity:
+  name: Two ISSNs
+  external_ids: {openalex: "issn:0000-0000"}
+  issn: {print: "0000-0000", electronic: "1464-3510"}
