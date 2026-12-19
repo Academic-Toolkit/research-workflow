@@ -13,7 +13,7 @@
   "plugins": [
     {
       "name": "research-submission",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "description": "投稿須知的一手來源語料庫（原名 live-submission-guidelines）：期刊與研討會。快照帶時間戳與內容 hash，投稿前強制現場驗證，避免照著過期規定寫完一整篇稿。6 個 skill（含病例報告撰寫、選刊報告與記錄更新） + schema + 驗證/新鮮度腳本。",
       "author": {
         "name": "Che Cheng"
@@ -23,13 +23,11 @@
       "dependencies": [
         {
           "name": "flow",
-          "marketplace": "propositions-projects",
-          "version": "^0.1.3"
+          "marketplace": "propositions-projects"
         },
         {
           "name": "propositions",
-          "marketplace": "propositions-projects",
-          "version": "^0.24.3"
+          "marketplace": "propositions-projects"
         }
       ]
     },

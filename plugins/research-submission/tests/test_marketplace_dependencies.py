@@ -245,9 +245,10 @@ class BundledMarketplace(unittest.TestCase):
         self.assertTrue(all(isinstance(d, dict) for d in listed), listed)
         deps = {d["name"]: d for d in listed}
         self.assertEqual(set(deps), {"flow", "propositions"})
-        self.assertEqual({k: (v.get("marketplace"), v.get("version")) for k, v in deps.items()},
-                         {"flow": ("propositions-projects", "^0.1.3"),
-                          "propositions": ("propositions-projects", "^0.24.3")})
+        self.assertEqual({k: v.get("marketplace") for k, v in deps.items()},
+                         {"flow": "propositions-projects", "propositions": "propositions-projects"})
+        for name, dep in deps.items():
+            self.assertNotIn("version", dep, f"{name}: a range in a marketplace entry has no effect (issue 49)")
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertNotIn("dependencies", manifest)
         result = run_script(REPO)
@@ -278,18 +279,19 @@ class PreinstalledNote(unittest.TestCase):
                 text = path.read_text(encoding="utf-8")
                 paragraph = next((p for p in text.split("\n\n") if p.lstrip("- ").startswith(label)), None)
                 self.assertIsNotNone(paragraph, "no paragraph begins with the label")
-                self.assertIn("^0.1.3", paragraph)
-                self.assertIn("^0.24.3", paragraph)
+                self.assertIn("沒有限制依賴的版本", paragraph)
+                self.assertNotIn("^0.", paragraph)
 
 
-class VersionRangeMaintenance(unittest.TestCase):
-    def test_version_range_maintenance_note(self):
-        # spec-example: marketplace-dependencies / version range maintenance note
-        heading = "### 維護：依賴的版本範圍"
+class NoVersionRangeNote(unittest.TestCase):
+    def test_no_version_range_note(self):
+        # spec-example: marketplace-dependencies / no version range note
         text = README_ROOT.read_text(encoding="utf-8")
-        self.assertIn(heading, text)
-        section = text.split(heading, 1)[1].split("\n#", 1)[0]
-        for item in ("^0.1.3", "^0.24.3", "<plugin>--v<version>"):
+        headings = text.splitlines()
+        self.assertIn("### 維護：依賴的版本", headings)
+        self.assertNotIn("### 維護：依賴的版本範圍", headings)
+        section = text.split("### 維護：依賴的版本\n", 1)[1].split("\n#", 1)[0]
+        for item in ("沒有設", "沒有作用", "plugin.json", "#49", "2.1.353", "不相容"):
             self.assertIn(item, section)
 
 
