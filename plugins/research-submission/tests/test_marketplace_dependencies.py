@@ -20,8 +20,8 @@ README_PLUGIN = PLUGIN / "README.md"
 
 REGISTER = "/plugin marketplace add PsychQuantHsu/propositions-projects"
 INSTALL = "/plugin install research-submission@research-workflow"
-# A version range in any of its forms: an operator followed by a number.
-VERSION_RANGE = re.compile(r"(?:[\^~<>]=?|=)\s*v?\d")
+# A version range in any of its forms: an operator followed by a number, or a number that ends in `.x`.
+VERSION_RANGE = re.compile(r"(?:[\^~<>]=?|=)\s*v?\d|\d\.x")
 
 _checker = None
 
@@ -280,34 +280,38 @@ class PreinstalledNote(unittest.TestCase):
         for path in (README_ROOT, README_PLUGIN):
             with self.subTest(file=path.name if path == README_ROOT else "plugin README"):
                 text = path.read_text(encoding="utf-8")
-                paragraph = next((p for p in text.split("\n\n") if p.lstrip("- ").startswith(label)), None)
+                paragraph = next((p for p in text.split("\n\n") if p.startswith(label)), None)
                 self.assertIsNotNone(paragraph, "no paragraph begins with the label")
-                for item in ("直接沿用", "目前的版本", "沒有限制依賴的版本"):
-                    self.assertIn(item, paragraph)
+                for sentence in ("在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份",
+                                 "還沒裝的依賴，裝的是 `propositions-projects` 目前的版本。",
+                                 "`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。"):
+                    self.assertIn(sentence, paragraph)
                 self.assertIsNone(VERSION_RANGE.search(paragraph), paragraph)
-                self.assertNotIn("不會載入", text)
+                self.assertNotIn("超出範圍", text)
 
 
 class NoVersionRangeNote(unittest.TestCase):
     def test_no_version_range_note(self):
         # spec-example: marketplace-dependencies / no version range note
-        text = README_ROOT.read_text(encoding="utf-8")
-        headings = [line.rstrip() for line in text.splitlines()]
-        self.assertIn("### 維護：依賴的版本", headings)
-        self.assertNotIn("### 維護：依賴的版本範圍", headings)
-        section = text.split("### 維護：依賴的版本\n", 1)[1].split("\n#", 1)[0]
-        for item in ("沒有設", "還沒裝的，裝的是", "目前的版本", "已經裝好的，沿用", "刻意", "#49", "2.1.353", "不相容"):
-            self.assertIn(item, section)
-        self.assertNotIn("放寬", section)
-        items = [line for line in section.splitlines() if line.startswith("- ")]
-        for file, says, other in (("marketplace.json", "沒有作用", "plugin.json"),
-                                  ("plugin.json", "限制使用者自己裝的", "marketplace.json")):
-            self.assertTrue(any(file in i and says in i and other not in i for i in items),
-                            f"no list item says of {file}: {says}")
-        steps = [line for line in section.splitlines() if re.match(r"\d+\. ", line)]
-        for words in (("同時升", "marketplace.json", "plugin.json"), ("check_marketplace.py", "unittest discover"),
-                      ("一起更新", "flow", "propositions")):
-            self.assertTrue(any(all(w in s for w in words) for s in steps), f"no numbered step has {words}")
+        lines = [line.rstrip() for line in README_ROOT.read_text(encoding="utf-8").splitlines()]
+        heading = "### 維護：依賴的版本"
+        self.assertIn(heading, lines)
+        self.assertNotIn("### 維護：依賴的版本範圍", lines)
+        section = lines[lines.index(heading) + 1:]
+        section = section[:next((i for i, line in enumerate(section) if line.startswith("#")), len(section))]
+        text = "\n".join(section)
+        for item in ("`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `propositions-projects` "
+                     "目前的版本；已經裝好的，沿用原本的版本。這是刻意的", "#49", "2.1.353"):
+            self.assertIn(item, text)
+        for start in ("- 範圍寫在 `.claude-plugin/marketplace.json` 的條目裡沒有作用",
+                      "- 範圍寫在 `plugin.json` 才有作用，但也會限制使用者自己裝的 `flow` 與 `propositions`",
+                      "1. 用出問題的那一版依賴，在隔離的設定目錄",
+                      "2. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本",
+                      "3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 "
+                      "`python3 -m unittest discover -s plugins/research-submission/tests`",
+                      "4. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴"):
+            self.assertTrue(any(line.startswith(start) for line in section), f"no line begins with: {start}")
+        self.assertNotIn("放寬", text)
 
 
 class CheckerInvocation(unittest.TestCase):

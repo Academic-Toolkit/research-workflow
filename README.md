@@ -126,9 +126,10 @@ python3 plugins/research-submission/scripts/verify.py [venue-id] # 新鮮度驗�
 
 `flow` 或 `propositions` 出了不相容的版本時，修 `research-submission` 並發新版：
 
-1. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本。
-2. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 `python3 -m unittest discover -s plugins/research-submission/tests`。
-3. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴（同樣實測過）。
+1. 用出問題的那一版依賴，在隔離的設定目錄（`CLAUDE_CONFIG_DIR`）試過修好的 `research-submission`；測試套件不會載入依賴，跑測試看不出相容性。
+2. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本。
+3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 `python3 -m unittest discover -s plugins/research-submission/tests`。
+4. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴（同樣實測過）。
 
 真的需要範圍時，先看 #49 的實測結果。
 
