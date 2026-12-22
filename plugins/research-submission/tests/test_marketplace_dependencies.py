@@ -17,7 +17,7 @@ SCRIPT = PLUGIN / "scripts" / "check_marketplace.py"
 README_ROOT = REPO / "README.md"
 README_PLUGIN = PLUGIN / "README.md"
 
-REGISTER = "/plugin marketplace add PsychQuantHsu/propositions-projects"
+REGISTER = "/plugin marketplace add ManuscriptTools/manuscript-tools"
 INSTALL = "/plugin install research-submission@research-workflow"
 
 _checker = None
@@ -238,7 +238,7 @@ class BundledMarketplace(unittest.TestCase):
     def test_bundled_marketplace_declaration(self):
         # spec-example: marketplace-dependencies / bundled marketplace declaration
         mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertIn("propositions-projects", mk.get("allowCrossMarketplaceDependenciesOn", []))
+        self.assertIn("manuscript-tools", mk.get("allowCrossMarketplaceDependenciesOn", []))
         entry = next(p for p in mk["plugins"] if p["name"] == "research-submission")
         listed = entry.get("dependencies", [])
         self.assertEqual(len(listed), 2, listed)
@@ -246,8 +246,8 @@ class BundledMarketplace(unittest.TestCase):
         deps = {d["name"]: d for d in listed}
         self.assertEqual(set(deps), {"flow", "propositions"})
         self.assertEqual({k: (v.get("marketplace"), v.get("version")) for k, v in deps.items()},
-                         {"flow": ("propositions-projects", "^0.1.3"),
-                          "propositions": ("propositions-projects", "^0.24.3")})
+                         {"flow": ("manuscript-tools", "^0.1.3"),
+                          "propositions": ("manuscript-tools", "^0.24.3")})
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertNotIn("dependencies", manifest)
         result = run_script(REPO)
