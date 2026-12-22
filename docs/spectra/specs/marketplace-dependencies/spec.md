@@ -125,7 +125,7 @@ The checker script SHALL be runnable as `python3 plugins/research-submission/scr
 ---
 ### Requirement: The bundled marketplace declares the dependencies of research-submission
 
-The bundled `marketplace.json` SHALL list `propositions-projects` in `allowCrossMarketplaceDependenciesOn` and SHALL declare, in the `research-submission` entry, a dependency on `flow` with version range `^0.1.3` and on `propositions` with version range `^0.24.3`, each naming the marketplace `propositions-projects`. The `plugin.json` of `research-submission` SHALL declare no dependency. The checker run on the repository SHALL report no violation.
+The bundled `marketplace.json` SHALL list `manuscript-tools` in `allowCrossMarketplaceDependenciesOn` and SHALL declare, in the `research-submission` entry, a dependency on `flow` with version range `^0.1.3` and on `propositions` with version range `^0.24.3`, each naming the marketplace `manuscript-tools`. The `plugin.json` of `research-submission` SHALL declare no dependency. The checker run on the repository SHALL report no violation.
 
 #### Scenario: The repository is checked as a whole
 
@@ -136,15 +136,15 @@ The bundled `marketplace.json` SHALL list `propositions-projects` in `allowCross
 
 | Item | Value |
 | --- | --- |
-| `allowCrossMarketplaceDependenciesOn` | contains `propositions-projects` |
-| `research-submission` entry `dependencies` | `flow ^0.1.3` and `propositions ^0.24.3`, both with marketplace `propositions-projects` |
+| `allowCrossMarketplaceDependenciesOn` | contains `manuscript-tools` |
+| `research-submission` entry `dependencies` | `flow ^0.1.3` and `propositions ^0.24.3`, both with marketplace `manuscript-tools` |
 | `plugins/research-submission/.claude-plugin/plugin.json` `dependencies` | absent |
 | checker run on the repository | exit status 0 |
 
 ---
 ### Requirement: The install section names the dependency marketplace
 
-The root `README.md` and `plugins/research-submission/README.md` SHALL each contain the line `/plugin marketplace add PsychQuantHsu/propositions-projects` and SHALL name Claude Code version `v2.1.319` in a sentence that ties it to installing the dependencies when research-submission is updated, which is the case the official documentation gives that version for. In the root `README.md` the registration line SHALL come before the first line that installs `research-submission@research-workflow`.
+The root `README.md` and `plugins/research-submission/README.md` SHALL each contain the line `/plugin marketplace add ManuscriptTools/manuscript-tools` and SHALL name Claude Code version `v2.1.319` in a sentence that ties it to installing the dependencies when research-submission is updated, which is the case the official documentation gives that version for. In the root `README.md` the registration line SHALL come before the first line that installs `research-submission@research-workflow`.
 
 #### Scenario: The user reads the install section
 
@@ -186,7 +186,7 @@ The root `README.md` and `plugins/research-submission/README.md` SHALL each cont
 
 #### Scenario: A user who already has the dependencies
 
-- **WHEN** a user who installed `flow` and `propositions` from `propositions-projects` reads either README
+- **WHEN** a user who installed `flow` and `propositions` from `manuscript-tools` reads either README
 - **THEN** the README tells them the installed copies are used and which versions research-submission accepts
 
 ##### Example: pre-installed dependencies note
@@ -234,9 +234,9 @@ The root `README.md` SHALL contain a heading `### 維護：依賴的版本範圍
 ---
 ### Requirement: research-submission loads together with its dependencies
 
-After a clean install of research-submission with `propositions-projects` registered, the skills of `flow` and `propositions` SHALL be available in the same session as the skills of research-submission. Loading the three plugin directories with `--plugin-dir` SHALL load the three plugins in one session. That second check does not exercise the dependency relation: `--plugin-dir` reads dependencies from `plugin.json`, and research-submission declares them in its marketplace entry only.
+After a clean install of research-submission with `manuscript-tools` registered, the skills of `flow` and `propositions` SHALL be available in the same session as the skills of research-submission. Loading the three plugin directories with `--plugin-dir` SHALL load the three plugins in one session. That second check does not exercise the dependency relation: `--plugin-dir` reads dependencies from `plugin.json`, and research-submission declares them in its marketplace entry only.
 
-No executable check: the clean install needs the `claude` command and network access to `PsychQuantHsu/propositions-projects` on GitHub, and the `--plugin-dir` load needs the `claude` command and the `flow` and `propositions` plugin directories, which live in another repository; the test suite has none of these. Neither check needs a signed-in Claude Code: the session's start event lists the loaded skills before any request to the model. Both are checked by hand in an isolated configuration directory and the result is recorded in the Implementation Complete comment of issue 28.
+No executable check: the clean install needs the `claude` command and network access to `ManuscriptTools/manuscript-tools` on GitHub, and the `--plugin-dir` load needs the `claude` command and the `flow` and `propositions` plugin directories, which live in another repository; the test suite has none of these. Neither check needs a signed-in Claude Code: the session's start event lists the loaded skills before any request to the model. Both are checked by hand in an isolated configuration directory and the result is recorded in the Implementation Complete comment of issue 28.
 
 #### Scenario: A clean install
 
