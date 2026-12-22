@@ -5,6 +5,7 @@ The fragments use the invented marketplaces `m` and `other`.
 """
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,8 @@ README_PLUGIN = PLUGIN / "README.md"
 
 REGISTER = "/plugin marketplace add ManuscriptTools/manuscript-tools"
 INSTALL = "/plugin install research-submission@research-workflow"
+# A version range in any of its forms: an operator followed by a number, or a number that ends in `.x`.
+VERSION_RANGE = re.compile(r"(?:[\^~<>]=?|=)\s*v?\d|\d\.x")
 
 _checker = None
 
@@ -245,9 +248,10 @@ class BundledMarketplace(unittest.TestCase):
         self.assertTrue(all(isinstance(d, dict) for d in listed), listed)
         deps = {d["name"]: d for d in listed}
         self.assertEqual(set(deps), {"flow", "propositions"})
-        self.assertEqual({k: (v.get("marketplace"), v.get("version")) for k, v in deps.items()},
-                         {"flow": ("manuscript-tools", "^0.1.3"),
-                          "propositions": ("manuscript-tools", "^0.24.3")})
+        self.assertEqual({k: v.get("marketplace") for k, v in deps.items()},
+                         {"flow": "manuscript-tools", "propositions": "manuscript-tools"})
+        for name, dep in deps.items():
+            self.assertNotIn("version", dep, f"{name}: a range in a marketplace entry has no effect (issue 49)")
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         self.assertNotIn("dependencies", manifest)
         result = run_script(REPO)
@@ -276,21 +280,38 @@ class PreinstalledNote(unittest.TestCase):
         for path in (README_ROOT, README_PLUGIN):
             with self.subTest(file=path.name if path == README_ROOT else "plugin README"):
                 text = path.read_text(encoding="utf-8")
-                paragraph = next((p for p in text.split("\n\n") if p.lstrip("- ").startswith(label)), None)
+                paragraph = next((p for p in text.split("\n\n") if p.startswith(label)), None)
                 self.assertIsNotNone(paragraph, "no paragraph begins with the label")
-                self.assertIn("^0.1.3", paragraph)
-                self.assertIn("^0.24.3", paragraph)
+                for sentence in ("在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份",
+                                 "還沒裝的依賴，裝的是 `manuscript-tools` 目前的版本。",
+                                 "`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。"):
+                    self.assertIn(sentence, paragraph)
+                self.assertIsNone(VERSION_RANGE.search(paragraph), paragraph)
+                self.assertNotIn("超出範圍", text)
 
 
-class VersionRangeMaintenance(unittest.TestCase):
-    def test_version_range_maintenance_note(self):
-        # spec-example: marketplace-dependencies / version range maintenance note
-        heading = "### 維護：依賴的版本範圍"
-        text = README_ROOT.read_text(encoding="utf-8")
-        self.assertIn(heading, text)
-        section = text.split(heading, 1)[1].split("\n#", 1)[0]
-        for item in ("^0.1.3", "^0.24.3", "<plugin>--v<version>"):
-            self.assertIn(item, section)
+class NoVersionRangeNote(unittest.TestCase):
+    def test_no_version_range_note(self):
+        # spec-example: marketplace-dependencies / no version range note
+        lines = [line.rstrip() for line in README_ROOT.read_text(encoding="utf-8").splitlines()]
+        heading = "### 維護：依賴的版本"
+        self.assertIn(heading, lines)
+        self.assertNotIn("### 維護：依賴的版本範圍", lines)
+        section = lines[lines.index(heading) + 1:]
+        section = section[:next((i for i, line in enumerate(section) if line.startswith("#")), len(section))]
+        text = "\n".join(section)
+        for item in ("`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `manuscript-tools` "
+                     "目前的版本；已經裝好的，沿用原本的版本。這是刻意的", "#49", "2.1.353"):
+            self.assertIn(item, text)
+        for start in ("- 範圍寫在 `.claude-plugin/marketplace.json` 的條目裡沒有作用",
+                      "- 範圍寫在 `plugin.json` 才有作用，但也會限制使用者自己裝的 `flow` 與 `propositions`",
+                      "1. 用出問題的那一版依賴，在隔離的設定目錄",
+                      "2. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本",
+                      "3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 "
+                      "`python3 -m unittest discover -s plugins/research-submission/tests`",
+                      "4. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴"):
+            self.assertTrue(any(line.startswith(start) for line in section), f"no line begins with: {start}")
+        self.assertNotIn("放寬", text)
 
 
 class CheckerInvocation(unittest.TestCase):

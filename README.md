@@ -31,10 +31,10 @@
 
 - 需要 Claude Code v2.1.319 以上（更新時才會自動補裝依賴）。
 - 沒先註冊的話，**新安裝會直接失敗**，訊息是 `Dependency "flow@manuscript-tools" … not found. Is the "manuscript-tools" marketplace added?`（2026-12-22 在隔離環境實測）。補救：註冊 `manuscript-tools` 後重新安裝。
-- 已經裝了 `research-submission` 0.9.0 或更早版本、更新到 0.10.0 的人：依官方文件，缺依賴時 plugin 會載入失敗並顯示 `Dependency "<依賴>" is not installed`；註冊 `manuscript-tools` 後在 session 內執行 `/reload-plugins` 會補裝（更新這個情境本次沒有實測）。
+- 已經裝了 `research-submission` 0.9.0 或更早版本、更新到 0.10.0 或之後版本的人：依官方文件，缺依賴時 plugin 會載入失敗並顯示 `Dependency "<依賴>" is not installed`；註冊 `manuscript-tools` 後在 session 內執行 `/reload-plugins` 會補裝（更新這個情境本次沒有實測）。
 - 依賴的宣告方式與檢查見 `plugins/research-submission/scripts/check_marketplace.py`（`claude plugin validate` 看不出缺 allowlist）。
 
-**已經自己裝了 flow 或 propositions**：自己從 `manuscript-tools` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。版本仍要落在 `flow ^0.1.3`、`propositions ^0.24.3` 之內；超出範圍時，依官方文件 `research-submission` 不會載入，`claude plugin list` 會顯示 `Requires "propositions@manuscript-tools" ^0.24.3, installed <版本>` 這類訊息（超出範圍的情境沒有實測），要等本 repo 發布放寬範圍的新版。
+**已經自己裝了 flow 或 propositions**：自己從 `manuscript-tools` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。還沒裝的依賴，裝的是 `manuscript-tools` 目前的版本。`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。
 
 **先前從 `propositions-projects` 裝過的人**：那個 marketplace 在 2026-12-22 改名為 `manuscript-tools`。已經裝好的不必處理，更新 `research-submission` 之後三個 plugin 照常載入（2026-12-22 在隔離環境實測）。要換到新名稱時，先移除舊的再裝新的：
 
@@ -125,13 +125,21 @@ python3 plugins/research-submission/scripts/verify.py [venue-id] # 新鮮度驗�
 
 設計理由、實測發現與未決事項見 [`SCHEMA.md`](SCHEMA.md)。
 
-### 維護：依賴的版本範圍
+### 維護：依賴的版本
 
-`research-submission` 對依賴的版本範圍寫在 `.claude-plugin/marketplace.json` 的 entry：`flow ^0.1.3`、`propositions ^0.24.3`。0.x 的 caret 只放行同一個 minor（`^0.24.3` 等於 `>=0.24.3 <0.25.0`），所以 `flow` 或 `propositions` 升 minor 時，要跟著發一版 `research-submission`：
+`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `manuscript-tools` 目前的版本；已經裝好的，沿用原本的版本。這是刻意的（#49，2026-12 以 Claude Code 2.1.353 實測）：
 
-1. `manuscript-tools` 發版時打 `<plugin>--v<version>` 的 tag（在該 plugin 的目錄執行 `claude plugin tag --push`）；版本範圍就是對這些 tag 解析的。
-2. 用新版測過 `research-submission` 之後，改 entry 的範圍，並同時升 entry 與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本。
-3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 `python3 -m unittest discover -s plugins/research-submission/tests`；測試寫死了目前的範圍，要一起改。
+- 範圍寫在 `.claude-plugin/marketplace.json` 的條目裡沒有作用，所以不寫。
+- 範圍寫在 `plugin.json` 才有作用，但也會限制使用者自己裝的 `flow` 與 `propositions`，例如 `^0.24.3` 會讓 `propositions` 停在 0.24.x。
+
+`flow` 或 `propositions` 出了不相容的版本時，修 `research-submission` 並發新版：
+
+1. 用出問題的那一版依賴，在隔離的設定目錄（`CLAUDE_CONFIG_DIR`）試過修好的 `research-submission`；測試套件不會載入依賴，跑測試看不出相容性。
+2. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本。
+3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 `python3 -m unittest discover -s plugins/research-submission/tests`。
+4. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴（同樣實測過）。
+
+真的需要範圍時，先看 #49 的實測結果。
 
 ### 現況（v0.5.0）
 
