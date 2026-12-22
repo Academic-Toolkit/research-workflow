@@ -18,7 +18,7 @@ SCRIPT = PLUGIN / "scripts" / "check_marketplace.py"
 README_ROOT = REPO / "README.md"
 README_PLUGIN = PLUGIN / "README.md"
 
-REGISTER = "/plugin marketplace add PsychQuantHsu/propositions-projects"
+REGISTER = "/plugin marketplace add ManuscriptTools/manuscript-tools"
 INSTALL = "/plugin install research-submission@research-workflow"
 # A version range in any of its forms: an operator followed by a number, or a number that ends in `.x`.
 VERSION_RANGE = re.compile(r"(?:[\^~<>]=?|=)\s*v?\d|\d\.x")
@@ -241,7 +241,7 @@ class BundledMarketplace(unittest.TestCase):
     def test_bundled_marketplace_declaration(self):
         # spec-example: marketplace-dependencies / bundled marketplace declaration
         mk = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text(encoding="utf-8"))
-        self.assertIn("propositions-projects", mk.get("allowCrossMarketplaceDependenciesOn", []))
+        self.assertIn("manuscript-tools", mk.get("allowCrossMarketplaceDependenciesOn", []))
         entry = next(p for p in mk["plugins"] if p["name"] == "research-submission")
         listed = entry.get("dependencies", [])
         self.assertEqual(len(listed), 2, listed)
@@ -249,7 +249,7 @@ class BundledMarketplace(unittest.TestCase):
         deps = {d["name"]: d for d in listed}
         self.assertEqual(set(deps), {"flow", "propositions"})
         self.assertEqual({k: v.get("marketplace") for k, v in deps.items()},
-                         {"flow": "propositions-projects", "propositions": "propositions-projects"})
+                         {"flow": "manuscript-tools", "propositions": "manuscript-tools"})
         for name, dep in deps.items():
             self.assertNotIn("version", dep, f"{name}: a range in a marketplace entry has no effect (issue 49)")
         manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
@@ -283,7 +283,7 @@ class PreinstalledNote(unittest.TestCase):
                 paragraph = next((p for p in text.split("\n\n") if p.startswith(label)), None)
                 self.assertIsNotNone(paragraph, "no paragraph begins with the label")
                 for sentence in ("在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份",
-                                 "還沒裝的依賴，裝的是 `propositions-projects` 目前的版本。",
+                                 "還沒裝的依賴，裝的是 `manuscript-tools` 目前的版本。",
                                  "`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。"):
                     self.assertIn(sentence, paragraph)
                 self.assertIsNone(VERSION_RANGE.search(paragraph), paragraph)
@@ -300,7 +300,7 @@ class NoVersionRangeNote(unittest.TestCase):
         section = lines[lines.index(heading) + 1:]
         section = section[:next((i for i, line in enumerate(section) if line.startswith("#")), len(section))]
         text = "\n".join(section)
-        for item in ("`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `propositions-projects` "
+        for item in ("`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `manuscript-tools` "
                      "目前的版本；已經裝好的，沿用原本的版本。這是刻意的", "#49", "2.1.353"):
             self.assertIn(item, text)
         for start in ("- 範圍寫在 `.claude-plugin/marketplace.json` 的條目裡沒有作用",

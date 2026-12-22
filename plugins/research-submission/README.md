@@ -4,17 +4,25 @@
 
 ## 安裝
 
-`research-submission` 依賴 `flow` 與 `propositions`，它們在 `propositions-projects` marketplace。先註冊它，再安裝：
+`research-submission` 依賴 `flow` 與 `propositions`，它們在 `manuscript-tools` marketplace。先註冊它，再安裝：
 
 ```
-/plugin marketplace add PsychQuantHsu/propositions-projects
+/plugin marketplace add ManuscriptTools/manuscript-tools
 /plugin marketplace add Academic-Toolkit/research-workflow
 /plugin install research-submission@research-workflow
 ```
 
-更新時要自動補裝依賴，需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@propositions-projects" … not found. Is the "propositions-projects" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
+更新時要自動補裝依賴，需要 Claude Code v2.1.319 以上。沒先註冊時新安裝會直接失敗（`Dependency "flow@manuscript-tools" … not found. Is the "manuscript-tools" marketplace added?`），註冊後重新安裝即可；已安裝舊版的人更新後若載入失敗，註冊後在 session 內執行 `/reload-plugins` 補裝。
 
-**已經自己裝了 flow 或 propositions**：自己從 `propositions-projects` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。還沒裝的依賴，裝的是 `propositions-projects` 目前的版本。`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。
+**已經自己裝了 flow 或 propositions**：自己從 `manuscript-tools` 裝好並啟用、而且與 `research-submission` 在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份（官方文件：已啟用的依賴不受 allowlist 限制）。還沒裝的依賴，裝的是 `manuscript-tools` 目前的版本。`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。
+
+**先前從 `propositions-projects` 裝過的人**：那個 marketplace 在 2026-12-22 改名為 `manuscript-tools`。已經裝好的不必處理，更新 `research-submission` 之後三個 plugin 照常載入（2026-12-22 在隔離環境實測）。要換到新名稱時，先移除舊的再裝新的：
+
+```
+/plugin marketplace remove propositions-projects
+/plugin marketplace add ManuscriptTools/manuscript-tools
+/plugin install flow@manuscript-tools
+```
 
 ## Skills
 
