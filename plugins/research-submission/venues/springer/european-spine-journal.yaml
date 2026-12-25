@@ -1,7 +1,8 @@
 --- # research-submission venue record
 # 內容擷取自 link.springer.com 官方頁面 2026-12-11（Safari 讀取；curl 對三個 URL 都回同一個 3,038 bytes 的挑戰頁）。
-# 收錄緣由：一篇脊椎感染回溯世代研究在另外兩本脊椎期刊之後改投本刊，
-# 投稿前用 submit-to 核對時發現語料庫沒有這本。
+# 收錄狀態另查 Clarivate Master Journal List，2026-12-25（瀏覽器內以 ISSN 查詢）。
+# 收錄緣由：語料庫缺這本；補錄脊椎外科類期刊，供 choose-venue 比較與 submit-to 核對用。
+# 本記錄只放期刊公開規定，不含任何投稿者或稿件資訊。
 
 schema_version: 1
 id: springer/european-spine-journal
@@ -46,6 +47,24 @@ sources:
       last_verified_at: 2026-12-11
       extracted_sha256: null
 
+  - id: clarivate_mjl
+    role: external_standard
+    url: https://mjl.clarivate.com/home
+    note: >-
+      Clarivate Master Journal List。JS 單頁應用，結果頁網址不帶查詢字串，無法用網址重現；
+      只能在頁內於 #search-box 填 0940-6719、按 #search-button 後讀「Exact Match Found」的結果列。
+    fetch:
+      method: browser
+      http_viable: false
+      http_failure_mode: "200 但只有 SPA 空殼（11,428 bytes），沒有任何期刊資料；查詢結果需在頁內操作"
+      validity:
+        must_contain: "0940-6719 / 1432-0932"
+        min_extracted_chars: 1500
+    snapshot:
+      fetched_at: 2026-12-25
+      last_verified_at: 2026-12-25
+      extracted_sha256: null
+
 identity:
   name: European Spine Journal
   abbreviation: "Eur Spine J"
@@ -57,13 +76,24 @@ identity:
   metrics:
     impact_factor: {value: 3.2, year: 2025, src: journal_home, note: 出版社頁面自述，未另以 JCR 核對}
     impact_factor_5yr: {value: 3.4, year: 2025, src: journal_home}
-    quartiles: {status: not_published, checked: 2026-12-11, src: journal_home}
+    quartiles: {status: not_found, checked: 2026-12-11, src: journal_home, note: 期刊首頁沒有列分區；JCR 與 SJR（SCImago）本次都沒有查，不表示這本刊沒有分區}
     acceptance_rate: {status: not_published, checked: 2026-12-11, src: journal_home}
     time_to_first_decision: {statistic: median, value: 10, unit: days, src: journal_home, as_of: 2026-12-11}
     time_submission_to_acceptance: {status: not_published, checked: 2026-12-11, src: journal_home}
   indexing:
+    web_of_science:
+      scie: true
+      ssci: false
+      esci: false
+      other: [Current Contents Clinical Medicine, Essential Science Indicators]
+      as_of: 2026-12-25
+      src: clarivate_mjl
+      note: >-
+        MJL 的 Exact Match 結果（ISSN 0940-6719 / eISSN 1432-0932）在 Web of Science Core Collection 欄只列
+        Science Citation Index Expanded；Additional Web of Science Indexes 欄列 Current Contents 與 Essential Science Indicators。
+        沒有 SSCI 或 ESCI。
     listed_by_publisher: [Medline, Science Citation Index Expanded (SCIE), SCOPUS, EMBASE, Current Contents/Clinical Medicine]
-    note: 出版社頁面的自述清單（節錄），未以 Clarivate Master Journal List 核對。
+    note: listed_by_publisher 是出版社頁面的自述清單（節錄）；其中 Medline、SCOPUS、EMBASE 未向各索引核對。
     src: journal_home
 
 requirements:
@@ -203,7 +233,7 @@ cycle:
 
 warnings:
   - >-
-    原著正文上限 2,500 字、文獻 25 篇，比多數脊椎期刊短得多。從其他期刊轉投時這通常是最大的改寫量。
+    原著正文上限 2,500 字、摘要 150–250 字、文獻上限 25 篇。投稿前先核對這三項。
   - >-
     雙盲審查：正文、圖、補充資料都要匿名，倫理聲明裡的機構名稱也算可辨識資訊。不收 cover letter。
   - >-
