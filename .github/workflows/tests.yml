@@ -1,0 +1,38 @@
+# Runs the tests of every plugin here on Linux.
+# plugins/research-analysis/tests/test_import_template.py skips itself when R is absent, as it is here.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+# A new commit on a pull request ends the run of the one before it.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --quiet pyyaml
+      - run: |
+          status=0
+          for test in plugins/*/tests/test_*.py; do
+            echo "== $test"; python3 "$test" || status=1
+          done
+          exit $status
+  swift:
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: swift test --package-path plugins/research-grants/tests
