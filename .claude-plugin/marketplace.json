@@ -8,7 +8,7 @@
     "version": "0.6.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
-    "propositions-projects"
+    "manuscript-tools"
   ],
   "plugins": [
     {
@@ -23,13 +23,11 @@
       "dependencies": [
         {
           "name": "flow",
-          "marketplace": "propositions-projects",
-          "version": "^0.1.3"
+          "marketplace": "manuscript-tools"
         },
         {
           "name": "propositions",
-          "marketplace": "propositions-projects",
-          "version": "^0.24.3"
+          "marketplace": "manuscript-tools"
         }
       ]
     },
@@ -71,6 +69,16 @@
         "name": "Che Cheng"
       },
       "source": "./plugins/research-analysis",
+      "category": "productivity"
+    },
+    {
+      "name": "research-grants",
+      "version": "0.1.0",
+      "description": "研究計畫的申請書與報告：照補助單位的範本或表格寫並逐條核對；每一格只回答它問的事，縮寫、圖、預算、字型各有規則。不含任何補助單位的規定。",
+      "author": {
+        "name": "Che Cheng"
+      },
+      "source": "./plugins/research-grants",
       "category": "productivity"
     }
   ],
