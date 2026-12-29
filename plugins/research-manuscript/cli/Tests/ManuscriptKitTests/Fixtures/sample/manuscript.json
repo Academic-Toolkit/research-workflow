@@ -1,0 +1,25 @@
+{
+  "name": "sample",
+  "title": "Napping and Word Recall in an Invented Sample",
+  "runningHead": "Napping and recall",
+  "protectedWords": [
+    "Akaike"
+  ],
+  "formats": {
+    "apa": {
+      "layout": "layout/apa.tex",
+      "sections": [
+        "sections/front.md",
+        "sections/body.md",
+        "sections/back.md"
+      ]
+    },
+    "numbered": {
+      "layout": "layout/numbered.tex",
+      "sections": [
+        "sections/body.md",
+        "sections/back.md"
+      ]
+    }
+  }
+}

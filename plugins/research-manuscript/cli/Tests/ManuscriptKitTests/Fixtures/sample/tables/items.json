@@ -1,0 +1,18 @@
+{
+ "title": "Words Used in the Recall Test",
+ "header": [
+  "Word",
+  "Length"
+ ],
+ "rows": [
+  [
+   "garden",
+   "6"
+  ],
+  [
+   "river",
+   "5"
+  ]
+ ],
+ "supplement": true
+}

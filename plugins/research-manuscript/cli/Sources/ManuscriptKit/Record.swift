@@ -1,0 +1,34 @@
+import Foundation
+
+/// A short fingerprint of a file, to notice a change. It is not a protection against someone who wants to deceive.
+enum Digest {
+    static func of(_ d: Data) -> String {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325                                               // FNV-1a
+        for b in d { h = (h ^ UInt64(b)) &* 0x100_0000_01b3 }
+        return "\(d.count)-" + String(h, radix: 16)
+    }
+    static func of(_ u: URL) -> String { (try? Data(contentsOf: u)).map(of) ?? "missing" }
+}
+
+/// What a build read and what it wrote. `check` compares it with the files as they are now.
+struct BuildRecord: Codable, Equatable {
+    var program = programVersion
+    var inputs: [String: String]
+    var outputs: [String: String]
+
+    static func inputs(_ project: Project, _ m: Manuscript) -> [String: String] {
+        let more = (project.format == "apa" ? ["layout/styles.xml", "references/word.json"] : []) + (m.citedKeys.isEmpty ? [] : ["references/akashic.bib"])
+        return Dictionary(uniqueKeysWithValues: Set(m.files + more).map { ($0, Digest.of(project.folder.appendingPathComponent($0))) })
+    }
+
+    /// Nil when the files in the build folder come from the present source and nobody changed them.
+    static func problem(_ project: Project, _ m: Manuscript) throws -> String? {
+        guard let data = try? Data(contentsOf: project.recordFile), let r = try? JSONDecoder().decode(BuildRecord.self, from: data) else { throw ManuscriptError("還沒有產生過，先跑 research-manuscript build") }
+        let now = inputs(project, m)
+        let changed = Set(now.keys).union(r.inputs.keys).filter { now[$0] != r.inputs[$0] }.sorted()
+        if !changed.isEmpty { return "原稿改過了，先重跑 research-manuscript build。改過的：\(changed.joined(separator: "、"))" }
+        if r.program != programVersion { return "程式換了版本（\(r.program) → \(programVersion)），先重跑 research-manuscript build" }
+        let edited = r.outputs.filter { Digest.of(project.build.appendingPathComponent($0.key)) != $0.value }.keys.sorted()
+        return edited.isEmpty ? nil : "\(project.build.lastPathComponent)/ 裡的檔案在產生之後被改過：\(edited.joined(separator: "、"))。要改稿請改原稿，再重跑 research-manuscript build"
+    }
+}

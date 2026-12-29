@@ -1,0 +1,17 @@
+#!/bin/sh
+# Runs the research-manuscript program. The first call builds it from the source in ../cli, which needs Swift 6;
+# the build is kept outside the plugin folder, so a plugin update does not lose it. Another source builds again.
+set -eu
+here=$(cd "$(dirname "$0")/.." && pwd)
+version=$(sed -n 's/^ *"version": *"\([0-9.]*\)".*/\1/p' "$here/.claude-plugin/plugin.json" | head -1)
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/research-manuscript/$version"
+program="$cache/release/research-manuscript"
+source=$(cat "$here/cli/Package.swift" "$here"/cli/Sources/*/*.swift | cksum)
+if [ ! -x "$program" ] || [ "$(cat "$cache/source" 2>/dev/null || true)" != "$source" ]; then
+  command -v swift >/dev/null 2>&1 || { echo "research-manuscript 要用 Swift 6 編譯，這台電腦沒有。macOS：xcode-select --install；Linux 與 Windows：https://www.swift.org/install" >&2; exit 1; }
+  echo "正在編譯 research-manuscript（第一次約一分鐘）…" >&2
+  mkdir -p "$cache"
+  swift build -c release --package-path "$here/cli" --scratch-path "$cache" >"$cache/build.log" 2>&1 || { tail -20 "$cache/build.log" >&2; exit 1; }
+  echo "$source" >"$cache/source"
+fi
+exec "$program" "$@"
