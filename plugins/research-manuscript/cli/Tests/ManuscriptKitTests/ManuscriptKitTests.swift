@@ -245,7 +245,6 @@ func copySample(body: String? = nil) throws -> URL {
         let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try Data("<!DOCTYPE c><w:comments \(Self.ns)/>".utf8).write(to: $0.appendingPathComponent("word/comments.xml")) }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
     }
-    @Test(arguments: ["@BOOK{a,\n  TITLE = {x},\n  URL\\input = {y},\n}", "@BOOK{a\\b,\n  TITLE = {x},\n}"]) func namesInARecordAreLettersAndNumbers(_ s: String) { #expect(throws: ManuscriptError.self) { try Bibliography.parse(s) } }
     @Test func aLinkOutOfTheFileIsRefused() throws {
         let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try FileManager.default.createSymbolicLink(atPath: $0.appendingPathComponent("word/media").path, withDestinationPath: "/etc") }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
@@ -255,9 +254,13 @@ func copySample(body: String? = nil) throws -> URL {
             try Data("<Relationships><Relationship Id=\"r1\" Target=\"../../../../../../../../etc/hosts\"/></Relationships>".utf8).write(to: $0.appendingPathComponent("word/_rels/document.xml.rels")) }
         #expect(try Checks.readWord(f).pictures == ["missing"])
     }
-    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput", #"\begin{filecontents}{x}"#, #"\InputIfFileExists{x}{}{}"#, #"\@@input x"#, #"end \"#, "\u{0600}\\input{x}", "\u{0600}^^5cinput", "zero\u{200B}width", #"\{ x"#, "} x {"]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
+}
+
+@Suite struct RecordsFromOthers {
+    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput", #"\^^69nput{x}"#, #"\^^5cinput"#, #"\begin{filecontents}{x}"#, #"\InputIfFileExists{x}{}{}"#, #"\@@input x"#, #"end \"#, "\u{0600}\\input{x}", "\u{0600}^^5cinput", "zero\u{200B}width", #"\{ x"#, "} x {"]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
         let e = BibEntry(type: "BOOK", key: "a", fields: [("TITLE", "A " + s)]); #expect(throws: ManuscriptError.self) { try Bibliography.prepare([e], protectedWords: []) }
     }
+    @Test(arguments: ["@BOOK{a,\n  TITLE = {x},\n  URL\\input = {y},\n}", "@BOOK{a\\b,\n  TITLE = {x},\n}"]) func namesInARecordAreLettersAndNumbers(_ s: String) { #expect(throws: ManuscriptError.self) { try Bibliography.parse(s) } }
     @Test func accentsInARecordPass() throws { _ = try Bibliography.prepare([BibEntry(type: "BOOK", key: "a", fields: [("AUTHOR", #"G{\"o}del, K. and Universit\'e, \emph{X} \& \ss{} \c{c} 5\% $\beta$"#)])], protectedWords: []) }
 }
 

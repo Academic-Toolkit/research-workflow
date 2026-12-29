@@ -27,7 +27,8 @@ final class DocxFolder {
               s.range(of: #"^\x{FEFF}?\s*<\?xml[^>]*encoding\s*=\s*["'](?![Uu][Tt][Ff]-8["'])"#, options: .regularExpression) == nil else { throw ManuscriptError("Word 檔裡的 \(path) 不是一般的 UTF-8 XML，不讀") }
         let doc: XMLDocument
         do { doc = try XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
-        guard doc.dtd == nil else { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不讀") }
+        // Not `doc.dtd`: on Linux, Foundation stops the program when a document has none.
+        guard doc.children?.contains(where: { $0.kind == .DTDKind }) != true else { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不讀") }
         return doc
     }
     /// A file that a relationship names, only when it lies inside the Word file.

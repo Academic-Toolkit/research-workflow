@@ -169,9 +169,9 @@ public enum Checks {
         let a = counts(body.joined()), b = counts((want.paragraphs.map(\.text) + want.cells).joined())
         let bad = Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.sorted()
         out.append(bad.isEmpty ? Finding(.pass, "PDF 與 Word 的字元相同（\(a.values.reduce(0, +)) 個，含表格）") : Finding(.fail, "PDF 與 Word 的字元次數不同：" + bad.prefix(12).map { "「\($0)」PDF \(a[$0] ?? 0)／Word \(b[$0] ?? 0)" }.joined(separator: "；")))
-        // The count does not see 1994 printed as 1949, so every paragraph is looked for in the PDF as it reads.
+        // The count does not see 1994 printed as 1949, so every paragraph is looked for in the PDF, letter by letter. The order of the paragraphs is not compared: tables and figures move.
         let whole = squash(body.joined()), astray = want.paragraphs.filter { !holds(whole, squash($0.text)) }
-        out.append(astray.isEmpty ? Finding(.pass, "Word 的每一段，在 PDF 裡的文字與順序都相同") : Finding(.fail, "這幾段的文字順序，PDF 與 Word 不同：" + astray.prefix(5).map { "\n    " + $0.text.prefix(200) }.joined()))
+        out.append(astray.isEmpty ? Finding(.pass, "Word 的每一段，都在 PDF 裡照原字序找到（段落之間的先後沒有比）") : Finding(.fail, "這幾段在 PDF 裡照原字序找不到：" + astray.prefix(5).map { "\n    " + $0.text.prefix(200) }.joined()))
         let refs = want.paragraphs.filter { $0.style == "Reference" }.map(\.text)
         if !refs.isEmpty {
             // Two programs set the reference list, so its order is compared too.

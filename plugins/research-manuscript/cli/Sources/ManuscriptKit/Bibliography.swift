@@ -76,11 +76,12 @@ public enum Bibliography {
     static func foreignCommand(_ s: String) -> String? {
         // Scalar by scalar, as LaTeX reads it: a Swift character can hold a backslash together with a sign nobody sees.
         let u = Array(s.unicodeScalars)
+        // LaTeX turns ^^69 into a letter before it reads a command, also right after a backslash: \^^69nput is \input.
+        for k in u.indices.dropLast() where u[k] == "^" && u[k + 1] == "^" { return "^^" }
         var i = 0, depth = 0
         while i < u.count {
             let c = u[i]
             if [.control, .format].contains(c.properties.generalCategory), c != "\n", c != "\t" { return "看不見的字元 U+" + String(c.value, radix: 16, uppercase: true) }
-            if c == "^", i + 1 < u.count, u[i + 1] == "^" { return "^^" }
             if c == "{" { depth += 1 } else if c == "}" { depth -= 1; if depth < 0 { return "}" } }       // BibTeX counts a brace after a backslash too
             guard c == "\\" else { i += 1; continue }
             var name = ""
