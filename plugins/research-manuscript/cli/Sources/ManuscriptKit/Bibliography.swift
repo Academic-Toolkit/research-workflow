@@ -45,9 +45,11 @@ public enum Bibliography {
 
     /// The changes APA and LaTeX need, a closed list: a journal article shows only its year; software shows its version, type, and publisher;
     /// capitals that are part of a name survive sentence case; fields that are not printed go.
-    public static func prepare(_ entries: [BibEntry], protectedWords: [String]) -> [BibEntry] {
-        entries.map { entry in
+    public static func prepare(_ entries: [BibEntry], protectedWords: [String]) throws -> [BibEntry] {
+        try entries.map { entry in
             var e = entry
+            // A record is data: LaTeX that reads or writes files, or defines commands, has no place in it.
+            for f in e.fields { if let r = f.value.range(of: #"\\(input|include|openin|openout|read|write|immediate|special|csname|def|edef|gdef|xdef|let|catcode|usepackage|RequirePackage|directlua|verbatiminput|lstinputlisting|includegraphics)(?![A-Za-z])|\^\^"#, options: .regularExpression) { throw ManuscriptError("書目 \(e.key) 的 \(f.name) 有 LaTeX 指令 \(f.value[r])，不該出現在書目裡；到 Akashic 修正") } }
             e.drop(["ANNOTATION", "ABSTRACT", "KEYWORDS", "FILE", "LANGUAGE", "ISSN"])
             if e.type == "ARTICLE", !["magazine", "newspaper"].contains((e["ENTRYSUBTYPE"] ?? "").lowercased()), let d = e["DATE"], d.range(of: #"^\d{4}-"#, options: .regularExpression) != nil { e.set("DATE", String(d.prefix(4))) }
             if e.type == "SOFTWARE" {

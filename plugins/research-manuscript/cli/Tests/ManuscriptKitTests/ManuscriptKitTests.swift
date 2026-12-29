@@ -113,12 +113,12 @@ func copySample(body: String? = nil) throws -> URL {
 
 @Suite struct References {
     static func entries() throws -> [BibEntry] { try Bibliography.parse(String(contentsOf: sample.appendingPathComponent("references/akashic.bib"), encoding: .utf8)) }
-    static func prepared() throws -> [String: BibEntry] { Dictionary(uniqueKeysWithValues: Bibliography.prepare(try entries(), protectedWords: ["Goodness"]).map { ($0.key, $0) }) }
+    static func prepared() throws -> [String: BibEntry] { Dictionary(uniqueKeysWithValues: try Bibliography.prepare(try entries(), protectedWords: ["Goodness"]).map { ($0.key, $0) }) }
 
     @Test func aJournalArticleShowsOnlyItsYear() throws { #expect(try Self.prepared()["chen2007"]?["DATE"] == "2007"); #expect(try Self.prepared()["chen2007"]?["ISSN"] == nil) }
     @Test func aMagazineArticleKeepsItsDate() throws {
         let e = try Bibliography.parse("@ARTICLE{a,\n  ENTRYSUBTYPE = {magazine},\n  DATE = {2020-05-01},\n}")
-        #expect(Bibliography.prepare(e, protectedWords: [])[0]["DATE"] == "2020-05-01")
+        #expect(try Bibliography.prepare(e, protectedWords: [])[0]["DATE"] == "2020-05-01")
     }
     @Test func softwareNamesItsPublisherAndType() throws {
         let r = try Self.prepared()["rcore2026"]
@@ -132,12 +132,12 @@ func copySample(body: String? = nil) throws -> URL {
     }
     @Test func theUsersWordsWorkInEveryTitle() throws {
         let e = try Bibliography.parse("@INCOLLECTION{a,\n  TITLE = {Minds in Taiwan: The {PSI} and Taiwan},\n  BOOKTITLE = {Handbook of Minds in Taiwan},\n}")
-        let p = Bibliography.prepare(e, protectedWords: ["Taiwan"])[0]
+        let p = try Bibliography.prepare(e, protectedWords: ["Taiwan"])[0]
         #expect(p["TITLE"] == "Minds in {Taiwan}: The {PSI} and {Taiwan}"); #expect(p["BOOKTITLE"] == "Handbook of Minds in {Taiwan}")
     }
     @Test func signsThatLaTeXReadsAreEscaped() throws {
         let e = try Bibliography.parse("@BOOK{a,\n  PUBLISHER = {Taylor & Francis},\n  TITLE = {A 5% rule \\& more},\n  URL = {https://x.org/a_b?c&d%20e},\n}")
-        let p = Bibliography.prepare(e, protectedWords: [])[0]
+        let p = try Bibliography.prepare(e, protectedWords: [])[0]
         #expect(p["PUBLISHER"] == #"Taylor \& Francis"#); #expect(p["TITLE"] == #"A 5\% rule \& more"#); #expect(p["URL"] == "https://x.org/a_b?c&d%20e")
         let r = MacdocReferences.complete(MacdocReferences.html("A. (2011). <em>T</em>. Wiley &amp; Co.."), e[0]); #expect(InlineParser.plain(r) == "A. (2011). T. Wiley & Co.")
     }
@@ -156,7 +156,7 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(throws: ManuscriptError.self) { try MacdocReferences.decode(json, entries: e, corrections: ["other": fix]) }
         #expect(throws: ManuscriptError.self) { try MacdocReferences.decode(json, entries: e, corrections: ["lee2018": .init(authors: "Unknown", year: "2018", reference: nil)]) }
     }
-    @Test func writtenAndReadAgainIsTheSame() throws { let p = Bibliography.prepare(try Self.entries(), protectedWords: []); #expect(try Bibliography.parse(Bibliography.write(p)) == p) }
+    @Test func writtenAndReadAgainIsTheSame() throws { let p = try Bibliography.prepare(try Self.entries(), protectedWords: []); #expect(try Bibliography.parse(Bibliography.write(p)) == p) }
 
     static let two = Dictionary(uniqueKeysWithValues: [("b", "Bo & Li", "2001"), ("c", "Bo & Li", "2010"), ("a", "Ann", "1999")].map { ($0.0, RenderedReference(key: $0.0, authors: $0.1, year: $0.2, reference: [.text("\($0.1) (\($0.2)).", italic: false)])) })
     @Test func citationsFollowAPA() throws {
@@ -195,6 +195,35 @@ func copySample(body: String? = nil) throws -> URL {
         let d = try XMLDocument(xmlString: x, options: [.nodePreserveWhitespace])
         #expect(DocxPatcher.text(d.rootElement()!) == "a b")
     }
+}
+
+/// A returned Word file and a record can come from someone else.
+@Suite(.enabled(if: Shell.has("zip") && Shell.has("unzip"))) struct FilesFromOthers {
+    static let ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:a=\"u\" xmlns:r=\"v\""
+    func docx(_ document: String, _ more: (URL) throws -> Void = { _ in }) throws -> URL {
+        let d = try temporary(), word = d.appendingPathComponent("word/_rels"), out = try temporary().appendingPathComponent("x.docx")
+        try FileManager.default.createDirectory(at: word, withIntermediateDirectories: true)
+        try Data(document.utf8).write(to: d.appendingPathComponent("word/document.xml")); try more(d)
+        try Shell.run("zip", ["-q", "-y", "-r", out.path, "."], in: d); return out
+    }
+    @Test func aDocumentTypeIsNotRead() throws {
+        let secret = try temporary().appendingPathComponent("secret"); try Data("secret".utf8).write(to: secret)
+        let f = try docx("<!DOCTYPE d [<!ENTITY x SYSTEM \"file://\(secret.path)\">]><w:document \(Self.ns)><w:body><w:p><w:r><w:t>&x;</w:t></w:r></w:p></w:body></w:document>")
+        #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
+    }
+    @Test func aLinkOutOfTheFileIsRefused() throws {
+        let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try FileManager.default.createSymbolicLink(atPath: $0.appendingPathComponent("word/media").path, withDestinationPath: "/etc") }
+        #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
+    }
+    @Test func aPictureOutsideTheFileIsNotOpened() throws {
+        let f = try docx("<w:document \(Self.ns)><w:body><w:p><w:r><a:blip r:embed=\"r1\"/></w:r></w:p></w:body></w:document>") {
+            try Data("<Relationships><Relationship Id=\"r1\" Target=\"../../../../../../../../etc/hosts\"/></Relationships>".utf8).write(to: $0.appendingPathComponent("word/_rels/document.xml.rels")) }
+        #expect(try Checks.readWord(f).pictures == ["missing"])
+    }
+    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput"]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
+        let e = BibEntry(type: "BOOK", key: "a", fields: [("TITLE", "A " + s)]); #expect(throws: ManuscriptError.self) { try Bibliography.prepare([e], protectedWords: []) }
+    }
+    @Test func accentsInARecordPass() throws { _ = try Bibliography.prepare([BibEntry(type: "BOOK", key: "a", fields: [("AUTHOR", #"G{\"o}del, K. and Universit\'e, \emph{X}"#)])], protectedWords: []) }
 }
 
 @Suite struct Checking {

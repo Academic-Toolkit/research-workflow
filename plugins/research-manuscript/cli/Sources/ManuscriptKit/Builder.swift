@@ -46,7 +46,7 @@ public struct Project {
         let entries = try Bibliography.parse(text), have = Set(entries.map(\.key))
         let missing = keys.filter { !have.contains($0) }
         if !missing.isEmpty { throw ManuscriptError("書目沒有正文引用的這幾筆，重跑 research-manuscript references：\(missing.joined(separator: "、"))") }
-        return Bibliography.prepare(entries.filter { keys.contains($0.key) }, protectedWords: m.config.protectedWords)      // another format can cite more
+        return try Bibliography.prepare(entries.filter { keys.contains($0.key) }, protectedWords: m.config.protectedWords)      // another format can cite more
     }
 
     public struct Report: Sendable { public var manuscript: Manuscript; public var pages: Int; public var warnings: [String]; public var wrote: [URL] }
@@ -123,7 +123,7 @@ public struct Project {
         for (image, n) in names { try Data(contentsOf: image).write(to: build.appendingPathComponent(n)) }
         try Data(LatexRenderer.meta(m.config).utf8).write(to: build.appendingPathComponent("meta.tex"))
         try Data(LatexRenderer.body(m.blocks, imageNames: names, rank: rank).utf8).write(to: build.appendingPathComponent("body.tex"))
-        let run = { _ = try Shell.run("xelatex", ["-interaction=nonstopmode", "-halt-on-error", "manuscript.tex"], in: build, environment: ["max_print_line": "10000"]) }
+        let run = { _ = try Shell.run("xelatex", ["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "manuscript.tex"], in: build, environment: ["max_print_line": "10000", "openin_any": "p", "openout_any": "p"]) }
         try run()
         if !m.citedKeys.isEmpty { try Shell.run("biber", ["manuscript"], in: build) }
         try run(); try run()

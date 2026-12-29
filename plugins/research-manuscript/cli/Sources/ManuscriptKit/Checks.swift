@@ -107,7 +107,7 @@ public enum Checks {
             joins = child(child(properties, "w:rPr"), "w:del") != nil
         }
         let targets = Dictionary(((try? z.xml("word/_rels/document.xml.rels"))?.rootElement()).map { DocxPatcher.descendants($0, "Relationship") }?.map { (attribute($0, "Id"), attribute($0, "Target")) } ?? [], uniquingKeysWith: { a, _ in a })
-        let pictures = DocxPatcher.descendants(doc, "a:blip").map { Digest.of(z.folder.appendingPathComponent("word").appendingPathComponent(targets[attribute($0, "r:embed")] ?? "none")) }
+        let pictures = DocxPatcher.descendants(doc, "a:blip").map { targets[attribute($0, "r:embed")].flatMap(z.target).map { Digest.of($0) } ?? "missing" }
         let parts = ((try? FileManager.default.contentsOfDirectory(atPath: z.folder.appendingPathComponent("word").path)) ?? []).sorted()
         let headers = parts.filter { $0.hasPrefix("header") }.compactMap { f in (try? z.xml("word/" + f)).map { x in DocxPatcher.text(x) + (DocxPatcher.descendants(x, "w:instrText") + DocxPatcher.descendants(x, "w:fldSimple")).map { ($0.stringValue ?? "") + attribute($0, "w:instr") }.joined() } }
         var remarks: [(kind: String, who: String, text: String)] = []

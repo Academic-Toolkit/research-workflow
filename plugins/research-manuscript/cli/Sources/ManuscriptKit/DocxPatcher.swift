@@ -10,11 +10,23 @@ final class DocxFolder {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("research-manuscript-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Shell.run("unzip", ["-q", "-o", docx.path, "-d", folder.path])
+        // The file can come from someone else: a link in it could point anywhere on this computer.
+        for case let u as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey]) ?? FileManager.DirectoryEnumerator() where (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
+            throw ManuscriptError("\(docx.lastPathComponent) 裡有指向別處的連結，不是一般的 Word 檔")
+        }
     }
     deinit { try? FileManager.default.removeItem(at: folder) }
 
     func xml(_ path: String) throws -> XMLDocument {
-        do { return try XMLDocument(contentsOf: folder.appendingPathComponent(path), options: [.nodePreserveWhitespace]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
+        let data = (try? Data(contentsOf: folder.appendingPathComponent(path))) ?? Data()
+        // No part of a Word file has a document type; one can load other files or grow without end.
+        if data.range(of: Data("<!DOCTYPE".utf8)) != nil || data.range(of: Data("<!ENTITY".utf8)) != nil { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不是一般的 Word 檔，不讀") }
+        do { return try XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
+    }
+    /// A file that a relationship names, only when it lies inside the Word file.
+    func target(_ name: String) -> URL? {
+        let u = folder.appendingPathComponent("word").appendingPathComponent(name).standardizedFileURL
+        return u.path.hasPrefix(folder.standardizedFileURL.path + "/") ? u : nil
     }
     func write(_ doc: XMLDocument, _ path: String) throws { doc.characterEncoding = "UTF-8"; try doc.xmlData().write(to: folder.appendingPathComponent(path)) }
     func write(_ text: String, _ path: String) throws { try Data(text.utf8).write(to: folder.appendingPathComponent(path)) }
