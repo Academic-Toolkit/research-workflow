@@ -18,6 +18,8 @@ final class DocxFolder {
     }
     deinit { try? FileManager.default.removeItem(at: folder) }
 
+    /// A part a Word file can do without. One that is there and cannot be read still stops: a comment must not go missing.
+    func optionalXML(_ path: String) throws -> XMLDocument? { FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) ? try xml(path) : nil }
     func xml(_ path: String) throws -> XMLDocument {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent(path)) else { throw ManuscriptError("Word 檔裡沒有 \(path)") }
         // No part of a Word file has a document type; one can load other files or grow without end. Another encoding could hide it from this search.
@@ -68,15 +70,11 @@ public enum DocxPatcher {
             return (e.name == name ? [e] : []) + descendants(e, name, skipping: skipped)
         }
     }
-    /// Words and equations, in order.
-    private static func texts(_ node: XMLNode) -> [XMLElement] {
-        (node.children ?? []).flatMap { c -> [XMLElement] in
-            guard let e = c as? XMLElement, e.name != "w:moveFrom" else { return [] }
-            return e.name == "w:t" || e.name == "m:t" ? [e] : texts(e)
-        }
-    }
     static func text(_ node: XMLNode) -> String {
-        texts(node).map { t in                         // a passage a reviewer moved is not counted twice
+        (node.children ?? []).map { c -> String in
+            guard let t = c as? XMLElement, t.name != "w:moveFrom", t.name != "w:pPr" else { return "" }      // a passage a reviewer moved is not counted twice
+            if t.name == "w:noBreakHyphen" { return "-" }; if ["w:tab", "w:br", "w:cr"].contains(t.name) { return " " }
+            if t.name != "w:t" && t.name != "m:t" { return text(t) }
             if let s = t.stringValue, !s.isEmpty { return s }
             // Foundation keeps a text of spaces alone but does not report it; its own XML shows it.
             let x = t.xmlString

@@ -19,6 +19,7 @@ public enum Bibliography {
             guard s[i] == "@" else { i += 1; continue }
             guard let open = s[i...].firstIndex(of: "{"), let comma = s[open...].firstIndex(of: ",") else { throw ManuscriptError("書目檔的格式不對，在第 \(out.count + 1) 筆") }
             var e = BibEntry(type: String(s[(i + 1)..<open]).uppercased().trimmingCharacters(in: .whitespaces), key: String(s[(open + 1)..<comma]).trimmingCharacters(in: .whitespaces), fields: [])
+            guard e.type.range(of: "^[A-Z]+$", options: .regularExpression) != nil, e.key.range(of: "^[A-Za-z0-9_:.+-]+$", options: .regularExpression) != nil else { throw ManuscriptError("書目第 \(out.count + 1) 筆的類型或 citekey 不合格式：\(e.key.prefix(40))") }
             i = comma + 1; skip()
             while i < s.count, s[i] != "}" {
                 guard let eq = s[i...].firstIndex(of: "=") else { throw ManuscriptError("書目 \(e.key) 的欄位格式不對") }
@@ -31,6 +32,7 @@ public enum Bibliography {
                     guard j < s.count else { throw ManuscriptError("書目 \(e.key) 的 \(name) 大括號沒有成對") }
                     value = String(s[(i + 1)..<j]); i = j + 1
                 } else { while i < s.count, s[i] != ",", s[i] != "\n", s[i] != "}" { value.append(s[i]); i += 1 }; value = value.trimmingCharacters(in: .whitespaces) }
+                guard name.range(of: "^[A-Z][A-Z0-9_-]*$", options: .regularExpression) != nil else { throw ManuscriptError("書目 \(e.key) 有不合格式的欄位名稱：\(name.prefix(30))") }
                 e.fields.append((name, value)); skip()
             }
             i += 1; out.append(e)
@@ -56,7 +58,7 @@ public enum Bibliography {
                 e.drop(["ORGANIZATION", "LOCATION"])
                 if e["TITLEADDON"] == nil { e.set("TITLEADDON", "Computer software") }
             }
-            for f in ["TITLE", "SUBTITLE", "BOOKTITLE", "BOOKSUBTITLE", "MAINTITLE"] { if let t = e[f] { e.set(f, protect(t, words: protectedWords)) } }
+            for f in ["TITLE", "SUBTITLE", "BOOKTITLE", "BOOKSUBTITLE", "MAINTITLE"] { if let t = e[f] { e.set(f, protect(t.contains("\\") ? t : InlineParser.curlQuotes(t), words: protectedWords)) } }
             // The library writes "Taylor & Francis" as it is; LaTeX reads a bare & as the end of a table cell and drops what follows a bare %.
             for i in e.fields.indices where !["URL", "DOI", "EPRINT"].contains(e.fields[i].name) {
                 e.fields[i].value = e.fields[i].value.replacingOccurrences(of: #"(?<!\\)([&%#_])"#, with: #"\\$1"#, options: .regularExpression)
@@ -66,24 +68,29 @@ public enum Bibliography {
     }
 
     /// A record is data. Only commands for a letter, an accent, or the look of a word pass, a closed list: LaTeX can also read and write files.
-    static let signs = Set("'\"`^~=.&%#_${}-/, "), commands = Set("""
+    static let signs = Set("'\"`^~=.&%#_${}-/, ".unicodeScalars), commands = Set("""
         c v u H k r b d t o O l L i j ss ae AE oe OE aa AA dh DH dj DJ th TH ng NG emph textit textbf textsc textup textsuperscript textsubscript mkbibquote mkbibemph
         textendash textemdash textquoteright textquoteleft textquotedblleft textquotedblright ldots dots textasciitilde textbackslash times
         alpha beta gamma delta epsilon varepsilon zeta eta theta kappa lambda mu nu xi pi rho sigma tau phi varphi chi psi omega Gamma Delta Theta Lambda Sigma Phi Psi Omega
         """.split(whereSeparator: \.isWhitespace).map(String.init))
     static func foreignCommand(_ s: String) -> String? {
-        if s.contains("^^") { return "^^" }
-        var i = s.startIndex
-        while let b = s[i...].firstIndex(of: "\\") {
-            let after = s.index(after: b)
-            guard after < s.endIndex else { return "\\" }
-            let name = s[after...].prefix { $0.isASCII && $0.isLetter }
-            if name.isEmpty { guard signs.contains(s[after]) else { return "\\\(s[after])" }; i = s.index(after: after) } else {
-                guard commands.contains(String(name)) else { return "\\\(name)" }
-                i = name.endIndex
+        // Scalar by scalar, as LaTeX reads it: a Swift character can hold a backslash together with a sign nobody sees.
+        let u = Array(s.unicodeScalars)
+        var i = 0, depth = 0
+        while i < u.count {
+            let c = u[i]
+            if [.control, .format].contains(c.properties.generalCategory), c != "\n", c != "\t" { return "看不見的字元 U+" + String(c.value, radix: 16, uppercase: true) }
+            if c == "^", i + 1 < u.count, u[i + 1] == "^" { return "^^" }
+            if c == "{" { depth += 1 } else if c == "}" { depth -= 1; if depth < 0 { return "}" } }       // BibTeX counts a brace after a backslash too
+            guard c == "\\" else { i += 1; continue }
+            var name = ""
+            while i + 1 + name.count < u.count, case let n = u[i + 1 + name.count], n.isASCII, n.properties.isAlphabetic { name.unicodeScalars.append(n) }
+            if name.isEmpty { guard i + 1 < u.count, signs.contains(u[i + 1]) else { return "\\" }; i += ["{", "}"].contains(u[i + 1]) ? 1 : 2 } else {
+                guard commands.contains(name) else { return "\\\(name)" }
+                i += 1 + name.count
             }
         }
-        return nil
+        return depth == 0 ? nil : "{"
     }
 
     static func protect(_ title: String, words: [String]) -> String {
@@ -133,22 +140,30 @@ public struct RenderedReference: Equatable, Comparable, Sendable {
     public var reference: [Inline]
     /// Author by author, then the year and the title: a work by one author comes before works by the same author with others.
     public var order: [String]
+    /// More than one author: an "&" before the last name becomes "and" in a sentence. The "&" of "Johnson & Johnson" stays.
+    public var several = false
     public init(key: String, authors: String, year: String, reference: [Inline], order: [String] = []) {
         self.key = key; self.authors = authors; self.year = year; self.reference = reference; self.order = order.isEmpty ? [Self.fold(InlineParser.plain(reference))] : order
     }
     public static func < (a: RenderedReference, b: RenderedReference) -> Bool { a.order.lexicographicallyPrecedes(b.order) }
     static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " } }
-    static func order(of e: BibEntry) -> [String] {
+    static func names(of e: BibEntry) -> [String] {
         var names: [String] = [], depth = 0, name = ""
         for w in (e["AUTHOR"] ?? e["EDITOR"] ?? "").components(separatedBy: " ") {
             if w == "and", depth == 0 { names.append(name); name = "" } else { name += (name.isEmpty ? "" : " ") + w }
             depth += w.filter { $0 == "{" }.count - w.filter { $0 == "}" }.count
         }
         if !name.isEmpty { names.append(name) }
+        return names
+    }
+    static func order(of e: BibEntry) -> [String] {
+        let names = names(of: e), title = (e["TITLE"] ?? "").replacingOccurrences(of: "[{}]", with: "", options: .regularExpression)
         let year = (e["PUBSTATE"] != nil && e["DATE"] == nil) ? "~" : (e["DATE"] ?? e["YEAR"] ?? "")
         // The space sorts before every letter, so the end of the authors comes before one more author.
+        // A work without an author stands under its title, without the article.
+        if names.isEmpty { return [fold(title.replacingOccurrences(of: #"^(A|An|The) "#, with: "", options: [.regularExpression, .caseInsensitive])), " " + year] }
         // "Zed, Ann" before "Zed and Sons": the end of the family name comes before one more word of a name.
-        return names.map { $0.components(separatedBy: ", ").map(fold).joined(separator: "  ") } + [" " + year, fold(e["TITLE"] ?? "")]
+        return names.map { $0.components(separatedBy: ", ").map(fold).joined(separator: "  ") } + [" " + year, fold(title)]
     }
 }
 
@@ -176,7 +191,8 @@ public enum MacdocReferences {
             guard let e = entries.first(where: { $0.key == row.key }) else { throw ManuscriptError("macdoc 多印了一筆書目：\(row.key)") }
             var paren = InlineParser.plain(html(row.citation)); if paren.hasPrefix("("), paren.hasSuffix(")") { paren = String(paren.dropFirst().dropLast()) }
             guard let cut = paren.range(of: ", ", options: .backwards) else { throw ManuscriptError("macdoc 印的引用看不出作者與年份：\(row.key)") }
-            return RenderedReference(key: row.key, authors: String(paren[..<cut.lowerBound]), year: String(paren[cut.upperBound...]), reference: complete(html(row.rendered), e), order: RenderedReference.order(of: e))
+            var r = RenderedReference(key: row.key, authors: String(paren[..<cut.lowerBound]), year: String(paren[cut.upperBound...]), reference: complete(html(row.rendered), e), order: RenderedReference.order(of: e))
+            r.several = RenderedReference.names(of: e).count > 1; return r
         }, corrections)
         guard refs.count == entries.count else { throw ManuscriptError("macdoc 只排出 \(refs.count) 筆書目，書目檔有 \(entries.count) 筆") }
         var seen: [String: String] = [:]
@@ -223,7 +239,11 @@ public enum MacdocReferences {
     /// The text of a citation in the Word file. Within one pair of parentheses the order is alphabetical, and works by the same authors share the name.
     public static func text(_ c: Citation, _ refs: [String: RenderedReference]) throws -> String {
         let items = try c.items.map { i -> (RenderedReference, String?) in guard let r = refs[i.key] else { throw ManuscriptError("書目沒有這一筆：\(i.key)") }; return (r, i.locator) }
-        if c.form == .narrative { return "\(items[0].0.authors.replacingOccurrences(of: " & ", with: " and ")) (\(items[0].0.year))" }
+        if c.form == .narrative {
+            var a = items[0].0.authors
+            if items[0].0.several, let r = a.range(of: " & ", options: .backwards) { a.replaceSubrange(r, with: " and ") }
+            return "\(a) (\(items[0].0.year))"
+        }
         var parts: [String] = [], previous: (authors: String, plain: Bool)?
         for (r, loc) in items.sorted(by: { $0.0 < $1.0 }) {
             if let p = previous, p.authors == r.authors, p.plain, loc == nil { parts[parts.count - 1] += ", \(r.year)" } else { parts.append("\(r.authors), \(r.year)" + (loc.map { ", \($0)" } ?? "")) }

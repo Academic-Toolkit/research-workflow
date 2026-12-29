@@ -45,8 +45,8 @@ swift test --package-path plugins/research-manuscript/cli
 
 - 只有英文稿件。
 - Word 只有 APA 的引用格式。
-- 參考文獻在兩邊都排得對的：期刊文章（20 位作者以內）、書、再版的書、一位主編的專書章節、學位論文、有網址或 DOI 的、軟體、沒有日期的。
-- macdoc 還排不對、要在 `references/word.json` 更正 Word 的（[PsychQuant/macdoc#394](https://github.com/PsychQuant/macdoc/issues/394)）：兩位以上主編的章節、整本編著、報告的編號、沒有作者的、翻譯書、編印中、21 位以上作者、會議論文集、雜誌、出版者就是作者的、只有兩個字母的名字。
+- 參考文獻在兩邊都排得對的：期刊文章（20 位作者以內）、書、再版的書、一位主編的專書章節、學位論文、有 DOI 的、軟體、沒有日期的。
+- macdoc 還排不對、要在 `references/word.json` 更正 Word 的（[PsychQuant/macdoc#394](https://github.com/PsychQuant/macdoc/issues/394)）：兩位以上主編的章節、整本編著、報告的編號、沒有作者的、翻譯書、編印中、21 位以上作者、會議論文集、雜誌、出版者就是作者的、寫了機構的網頁、冒號後面以重音字母開頭的標題、只有兩個字母的名字。
 - 同一位作者同一年的兩篇（2020a、2020b）會停下來。同姓的不同作者、作者相近而要多列幾位的引用，Word 與 PDF 不同，會被 `check` 擋下。
 - 每一種格式各有自己的正文時，引用寫在哪一種都會匯出；期刊格式的 PDF 只核對是不是現在的原稿產生的，不核對內容。
 - 沒有條列、方程式、註腳與橫放的表。

@@ -17,11 +17,14 @@ public enum InlineParser {
         while i < s.count {
             let c = s[i]
             if c == "\\" {
-                guard i + 1 < s.count, "*@[]{}\\".contains(s[i + 1]) else { throw ManuscriptError("\(place)：反斜線後面只能接 * @ [ ] { } 或反斜線") }
+                guard i + 1 < s.count, "*@[]{}\\_$<`-.".contains(s[i + 1]) else { throw ManuscriptError("\(place)：反斜線後面只能接 * @ [ ] { } _ $ < ` - . 或反斜線") }
                 buffer.append(s[i + 1]); i += 2; continue
             }
             if c == "*" {
                 if i + 1 < s.count, s[i + 1] == "*" { throw ManuscriptError("\(place)：不支援粗體（**）；APA 的正文不用粗體強調。要印星號請寫 \\*") }
+                // `1.30* or 0.80*`: two stars after numbers would pair up, vanish, and set the words between them in italics.
+                let after: Character = i + 1 < s.count ? s[i + 1] : " "
+                if !italic, after.isWhitespace || (i > 0 && s[i - 1].isNumber && !after.isLetter) { throw ManuscriptError("\(place)：這個星號後面不是要斜體的字；印出來的星號要寫成 \\*：\(String(s[max(0, i - 12)...min(s.count - 1, i + 8)]))") }
                 flush(); italic.toggle(); i += 1; continue
             }
             if c == "[" || c == "{" {
@@ -56,10 +59,12 @@ public enum InlineParser {
     /// Markup of other languages. It is not read here, so it would be printed as it stands; the writer has to see it.
     static let unknown: [(pattern: String, name: String)] = [
         (#"\[(?!cite: \S)\s*[Cc][Ii][Tt][Ee]\b"#, "還沒讀過的來源要寫成 [cite: 說明]"), (#"\]\("#, "不支援連結"), (#"(?<![A-Za-z0-9_])_[^_\s](?:[^_]*[^_\s])?_(?![A-Za-z0-9_])|__"#, "斜體寫成 *文字*，不用底線"),
-        (#"\$[A-Za-z\\][^$]*\$"#, "不支援 LaTeX 的數學式"), (#"<!--|</?[A-Za-z][A-Za-z0-9]*(\s[^<>]*)?/?>"#, "不支援 HTML；註解要自己占一行"), (#"&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]{2,});"#, "不支援 HTML 的字元代碼，直接打那個字"),
+        (#"\$[A-Za-z\\]([^$]*[^\s$])?\$(?![A-Za-z0-9])"#, "不支援 LaTeX 的數學式"), (#"<!--|</?(a|b|i|u|s|p|em|strong|sub|sup|br|hr|div|span|img|code|pre|table|t[rdh]|[uo]l|li|h[1-6]|blockquote|center|font)(\s[^<>]*)?/?>"#, "不支援 HTML；註解要自己占一行"), (#"&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]{2,});"#, "不支援 HTML 的字元代碼，直接打那個字"),
         ("`", "不支援反引號"), ("~~", "不支援刪除線"), ("--", "破折號直接打 – 或 —"), ("<<|>>|,,", "這個寫法 LaTeX 會換成別的符號"), (#"^[=*_]{3,}$"#, "不支援分隔線"),
     ]
     public static func rejectUnknown(_ s: String, place: String) throws {
+        // An address keeps its signs, and a sign after a backslash is the writer's own.
+        let s = s.replacingOccurrences(of: #"https?://\S+|\\."#, with: "x", options: .regularExpression)
         for u in unknown { if let r = s.range(of: u.pattern, options: .regularExpression) { throw ManuscriptError("\(place)：\(u.name)：\(String(s[r].prefix(40)))") } }
     }
     /// A value of the analysis is printed as it stands: a star after a number is a star.

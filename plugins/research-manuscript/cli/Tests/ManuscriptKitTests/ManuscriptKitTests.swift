@@ -39,7 +39,7 @@ func copySample(body: String? = nil) throws -> URL {
     // spec-example: manuscript-create / Unknown markup
     @Test(arguments: ["[cite:a review]", "[Cite: x]", "[cite ]", "see [a](https://x.org)", "_x_ here", "__x__", "$x^2$", "$\\alpha$", "a <b>bold</b> word", "<br/>", "a&nbsp;b", "`code`", "~~x~~", "1--2", "<<x>>", "====", "A. <!-- one --> B."])
     func markupOfOtherLanguagesStops(_ s: String) { #expect(throws: ManuscriptError.self) { try InlineParser.rejectUnknown(s, place: "t") } }
-    @Test(arguments: ["[cite: a review]", "nap_study #2", "R&D; then", "$5 and $6 (M = 4)", "p < .05 and q > 2", "https://x.org/a_b_c", "a – b — c", "x ~ y", "β_1 is fine"])
+    @Test(arguments: ["[cite: a review]", "nap_study #2", "R&D; then", "$5 and $6 (M = 4)", "$L = 5 and $H = 20", "values <LOD> were", "https://x.org/a--b__c", #"\$x\$ and \_y\_ and a\--b"#, "p < .05 and q > 2", "https://x.org/a_b_c", "a – b — c", "x ~ y", "β_1 is fine"])
     func ordinaryTextPasses(_ s: String) { #expect(throws: Never.self) { try InlineParser.rejectUnknown(s, place: "t") } }
     @Test func quotesCurl() { #expect(InlineParser.curlQuotes("the \"best\" child's (\"x\")") == "the “best” child’s (“x”)") }
 }
@@ -77,6 +77,11 @@ func copySample(body: String? = nil) throws -> URL {
         let e = #expect(throws: ManuscriptError.self) { try SourceParser(folder: folder).parse() }
         #expect(e?.description.contains(place) == true && e?.description.contains(word) == true, "\(e?.description ?? "")")
     }
+    @Test func aYearOrASignCanStartALine() throws {
+        let m = try SourceParser(folder: copySample(body: "It began in\n2019. That year\n> 90% came.")).parse()
+        #expect(m.blocks.contains { if case .paragraph(let p) = $0 { return text(p) == "It began in 2019. That year > 90% came." } else { return false } })
+    }
+    @Test func starsThatPairUpAroundNumbersStop() throws { let f = try copySample(body: "It was 1.30* or 0.80* lower."); #expect(throws: ManuscriptError.self) { try SourceParser(folder: f).parse() } }
     @Test func aLineThatStartsWithANumberSignIsText() throws {
         let m = try SourceParser(folder: copySample(body: "We chose\n#2 and number 7.")).parse()
         #expect(m.blocks.contains { if case .paragraph(let p) = $0 { return text(p) == "We chose #2 and number 7." } else { return false } })
@@ -145,6 +150,18 @@ func copySample(body: String? = nil) throws -> URL {
         let e = try Bibliography.parse("@ARTICLE{duo,\n  AUTHOR = {Zed, Ann and Abel, Bo},\n  DATE = {2010},\n}\n@ARTICLE{solo,\n  AUTHOR = {Zed, Ann},\n  DATE = {2020},\n}\n@BOOK{org,\n  AUTHOR = {{Zed and Sons}},\n  DATE = {2001},\n}")
         let r = e.map { RenderedReference(key: $0.key, authors: "", year: "", reference: [], order: RenderedReference.order(of: $0)) }
         #expect(r.sorted().map(\.key) == ["solo", "duo", "org"])
+        let none = try Bibliography.parse("@BOOK{t,\n  TITLE = {A paper without an author},\n  DATE = {2001},\n}")[0]
+        #expect(RenderedReference.order(of: none).first == "paper without an author")
+    }
+    @Test func aCompanyKeepsItsSignInASentence() throws {
+        let json = Data(#"[{"key":"jj","citation":"(Johnson &amp; Johnson, 2018)","rendered":"X."},{"key":"ab","citation":"(Ab &amp; Cd, 2019)","rendered":"Y."}]"#.utf8)
+        let e = try Bibliography.parse("@BOOK{jj,\n  AUTHOR = {{Johnson & Johnson}},\n}\n@BOOK{ab,\n  AUTHOR = {Ab, X. and Cd, Y.},\n}")
+        let r = Dictionary(uniqueKeysWithValues: try MacdocReferences.decode(json, entries: e).map { ($0.key, $0) })
+        #expect(try MacdocReferences.text(Citation(.narrative, [.init(key: "jj")]), r) == "Johnson & Johnson (2018)")
+        #expect(try MacdocReferences.text(Citation(.narrative, [.init(key: "ab")]), r) == "Ab and Cd (2019)")
+    }
+    @Test func quotesInATitleCurl() throws {
+        #expect(try Bibliography.prepare(Bibliography.parse("@BOOK{a,\n  TITLE = {The \"hot\" hand},\n}"), protectedWords: [])[0]["TITLE"] == "The “hot” hand")
     }
     // spec-example: manuscript-create / Corrections of the Word file
     @Test func aReferenceMacdocCannotSetIsCorrected() throws {
@@ -158,7 +175,8 @@ func copySample(body: String? = nil) throws -> URL {
     }
     @Test func writtenAndReadAgainIsTheSame() throws { let p = try Bibliography.prepare(try Self.entries(), protectedWords: []); #expect(try Bibliography.parse(Bibliography.write(p)) == p) }
 
-    static let two = Dictionary(uniqueKeysWithValues: [("b", "Bo & Li", "2001"), ("c", "Bo & Li", "2010"), ("a", "Ann", "1999")].map { ($0.0, RenderedReference(key: $0.0, authors: $0.1, year: $0.2, reference: [.text("\($0.1) (\($0.2)).", italic: false)])) })
+    static let two = Dictionary(uniqueKeysWithValues: [("b", "Bo & Li", "2001"), ("c", "Bo & Li", "2010"), ("a", "Ann", "1999")].map { ($0.0, two($0.1, RenderedReference(key: $0.0, authors: $0.1, year: $0.2, reference: [.text("\($0.1) (\($0.2)).", italic: false)]))) })
+    static func two(_ authors: String, _ r: RenderedReference) -> RenderedReference { var r = r; r.several = authors.contains("&"); return r }
     @Test func citationsFollowAPA() throws {
         #expect(try MacdocReferences.text(Citation(.parenthetical, [.init(key: "c"), .init(key: "b"), .init(key: "a")]), Self.two) == "(Ann, 1999; Bo & Li, 2001, 2010)")
         #expect(try MacdocReferences.text(Citation(.narrative, [.init(key: "b")]), Self.two) == "Bo and Li (2001)")
@@ -180,6 +198,7 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(try WordRenderer(references: []).runs(try inline("*b* = −0.2")).map(\.text) == ["b", "\u{00A0}=\u{00A0}−0.2"])
     }
     @Test func latexIsEscaped() { #expect(LatexRenderer.escape(##"R&D 100% a_b #2 {x} \ ~ ^"##) == ##"R\&D 100\% a\_b \#2 \{x\} \textbackslash{} \textasciitilde{} \textasciicircum{}"##) }
+    @Test func signsThatLaTeXJoinsStayApart() { #expect(LatexRenderer.escape("a--b <<c>> ,,") == "a-{}-b <{}<c>{}> ,{},") }
     @Test func latexCitations() throws {
         #expect(LatexRenderer.inline(try inline("[@a2000; @b2001]")) == #"\parencite{a2000,b2001}"#); #expect(LatexRenderer.inline(try inline("@a2000")) == #"\textcite{a2000}"#)
         #expect(LatexRenderer.inline(try inline("[@a2000, p. 3]")) == #"\parencite[{p. 3}]{a2000}"#); #expect(LatexRenderer.inline(try inline("[@a2000, p. 3; @b2001]")) == #"\parencites[{p. 3}]{a2000}{b2001}"#)
@@ -211,12 +230,22 @@ func copySample(body: String? = nil) throws -> URL {
         let f = try docx("<!DOCTYPE d [<!ENTITY x SYSTEM \"file://\(secret.path)\">]><w:document \(Self.ns)><w:body><w:p><w:r><w:t>&x;</w:t></w:r></w:p></w:body></w:document>")
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
     }
+    @Test func aParagraphDeletedInTrackedChangesIsGone() throws {
+        let p = { (id: String, inner: String, mark: String) in "<w:p w14:paraId=\"\(id)\"><w:pPr><w:rPr>\(mark)</w:rPr></w:pPr>\(inner)</w:p>" }
+        let f = try docx("<w:document \(Self.ns) xmlns:w14=\"x\"><w:body>" + p("1", "<w:r><w:t>One</w:t><w:noBreakHyphen/><w:t>two.</w:t></w:r>", "") + p("2", "<w:del><w:r><w:delText>Gone.</w:delText></w:r></w:del>", "<w:del/>") + p("3", "<w:r><w:t>Three.</w:t></w:r>", "") + "</w:body></w:document>")
+        let w = try Checks.readWord(f); #expect(w.paragraphs.map(\.id) == ["1", "3"]); #expect(w.paragraphs.map(\.text) == ["One-two.", "Three."])
+    }
     @Test func anotherEncodingIsNotRead() throws {
         let x = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><!DOCTYPE d [<!ENTITY x \"y\">]><w:document \(Self.ns)/>"
         let f = try docx("") { try x.data(using: .utf16)!.write(to: $0.appendingPathComponent("word/document.xml")) }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(docx("<?xml version='1.0' encoding='UTF-7'?><w:document \(Self.ns)/>")) }
     }
+    @Test func commentsThatCannotBeReadStop() throws {
+        let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try Data("<!DOCTYPE c><w:comments \(Self.ns)/>".utf8).write(to: $0.appendingPathComponent("word/comments.xml")) }
+        #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
+    }
+    @Test(arguments: ["@BOOK{a,\n  TITLE = {x},\n  URL\\input = {y},\n}", "@BOOK{a\\b,\n  TITLE = {x},\n}"]) func namesInARecordAreLettersAndNumbers(_ s: String) { #expect(throws: ManuscriptError.self) { try Bibliography.parse(s) } }
     @Test func aLinkOutOfTheFileIsRefused() throws {
         let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try FileManager.default.createSymbolicLink(atPath: $0.appendingPathComponent("word/media").path, withDestinationPath: "/etc") }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
@@ -226,7 +255,7 @@ func copySample(body: String? = nil) throws -> URL {
             try Data("<Relationships><Relationship Id=\"r1\" Target=\"../../../../../../../../etc/hosts\"/></Relationships>".utf8).write(to: $0.appendingPathComponent("word/_rels/document.xml.rels")) }
         #expect(try Checks.readWord(f).pictures == ["missing"])
     }
-    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput", #"\begin{filecontents}{x}"#, #"\InputIfFileExists{x}{}{}"#, #"\@@input x"#, #"end \"#]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
+    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput", #"\begin{filecontents}{x}"#, #"\InputIfFileExists{x}{}{}"#, #"\@@input x"#, #"end \"#, "\u{0600}\\input{x}", "\u{0600}^^5cinput", "zero\u{200B}width", #"\{ x"#, "} x {"]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
         let e = BibEntry(type: "BOOK", key: "a", fields: [("TITLE", "A " + s)]); #expect(throws: ManuscriptError.self) { try Bibliography.prepare([e], protectedWords: []) }
     }
     @Test func accentsInARecordPass() throws { _ = try Bibliography.prepare([BibEntry(type: "BOOK", key: "a", fields: [("AUTHOR", #"G{\"o}del, K. and Universit\'e, \emph{X} \& \ss{} \c{c} 5\% $\beta$"#)])], protectedWords: []) }
@@ -236,6 +265,7 @@ func copySample(body: String? = nil) throws -> URL {
     func manuscript(_ body: String) throws -> Manuscript { try SourceParser(folder: copySample(body: body)).parse() }
     @Test func unmarkedStatisticsAreFound() throws {
         #expect(Checks.unmarkedStatistics(try inline("p=.04 and N=30")).count == 2)
+        #expect(Checks.crowdedStatistics(try inline("the panel b=girls and p = q")).isEmpty)
         #expect(Checks.crowdedStatistics(try inline("*p*=.04, *N* = 30, *p* <.001, *t*(12)= 2, *t*(12) = 2")).count == 3)
         #expect(Checks.unmarkedStatistics(try inline("SD = 3, *M* = 2, p < .05")).count == 2); #expect(Checks.unmarkedStatistics(try inline("in group = b, Item = 2")).isEmpty)
     }
@@ -248,6 +278,7 @@ func copySample(body: String? = nil) throws -> URL {
             #expect(Checks.versionMismatches(try manuscript(wrong), e).count == 1, "\(wrong)")
         }
         #expect(Checks.versionMismatches(try manuscript("We used R 4.6.2 in Study 3 [@rcore2026]."), e).isEmpty)
+        #expect(Checks.versionMismatches(try manuscript("We scored version 3 of the questionnaire in R [@rcore2026]."), e).isEmpty)
         #expect(Checks.versionMismatches(try manuscript("R, version 4.6.2 [@rcore2026], and lavaan, version 0.6-21 [@rosseel2012]."), e).isEmpty)
     }
     @Test func tablesAndFiguresAreMentionedInOrder() throws {
@@ -255,6 +286,12 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(Checks.mentions(try manuscript("Nothing.\n\n::: table recall")) == ["正文沒有提到 Table 1"])
     }
     // spec-example: manuscript-create / A returned file
+    /// 1994 printed as 1949 has the same characters.
+    @Test func aParagraphIsFoundAsItReads() {
+        let page = String(repeating: "thefirstpage", count: 3) + "Memoryfades(Smith,1994),andnapshelp." + "TABLE" + "Morewordsofthesameparagraph."
+        #expect(Checks.holds(page, "Memoryfades(Smith,1994),andnapshelp.")); #expect(Checks.holds(page, "Memoryfades(Smith,1994),andnapshelp.Morewordsofthesameparagraph."))
+        #expect(!Checks.holds(page, "Memoryfades(Smith,1949),andnapshelp."))
+    }
     @Test func aReturnedFileIsCompared() {
         typealias P = Snapshot.Paragraph
         let sent = Snapshot(paragraphs: [P(id: "1", style: "Normal", text: "One.", italic: []), P(id: "2", style: "Blank", text: "[B to write: x]", italic: []), P(id: "3", style: "Normal", text: "Three.", italic: [])], cells: ["a", "b"])
@@ -283,7 +320,7 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(r.pages >= 6); #expect(r.warnings.isEmpty)
         let found = try Checks.run(p, final: false)
         #expect(found.filter { $0.level == .fail } == [])
-        #expect(found.filter { $0.level == .pass }.count == 10)
+        #expect(found.filter { $0.level == .pass }.count == 11)
         #expect(try Checks.run(p, final: true).filter { $0.level == .fail }.count == 2)
     }
     // spec-example: manuscript-create / A returned file
@@ -311,6 +348,7 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(try returned { z in
             let media = z.folder.appendingPathComponent("word/media"), f = try #require(try FileManager.default.contentsOfDirectory(atPath: media.path).first)
             try Data([1, 2, 3]).write(to: media.appendingPathComponent(f)) }.contains { $0.contains("第 1 張圖") })
+        #expect(try returned { try edit($0, "word/document.xml", "</w:tr>", "<w:trPr><w:del w:id=\"8\" w:author=\"B\"></w:del></w:trPr></w:tr>") }.first == "＃ 追蹤修訂\n  刪掉表格的 1 列")
         #expect(try returned { try edit($0, "word/document.xml", "<w:pStyle w:val=\"Blank\"></w:pStyle>", "<w:pStyle w:val=\"Blank\"></w:pStyle><w:rPr><w:del w:id=\"9\" w:author=\"B\"></w:del></w:rPr>") }.contains { $0.hasPrefix("－ 刪掉一段") })
     }
     // spec-example: manuscript-create / Two files, one source
@@ -332,6 +370,9 @@ func copySample(body: String? = nil) throws -> URL {
     // spec-example: manuscript-create / Two files, one source
     @Test func aFailedBuildLeavesTheLastGoodFiles() throws {
         let (p, _) = try Self.sampleBuilt()
+        // A Word file somebody wrote in is not overwritten.
+        let good = try Data(contentsOf: p.docx); try (good + Data([10])).write(to: p.docx)
+        #expect(throws: ManuscriptError.self) { try p.buildAll() }; #expect(try Data(contentsOf: p.docx) == good + Data([10])); try good.write(to: p.docx)
         let before = Digest.of(p.docx), page = p.folder.appendingPathComponent("sections/front.md"), front = try Data(contentsOf: page)
         try (front + Data("\nThe scale 親職 was used.\n".utf8)).write(to: page)
         #expect(throws: ManuscriptError.self) { try p.buildAll() }
@@ -341,10 +382,15 @@ func copySample(body: String? = nil) throws -> URL {
     }
     // spec-example: manuscript-create / Journal format
     @Test func aJournalFormatHasItsOwnLayout() throws {
-        let p = Project(folder: try copySample(), format: "numbered"), r = try p.buildAll()
+        let p = Project(folder: try copySample(), format: "numbered"), extra = p.folder.appendingPathComponent("layout/extra.tex"), layout = p.folder.appendingPathComponent("layout/numbered.tex")
+        try Data("% nothing yet\n".utf8).write(to: extra)
+        try Data(String(contentsOf: layout, encoding: .utf8).replacingOccurrences(of: "\\input{meta.tex}", with: "\\input{meta.tex}\\input{extra.tex}").utf8).write(to: layout)
+        let r = try p.buildAll()
         #expect(r.wrote.map(\.lastPathComponent) == ["manuscript.pdf"])
         #expect(try Shell.run("pdftotext", [p.pdf.path, "-"]).text.contains("[2"))
         #expect(try Checks.run(p, final: false).filter { $0.level == .fail } == [])
+        try Data("% changed\n".utf8).write(to: extra)
+        #expect(try Checks.run(p, final: false).contains { $0.level == .fail && $0.text.contains("layout/extra.tex") }); try Data("% nothing yet\n".utf8).write(to: extra)
         try Data("other".utf8).write(to: p.pdf)
         #expect(try Checks.run(p, final: false).contains { $0.level == .fail && $0.text.contains("manuscript.pdf") })
     }

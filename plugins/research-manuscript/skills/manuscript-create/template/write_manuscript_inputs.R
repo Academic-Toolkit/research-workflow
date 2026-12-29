@@ -31,7 +31,7 @@ write_value <- function(name, value, file = "values.csv") {
 
 write_table <- function(name, title, header, rows, note = NULL, supplement = FALSE) {
   if (!is.data.frame(rows) && !is.matrix(rows)) stop("rows 要是 data.frame 或 matrix")
-  named <- if (is.data.frame(rows)) .row_names_info(rows) > 0 else !is.null(rownames(rows))
+  named <- if (is.data.frame(rows)) is.character(attr(rows, "row.names")) else !is.null(rownames(rows))
   if (named) stop("列名不會印出來，把它放進第一欄")
   stopifnot(!anyNA(rows))
   # as.matrix() would pad numbers with spaces.

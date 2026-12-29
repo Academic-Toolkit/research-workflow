@@ -154,7 +154,7 @@ public struct SourceParser {
     }
 
     static func rejectBlockMarkup(_ line: String, _ at: String) throws {
-        if line.range(of: #"^([-+*] |\d+[.)] |> |```|\||!\[|#+(\s|$))"#, options: .regularExpression) != nil { throw ManuscriptError("\(at)：不支援條列、引言、程式碼與 Markdown 表格，標題也不能放在 ::: 區塊裡：\(line.prefix(40))") }
+        if line.range(of: #"^([-+*] |\d{1,2}[.)] |> (?!\d)|```|\||!\[|#+(\s|$))"#, options: .regularExpression) != nil { throw ManuscriptError("\(at)：不支援條列、引言、程式碼與 Markdown 表格，標題也不能放在 ::: 區塊裡：\(line.prefix(40))") }
     }
 
     func scan(_ file: String) throws -> [(Raw, String)] {

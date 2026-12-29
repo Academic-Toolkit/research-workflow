@@ -14,7 +14,7 @@ public enum Checks {
     /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `N = 120`.
     static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d)(?= ?[=<>≤≥])"#)
     /// `p=.04`, `p <.001`: APA puts a space on both sides of the sign.
-    static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ²)(\([^)]*\))?([=<>≤≥]| [=<>≤≥](?=\S))\S{0,6}"#)
+    static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ²)(\([^)]*\))?([=<>≤≥] ?| [=<>≤≥])(?=[−.\d])\S{0,6}"#)
 
     public static func unmarkedStatistics(_ inlines: [Inline]) -> [String] {
         inlines.flatMap { part -> [String] in
@@ -46,8 +46,9 @@ public enum Checks {
                     for i in c.items {
                         guard let e = entries.first(where: { $0.key == i.key }), let v = e["VERSION"] else { continue }
                         let name = (e["TITLE"] ?? "").replacingOccurrences(of: "[{}]", with: "", options: .regularExpression).split(whereSeparator: { ": ".contains($0) }).first.map(String.init) ?? "R"
-                        let number = #"(\d+(?:[.\-]\d+)+|\d+)"#
-                        var found = versions(before, "(?:[Vv]ersion |(?<![A-Za-z])v|(?<![A-Za-z])\(NSRegularExpression.escapedPattern(for: name)) \\(?)\(number)(?![0-9])")
+                        let number = #"(\d+(?:[.\-]\d+)*)"#, dotted = #"(\d+(?:[.\-]\d+)+)"#
+                        // "version 3 of the questionnaire" is not the software: a whole number counts only after its name or right before the citation.
+                        var found = versions(before, "(?:[Vv]ersion |(?<![A-Za-z])v)\(dotted)(?![0-9])") + versions(before, "(?<![A-Za-z])\(NSRegularExpression.escapedPattern(for: name)) \\(?(?:[Vv]ersion )?\(number)(?![0-9])") + versions(before, "[Vv]ersion \(number)\\)? $")
                         if found.isEmpty, k + 1 < parts.count, case .text(let after, _) = parts[k + 1] { found = versions(after, #"^,? \(?[Vv]ersion "# + number) }
                         if !found.isEmpty, !found.contains(v) { out.append("正文寫 \(found.last!)，書目 \(i.key) 是 \(v)") }
                     }
@@ -103,17 +104,20 @@ public enum Checks {
             let properties = child(p, "w:pPr")
             let one = WordText.Paragraph(id: attribute(p, "w14:paraId").uppercased(), style: attribute(child(properties, "w:pStyle"), "w:val"), text: DocxPatcher.text(p), italic: DocxPatcher.descendants(p, "w:r").filter(isItalic).map(DocxPatcher.text))
             // A tracked deletion of the paragraph mark joins the next paragraph to this one.
-            if joins { ps[ps.count - 1].text += one.text; ps[ps.count - 1].italic += one.italic } else { ps.append(one) }
+            // When its text went too, the paragraph is gone and the next one keeps its own place.
+            if joins, ps[ps.count - 1].text.trimmingCharacters(in: .whitespaces).isEmpty { ps[ps.count - 1] = one } else if joins { ps[ps.count - 1].text += one.text; ps[ps.count - 1].italic += one.italic } else { ps.append(one) }
             joins = child(child(properties, "w:rPr"), "w:del") != nil
         }
-        let targets = Dictionary(((try? z.xml("word/_rels/document.xml.rels"))?.rootElement()).map { DocxPatcher.descendants($0, "Relationship") }?.map { (attribute($0, "Id"), attribute($0, "Target")) } ?? [], uniquingKeysWith: { a, _ in a })
+        let targets = Dictionary((try z.optionalXML("word/_rels/document.xml.rels")?.rootElement()).map { DocxPatcher.descendants($0, "Relationship") }?.map { (attribute($0, "Id"), attribute($0, "Target")) } ?? [], uniquingKeysWith: { a, _ in a })
         let pictures = DocxPatcher.descendants(doc, "a:blip").map { targets[attribute($0, "r:embed")].flatMap(z.target).map { Digest.of($0) } ?? "missing" }
         let parts = ((try? FileManager.default.contentsOfDirectory(atPath: z.folder.appendingPathComponent("word").path)) ?? []).sorted()
-        let headers = parts.filter { $0.hasPrefix("header") }.compactMap { f in (try? z.xml("word/" + f)).map { x in DocxPatcher.text(x) + (DocxPatcher.descendants(x, "w:instrText") + DocxPatcher.descendants(x, "w:fldSimple")).map { ($0.stringValue ?? "") + attribute($0, "w:instr") }.joined() } }
+        let headers = try parts.filter { $0.hasPrefix("header") }.map { f in let x = try z.xml("word/" + f); return DocxPatcher.text(x) + (DocxPatcher.descendants(x, "w:instrText") + DocxPatcher.descendants(x, "w:fldSimple")).map { ($0.stringValue ?? "") + attribute($0, "w:instr") }.joined() }
         var remarks: [(kind: String, who: String, text: String)] = []
         for (file, element, kind) in [("comments", "w:comment", "註解"), ("footnotes", "w:footnote", "註腳"), ("endnotes", "w:endnote", "尾註")] {
-            for e in ((try? z.xml("word/\(file).xml"))?.rootElement()).map({ DocxPatcher.descendants($0, element) }) ?? [] where e.attribute(forName: "w:type") == nil || attribute(e, "w:type") == "normal" { remarks.append((kind, attribute(e, "w:author"), DocxPatcher.text(e))) }
+            for e in (try z.optionalXML("word/\(file).xml")?.rootElement()).map({ DocxPatcher.descendants($0, element) }) ?? [] where e.attribute(forName: "w:type") == nil || attribute(e, "w:type") == "normal" { remarks.append((kind, attribute(e, "w:author"), DocxPatcher.text(e))) }
         }
+        let rows = DocxPatcher.descendants(doc, "w:trPr").filter { child($0, "w:del") != nil }.count
+        if rows > 0 { remarks.append(("追蹤修訂", "", "刪掉表格的 \(rows) 列")) }
         return WordText(paragraphs: ps, cells: try DocxPatcher.all(doc, "//w:tbl//w:tc/w:p").map(DocxPatcher.text), pictures: pictures, headers: headers, remarks: remarks)
     }
 
@@ -164,17 +168,34 @@ public enum Checks {
         let body = lines.filter { !isHead($0) }
         let a = counts(body.joined()), b = counts((want.paragraphs.map(\.text) + want.cells).joined())
         let bad = Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.sorted()
-        out.append(bad.isEmpty ? Finding(.pass, "PDF 與 Word 的字元相同（\(a.values.reduce(0, +)) 個；只比次數，不比順序）") : Finding(.fail, "PDF 與 Word 的字元次數不同：" + bad.prefix(12).map { "「\($0)」PDF \(a[$0] ?? 0)／Word \(b[$0] ?? 0)" }.joined(separator: "；")))
+        out.append(bad.isEmpty ? Finding(.pass, "PDF 與 Word 的字元相同（\(a.values.reduce(0, +)) 個，含表格）") : Finding(.fail, "PDF 與 Word 的字元次數不同：" + bad.prefix(12).map { "「\($0)」PDF \(a[$0] ?? 0)／Word \(b[$0] ?? 0)" }.joined(separator: "；")))
+        // The count does not see 1994 printed as 1949, so every paragraph is looked for in the PDF as it reads.
+        let whole = squash(body.joined()), astray = want.paragraphs.filter { !holds(whole, squash($0.text)) }
+        out.append(astray.isEmpty ? Finding(.pass, "Word 的每一段，在 PDF 裡的文字與順序都相同") : Finding(.fail, "這幾段的文字順序，PDF 與 Word 不同：" + astray.prefix(5).map { "\n    " + $0.text.prefix(200) }.joined()))
         let refs = want.paragraphs.filter { $0.style == "Reference" }.map(\.text)
         if !refs.isEmpty {
             // Two programs set the reference list, so its order is compared too.
-            let text = squash(body.joined())
+            let text = whole
             let odd = refs.filter { !text.contains(squash($0)) }
             if odd.isEmpty, text.contains(squash(refs.joined())) { out.append(Finding(.pass, "PDF 與 Word 的 \(refs.count) 筆參考文獻，文字與順序都相同"))
             } else if odd.isEmpty { out.append(Finding(.fail, "PDF 與 Word 的參考文獻順序不同"))
             } else { out.append(Finding(.fail, "這幾筆參考文獻，Word 印的和 PDF 不同。對照 PDF 與 APA，Word 錯就在 references/word.json 更正：" + odd.map { "\n    " + $0 }.joined())) }
         }
         return out
+    }
+
+    /// The paragraph stands in the text, whole or cut by a page, a table or a figure: at most four pieces, none so short that a changed year could be one.
+    static func holds(_ text: String, _ paragraph: String) -> Bool {
+        var rest = Substring(paragraph), pieces = 0
+        while !rest.isEmpty {
+            if text.contains(rest) { return pieces == 0 || rest.count >= 12 }
+            pieces += 1
+            var low = 0, high = rest.count
+            while high - low > 1 { let mid = (low + high) / 2; if text.contains(rest.prefix(mid)) { low = mid } else { high = mid } }
+            guard low >= 12, pieces < 4 else { return false }
+            rest = rest.dropFirst(low)
+        }
+        return true
     }
 
     static func currentReferences(_ project: Project, _ m: Manuscript) throws -> [RenderedReference] {

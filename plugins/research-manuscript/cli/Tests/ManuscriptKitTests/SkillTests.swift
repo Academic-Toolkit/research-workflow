@@ -40,7 +40,7 @@ private func step(_ n: Int) throws -> String {
                       (6, "akashic-mcp:akashic-bootstrap"), (6, "同意後才寫入"), (6, "書目的錯改在 Akashic"), (6, "[cite: 說明]"),
                       // spec-example: manuscript-create / Journal format
                       (8, "選定期刊後才做"), (8, "research-submission:submit-to"), (8, "它不改稿"), (8, "期刊格式只產生 PDF"),
-                      (7, "只比次數，不比順序"), (7, "snapshot.json"), (5, "不編內容")])
+                      (7, "PDF 的斜體"), (7, "snapshot.json"), (5, "不編內容")])
     func aStepSays(_ n: Int, _ words: String) throws { #expect(try step(n).contains(words), "step \(n) does not say 「\(words)」") }
 
     /// Every directive in the skill's table is one the program knows, and the reverse.
@@ -98,6 +98,7 @@ private func step(_ n: Int) throws -> String {
         try r(##"write_table("one", "One", c("A", "B", "C"), data.frame(a = "x", b = 100000, c = "[-0.4,-0.2] -0.40--0.16"))"##)
         let one = try JSONDecoder().decode(TableSpec.self, from: Data(contentsOf: m.appendingPathComponent("tables/one.json")))
         #expect(one.rows == [["x", "100000", "[\u{2212}0.4,\u{2212}0.2] \u{2212}0.40\u{2013}\u{2212}0.16"]])
+        try r(##"d <- data.frame(a = c("x", "y"), b = 1:2); write_table("part", "Part", c("A", "B"), d[order(-d$b), ])"##)
         #expect(throws: ManuscriptError.self) { try r(##"write_table("bad", "Bad", c("A", "B"), data.frame(a = 1, b = 2, c = 3, d = 4))"##) }
         #expect(throws: ManuscriptError.self) { try r(##"write_table("bad", "Bad", "A", matrix(1:2, dimnames = list(c("x", "y"), NULL)))"##) }
     }

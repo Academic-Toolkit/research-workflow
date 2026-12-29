@@ -54,6 +54,12 @@ public struct Project {
     /// One reading of the source, two files. A journal format gets the PDF only: macdoc sets citations in APA style alone.
     public func buildAll() throws -> Report {
         let fm = FileManager.default, final = build
+        let edited = BuildRecord.edited(self)
+        guard edited.isEmpty else { throw ManuscriptError("\(final.lastPathComponent)/ 的 \(edited.joined(separator: "、")) 在產生之後被改過，重跑會蓋掉。先把它搬到別的地方，再用 compare 看改了哪裡") }
+        // A build that was killed leaves its folder.
+        for old in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] where old.lastPathComponent.range(of: #"^\.build.*-[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$"#, options: .regularExpression) != nil {
+            if let d = try? old.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, Date().timeIntervalSince(d) > 3600 { try? fm.removeItem(at: old) }
+        }
         var work = self
         let stage = folder.appendingPathComponent(".\(final.lastPathComponent)-\(UUID().uuidString)")
         work.stage = stage
@@ -63,8 +69,10 @@ public struct Project {
         // Only the files made here are replaced; whatever else the user keeps in the folder stays.
         for f in try fm.contentsOfDirectory(atPath: stage.path).sorted() {
             let to = final.appendingPathComponent(f)
-            if fm.fileExists(atPath: to.path) { try fm.removeItem(at: to) }
-            try fm.moveItem(at: stage.appendingPathComponent(f), to: to)
+            do {
+                if fm.fileExists(atPath: to.path) { try fm.removeItem(at: to) }
+                try fm.moveItem(at: stage.appendingPathComponent(f), to: to)
+            } catch { throw ManuscriptError("放不進 \(final.lastPathComponent)/\(f)，可能有另一個 build 同時在跑；等它結束再重跑一次") }
         }
         report.wrote = report.wrote.map { final.appendingPathComponent($0.lastPathComponent) }
         return report
@@ -96,7 +104,7 @@ public struct Project {
         let pages = Int(try Shell.run("pdfinfo", [pdf.path]).text.split(separator: "\n").first { $0.hasPrefix("Pages:") }?.split(separator: " ").last.map(String.init) ?? "") ?? 0
         let outputs = Dictionary(uniqueKeysWithValues: (wrote + (format == "apa" ? [snapshotFile] : [])).map { ($0.lastPathComponent, Digest.of($0)) })
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try e.encode(BuildRecord(inputs: BuildRecord.inputs(self, m), outputs: outputs)).write(to: recordFile)
+        try e.encode(BuildRecord(inputs: BuildRecord.inputs(self, m).merging(BuildRecord.loaded(self)) { a, _ in a }, outputs: outputs)).write(to: recordFile)
         return Report(manuscript: m, pages: pages, warnings: warnings, wrote: wrote)
     }
 
@@ -123,7 +131,7 @@ public struct Project {
         for (image, n) in names { try Data(contentsOf: image).write(to: build.appendingPathComponent(n)) }
         try Data(LatexRenderer.meta(m.config).utf8).write(to: build.appendingPathComponent("meta.tex"))
         try Data(LatexRenderer.body(m.blocks, imageNames: names, rank: rank).utf8).write(to: build.appendingPathComponent("body.tex"))
-        let run = { _ = try Shell.run("xelatex", ["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "manuscript.tex"], in: build, environment: ["max_print_line": "10000", "openin_any": "p", "openout_any": "p"]) }
+        let run = { _ = try Shell.run("xelatex", ["-interaction=nonstopmode", "-halt-on-error", "-no-shell-escape", "-recorder", "manuscript.tex"], in: build, environment: ["max_print_line": "10000", "openin_any": "p", "openout_any": "p", "TEXINPUTS": "../layout:"]) }
         try run()
         if !m.citedKeys.isEmpty { try Shell.run("biber", ["manuscript"], in: build) }
         try run(); try run()

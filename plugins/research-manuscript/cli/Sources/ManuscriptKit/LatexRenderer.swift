@@ -12,6 +12,7 @@ public enum LatexRenderer {
             case "~": out += "\\textasciitilde{}"
             case "^": out += "\\textasciicircum{}"
             case "\u{00A0}": out += "~"
+            case "-", "<", ">", ",", "'", "`": out += (out.last == c ? "{}" : "") + String(c)       // LaTeX joins two of them into another sign
             default: out.append(c)
             }
         }

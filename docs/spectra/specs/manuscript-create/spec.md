@@ -152,7 +152,7 @@ The skill SHALL direct the reader to enter a missing work into Akashic before it
 ---
 ### Requirement: The Word file and the PDF are made from one source and compared
 
-One build SHALL write both files, and a build that fails SHALL leave the files of the last good build. The check SHALL compare the paragraphs, the styles, the italics, the table cells and the pictures of the Word file with the source, the number of each character in the two files, and the text and order of the two reference lists. The check SHALL fail when a file the build read has changed since, and when a file the build wrote has been edited. A table or figure taller than the page SHALL stop the build. The skill SHALL say that the characters are compared by number and not by order.
+One build SHALL write both files, and a build that fails SHALL leave the files of the last good build. The check SHALL compare the paragraphs, the styles, the italics, the table cells and the pictures of the Word file with the source, the text of every paragraph of the Word file with the PDF as it reads, the number of each character in the two files, and the text and order of the two reference lists. A build SHALL stop before it overwrites a file of the last build that somebody has edited. The check SHALL fail when a file the build read, also a file that the layout loads, has changed since, and when a file the build wrote has been edited. A table or figure taller than the page SHALL stop the build. The skill SHALL say that table cells are compared by the number of characters only, and that the italics of the PDF are not compared.
 
 #### Scenario: The source changed after the build
 
@@ -163,7 +163,8 @@ One build SHALL write both files, and a build that fails SHALL leave the files o
 
 | State | Result of the check |
 | --- | --- |
-| both files from the present source | ten passes, no failure |
+| both files from the present source | eleven passes, no failure |
+| a year printed as 1949 in one file and 1994 in the other | a failure that quotes the paragraph |
 | the text, a value, a picture or the layout changed after the build | a failure that asks for a new build and names the file |
 | the Word file or the PDF edited after the build | a failure that names the file |
 | a build that stopped with an error | the files of the last good build, and a failure that asks for a new build |

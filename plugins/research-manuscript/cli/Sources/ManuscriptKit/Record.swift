@@ -21,10 +21,24 @@ struct BuildRecord: Codable, Equatable {
         return Dictionary(uniqueKeysWithValues: Set(m.files + more).map { ($0, Digest.of(project.folder.appendingPathComponent($0))) })
     }
 
+    /// The files of the layout folder that LaTeX read, from its own record of the run.
+    static func loaded(_ project: Project) -> [String: String] {
+        let layout = project.folder.appendingPathComponent("layout").resolvingSymlinksInPath().path + "/", fls = (try? String(contentsOf: project.build.appendingPathComponent("manuscript.fls"), encoding: .utf8)) ?? ""
+        let paths = fls.split(separator: "\n").filter { $0.hasPrefix("INPUT ") }.map { String($0.dropFirst(6)) }.map { URL(fileURLWithPath: $0.hasPrefix("/") ? $0 : project.build.path + "/" + $0).standardizedFileURL.resolvingSymlinksInPath().path }.filter { $0.hasPrefix(layout) }
+        return Dictionary(uniqueKeysWithValues: Set(paths).map { ("layout/" + $0.dropFirst(layout.count), Digest.of(URL(fileURLWithPath: $0))) })
+    }
+
+    /// Files in the build folder that somebody changed there: a co-author may have written in the Word file.
+    static func edited(_ project: Project) -> [String] {
+        let r = (try? Data(contentsOf: project.recordFile)).flatMap { try? JSONDecoder().decode(BuildRecord.self, from: $0) }
+        return [project.docx, project.pdf].filter { FileManager.default.fileExists(atPath: $0.path) && Digest.of($0) != r?.outputs[$0.lastPathComponent] }.map(\.lastPathComponent)
+    }
+
     /// Nil when the files in the build folder come from the present source and nobody changed them.
     static func problem(_ project: Project, _ m: Manuscript) throws -> String? {
         guard let data = try? Data(contentsOf: project.recordFile), let r = try? JSONDecoder().decode(BuildRecord.self, from: data) else { throw ManuscriptError("還沒有產生過，先跑 research-manuscript build") }
-        let now = inputs(project, m)
+        var now = inputs(project, m)
+        for f in r.inputs.keys where now[f] == nil && f.hasPrefix("layout/") { now[f] = Digest.of(project.folder.appendingPathComponent(f)) }      // what the layout file loads
         let changed = Set(now.keys).union(r.inputs.keys).filter { now[$0] != r.inputs[$0] }.sorted()
         if !changed.isEmpty { return "原稿改過了，先重跑 research-manuscript build。改過的：\(changed.joined(separator: "、"))" }
         if r.program != programVersion { return "程式換了版本（\(r.program) → \(programVersion)），先重跑 research-manuscript build" }
