@@ -10,18 +10,23 @@ final class DocxFolder {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent("research-manuscript-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try Shell.run("unzip", ["-q", "-o", docx.path, "-d", folder.path])
-        // The file can come from someone else: a link in it could point anywhere on this computer.
-        for case let u as URL in FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isSymbolicLinkKey]) ?? FileManager.DirectoryEnumerator() where (try? u.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
-            throw ManuscriptError("\(docx.lastPathComponent) 裡有指向別處的連結，不是一般的 Word 檔")
+        // The file can come from someone else: a link in it could point anywhere on this computer. What cannot be looked at stops too.
+        for name in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
+            let type = try FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(name).path)[.type] as? FileAttributeType
+            guard type == .typeRegular || type == .typeDirectory else { throw ManuscriptError("\(docx.lastPathComponent) 裡有不是一般檔案的東西（\(name)），不讀") }
         }
     }
     deinit { try? FileManager.default.removeItem(at: folder) }
 
     func xml(_ path: String) throws -> XMLDocument {
-        let data = (try? Data(contentsOf: folder.appendingPathComponent(path))) ?? Data()
-        // No part of a Word file has a document type; one can load other files or grow without end.
-        if data.range(of: Data("<!DOCTYPE".utf8)) != nil || data.range(of: Data("<!ENTITY".utf8)) != nil { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不是一般的 Word 檔，不讀") }
-        do { return try XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(path)) else { throw ManuscriptError("Word 檔裡沒有 \(path)") }
+        // No part of a Word file has a document type; one can load other files or grow without end. Another encoding could hide it from this search.
+        guard let s = String(data: data, encoding: .utf8), !s.contains("\0"), !s.contains("<!DOCTYPE"), !s.contains("<!ENTITY"),
+              s.range(of: #"^\x{FEFF}?\s*<\?xml[^>]*encoding\s*=\s*["'](?![Uu][Tt][Ff]-8["'])"#, options: .regularExpression) == nil else { throw ManuscriptError("Word 檔裡的 \(path) 不是一般的 UTF-8 XML，不讀") }
+        let doc: XMLDocument
+        do { doc = try XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
+        guard doc.dtd == nil else { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不讀") }
+        return doc
     }
     /// A file that a relationship names, only when it lies inside the Word file.
     func target(_ name: String) -> URL? {

@@ -48,9 +48,8 @@ public enum Bibliography {
     public static func prepare(_ entries: [BibEntry], protectedWords: [String]) throws -> [BibEntry] {
         try entries.map { entry in
             var e = entry
-            // A record is data: LaTeX that reads or writes files, or defines commands, has no place in it.
-            for f in e.fields { if let r = f.value.range(of: #"\\(input|include|openin|openout|read|write|immediate|special|csname|def|edef|gdef|xdef|let|catcode|usepackage|RequirePackage|directlua|verbatiminput|lstinputlisting|includegraphics)(?![A-Za-z])|\^\^"#, options: .regularExpression) { throw ManuscriptError("書目 \(e.key) 的 \(f.name) 有 LaTeX 指令 \(f.value[r])，不該出現在書目裡；到 Akashic 修正") } }
             e.drop(["ANNOTATION", "ABSTRACT", "KEYWORDS", "FILE", "LANGUAGE", "ISSN"])
+            for f in e.fields { if let c = foreignCommand(f.value) { throw ManuscriptError("書目 \(e.key) 的 \(f.name) 有不收的 LaTeX 指令 \(c)；到 Akashic 改成一般文字") } }
             if e.type == "ARTICLE", !["magazine", "newspaper"].contains((e["ENTRYSUBTYPE"] ?? "").lowercased()), let d = e["DATE"], d.range(of: #"^\d{4}-"#, options: .regularExpression) != nil { e.set("DATE", String(d.prefix(4))) }
             if e.type == "SOFTWARE" {
                 if e["PUBLISHER"] == nil, let o = e["ORGANIZATION"] { e.set("PUBLISHER", o) }
@@ -64,6 +63,27 @@ public enum Bibliography {
             }
             return e
         }
+    }
+
+    /// A record is data. Only commands for a letter, an accent, or the look of a word pass, a closed list: LaTeX can also read and write files.
+    static let signs = Set("'\"`^~=.&%#_${}-/, "), commands = Set("""
+        c v u H k r b d t o O l L i j ss ae AE oe OE aa AA dh DH dj DJ th TH ng NG emph textit textbf textsc textup textsuperscript textsubscript mkbibquote mkbibemph
+        textendash textemdash textquoteright textquoteleft textquotedblleft textquotedblright ldots dots textasciitilde textbackslash times
+        alpha beta gamma delta epsilon varepsilon zeta eta theta kappa lambda mu nu xi pi rho sigma tau phi varphi chi psi omega Gamma Delta Theta Lambda Sigma Phi Psi Omega
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
+    static func foreignCommand(_ s: String) -> String? {
+        if s.contains("^^") { return "^^" }
+        var i = s.startIndex
+        while let b = s[i...].firstIndex(of: "\\") {
+            let after = s.index(after: b)
+            guard after < s.endIndex else { return "\\" }
+            let name = s[after...].prefix { $0.isASCII && $0.isLetter }
+            if name.isEmpty { guard signs.contains(s[after]) else { return "\\\(s[after])" }; i = s.index(after: after) } else {
+                guard commands.contains(String(name)) else { return "\\\(name)" }
+                i = name.endIndex
+            }
+        }
+        return nil
     }
 
     static func protect(_ title: String, words: [String]) -> String {

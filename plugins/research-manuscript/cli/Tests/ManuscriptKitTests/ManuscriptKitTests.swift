@@ -211,6 +211,12 @@ func copySample(body: String? = nil) throws -> URL {
         let f = try docx("<!DOCTYPE d [<!ENTITY x SYSTEM \"file://\(secret.path)\">]><w:document \(Self.ns)><w:body><w:p><w:r><w:t>&x;</w:t></w:r></w:p></w:body></w:document>")
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
     }
+    @Test func anotherEncodingIsNotRead() throws {
+        let x = "<?xml version=\"1.0\" encoding=\"UTF-16\"?><!DOCTYPE d [<!ENTITY x \"y\">]><w:document \(Self.ns)/>"
+        let f = try docx("") { try x.data(using: .utf16)!.write(to: $0.appendingPathComponent("word/document.xml")) }
+        #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
+        #expect(throws: ManuscriptError.self) { try Checks.readWord(docx("<?xml version='1.0' encoding='UTF-7'?><w:document \(Self.ns)/>")) }
+    }
     @Test func aLinkOutOfTheFileIsRefused() throws {
         let f = try docx("<w:document \(Self.ns)><w:body/></w:document>") { try FileManager.default.createSymbolicLink(atPath: $0.appendingPathComponent("word/media").path, withDestinationPath: "/etc") }
         #expect(throws: ManuscriptError.self) { try Checks.readWord(f) }
@@ -220,10 +226,10 @@ func copySample(body: String? = nil) throws -> URL {
             try Data("<Relationships><Relationship Id=\"r1\" Target=\"../../../../../../../../etc/hosts\"/></Relationships>".utf8).write(to: $0.appendingPathComponent("word/_rels/document.xml.rels")) }
         #expect(try Checks.readWord(f).pictures == ["missing"])
     }
-    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput"]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
+    @Test(arguments: [#"\input{/etc/hosts}"#, #"\openin1=x"#, "^^5cinput", #"\begin{filecontents}{x}"#, #"\InputIfFileExists{x}{}{}"#, #"\@@input x"#, #"end \"#]) func aRecordCannotHoldLaTeXThatReadsFiles(_ s: String) throws {
         let e = BibEntry(type: "BOOK", key: "a", fields: [("TITLE", "A " + s)]); #expect(throws: ManuscriptError.self) { try Bibliography.prepare([e], protectedWords: []) }
     }
-    @Test func accentsInARecordPass() throws { _ = try Bibliography.prepare([BibEntry(type: "BOOK", key: "a", fields: [("AUTHOR", #"G{\"o}del, K. and Universit\'e, \emph{X}"#)])], protectedWords: []) }
+    @Test func accentsInARecordPass() throws { _ = try Bibliography.prepare([BibEntry(type: "BOOK", key: "a", fields: [("AUTHOR", #"G{\"o}del, K. and Universit\'e, \emph{X} \& \ss{} \c{c} 5\% $\beta$"#)])], protectedWords: []) }
 }
 
 @Suite struct Checking {
