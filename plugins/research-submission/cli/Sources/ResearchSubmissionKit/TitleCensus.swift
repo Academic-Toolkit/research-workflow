@@ -333,7 +333,8 @@ public enum TitleCensus {
         "\(api)/journals/\(issn)/works?" + urlencode([("filter", "type:journal-article"), ("rows", String(rows)), ("cursor", cursor)])
     }
 
-    /// The state of the saved pages; `stuck` is a message when they are incomplete and no further page can complete them.
+    /// The state of the saved pages; `stuck` is a message when they are incomplete and a page after the last cannot
+    /// complete them.
     struct State {
         var folder: String
         var pages: Int
@@ -365,6 +366,12 @@ public enum TitleCensus {
         return (items.map(item(crossref:)), total, message["next-cursor"])
     }
 
+    /// What to do about a short page: the same URL usually gives the whole page, with the same next-cursor.
+    static func fetchAgain(_ size: Int, folder: String) -> String {
+        "Crossref sometimes answers with fewer items: move only this file away and fetch it again (--next-url gives "
+            + "the URL); if it has \(size) items again, move \(folder) away and start from the first page"
+    }
+
     static func savedPages(issn: String, root: String) throws -> State {
         let folder = PyPath.join(root, "title-census", issn)
         var numbered: [Int: String] = [:]
@@ -390,12 +397,14 @@ public enum TitleCensus {
         var cursor: JSONValue? = .string("*")
         var before: String?
         var size = rows
+        var last = folder
         for (n, path) in numbered.sorted(by: { $0.key < $1.key }) {
             let page = try savedPage(path, issn: issn)
             size = page.items.count
+            last = path
             if n < count, size < rows {
-                throw CommandStop(1, "\(path): \(size) items, but every page before the last has \(rows); "
-                    + "move the folder away and start from the first page")
+                throw CommandStop(1, "\(path): \(size) items, but every page before the last has \(rows). "
+                    + fetchAgain(size, folder: folder))
             }
             if state.total == nil {
                 if page.total == 0 {
@@ -413,9 +422,13 @@ public enum TitleCensus {
         let total = state.total ?? 0
         state.complete = missing.isEmpty && read >= total
         if state.complete { return state }
-        if missing.isEmpty, size < rows {
-            state.stuck = "the saved pages hold \(read) of the \(total) works and the last page has fewer than \(rows) items, "
-                + "so no further page completes them: move \(folder) away and start from the first page"
+        let due = min(rows, total - rows * (count - 1))
+        if missing.isEmpty, size < due {
+            state.stuck = "the saved pages hold \(read) of the \(total) works, and \(last) has \(size) of its \(due) items. "
+                + fetchAgain(size, folder: folder)
+        } else if missing.isEmpty, size < rows {
+            state.stuck = "the saved pages hold \(read) of the \(total) works although the last page is not short, "
+                + "so a page may be saved twice: move \(folder) away and start from the first page"
         } else if let before {
             guard let c = cursor?.stringValue, cursorPattern.fullMatch(c) else {
                 let shown: String

@@ -170,37 +170,47 @@ struct TitleCensusTests {
                                                   ("url", .null), ("save_as", .null)]))
     }
 
-    static let notWhole: [(String, [JSONValue], Int32, String)] = [
-        ("an empty list", [.array([])], 1, "page-001.json"),
+    /// What the message says to fetch again.
+    enum Again { case nothing, page, folder }
+
+    static let notWhole: [(String, [JSONValue], Int32, [String], Again)] = [
+        ("an empty list", [.array([])], 1, ["page-001.json"], .nothing),
         ("a file written by --entries",
          [.array([.object([("type", .string("periodical-article")), ("title", .string("Title 0")),
-                           ("doi", .array([.string("10.9999/p0")]))])])], 1, "page-001.json"),
-        ("no total-results", [.object([("message", .object([("items", .array(works(0..<1)))]))])], 1, "total-results"),
+                           ("doi", .array([.string("10.9999/p0")]))])])], 1, ["page-001.json"], .nothing),
+        ("no total-results", [.object([("message", .object([("items", .array(works(0..<1)))]))])], 1, ["total-results"], .nothing),
         ("an error body", [.object([("status", .string("failed")), ("message", .array([.object([("type", .string("x"))])]))])],
-         1, "page-001.json"),
-        ("no works for the ISSN", [response([], total: 0)], 1, "no works"),
+         1, ["page-001.json"], .nothing),
+        ("no works for the ISSN", [response([], total: 0)], 1, ["no works"], .nothing),
         ("a short page before the last", [response(works(0..<1), total: 9999), response(works(1..<2), total: 9999)], 1,
-         "page-001.json"),
-        ("another journal", [response(works(0..<20, issn: "1111-1111"), total: 5000)], 1, "ISSN 0000-0000"),
+         ["page-001.json: 1 items"], .page),
+        ("another journal", [response(works(0..<20, issn: "1111-1111"), total: 5000)], 1, ["ISSN 0000-0000"], .nothing),
+        ("a short first page", [response(works(0..<970), total: 4236)], 3,
+         ["970 of the 4236", "page-001.json has 970 of its 1000"], .page),
+        ("a short last page", [response(works(0..<1000), total: 1236), response(works(1000..<1229), total: 1236)], 3,
+         ["1229 of the 1236", "page-002.json has 229 of its 236"], .page),
         ("page 1 saved again as page 2",
          [response(works(0..<1000), total: 2500), response(works(0..<1000), total: 2500),
-          response(works(2000..<2500), total: 2500)], 3, "1500 of the 2500"),
-        ("an empty second page", [response(works(0..<1000), total: 2500), response([], total: 2500)], 3, "1000 of the 2500"),
+          response(works(2000..<2500), total: 2500)], 3, ["1500 of the 2500"], .folder),
+        ("an empty second page", [response(works(0..<1000), total: 2500), response([], total: 2500)], 3,
+         ["1000 of the 2500", "page-002.json has 0 of its 1000"], .page),
         ("an empty second page that names no works", [response(works(0..<1000), total: 2500), response([], total: 0)], 3,
-         "1000 of the 2500"),
+         ["1000 of the 2500", "page-002.json has 0 of its 1000"], .page),
     ]
 
     // spec-example: choose-title / saved pages that are not the whole journal
     @Test(arguments: notWhole.indices)
     func `saved pages that are not the whole journal`(index: Int) throws {
-        let (label, pages, status, message) = Self.notWhole[index]
+        let (label, pages, status, messages, again) = Self.notWhole[index]
         let cache = try Self.temporaryDirectory()
         for (n, page) in pages.enumerated() { try Self.savePage(cache, "0000-0000", n + 1, page) }
         for nextURL in [false, true] {
             let r = Self.run({ $0.issn = "0000-0000"; $0.json = true; $0.nextURL = nextURL }, cache: cache)
             #expect(r.status == status, "\(label): \(r.stderr)")
             #expect(r.stdout.isEmpty, "\(label)")
-            #expect(r.stderr.contains(message), "\(label): \(r.stderr)")
+            for message in messages { #expect(r.stderr.contains(message), "\(label): \(r.stderr)") }
+            #expect(r.stderr.contains("move only this file away") == (again == .page), "\(label): \(r.stderr)")
+            #expect(r.stderr.contains("start from the first page") == (again != .nothing), "\(label): \(r.stderr)")
         }
         let partial = Self.run({ $0.issn = "0000-0000"; $0.json = true; $0.allowIncomplete = true }, cache: cache)
         if status == 3 {
@@ -208,6 +218,36 @@ struct TitleCensusTests {
         } else {
             #expect(partial.status == 1, "\(label)")
         }
+    }
+
+    // spec-example: choose-title / a short page fetched again
+    @Test(arguments: [false, true])
+    func `a short page fetched again`(nextPageSaved: Bool) throws {
+        let cache = try Self.temporaryDirectory()
+        let folder = cache.appendingPathComponent("title-census/0000-0000")
+        let last = Self.response(Self.works(2000..<2236), total: 2236, cursor: "AoE3")
+        try Self.savePage(cache, "0000-0000", 1, Self.response(Self.works(0..<1000), total: 2236, cursor: "AoE1"))
+        try Self.savePage(cache, "0000-0000", 2, Self.response(Self.works(1000..<1970), total: 2236, cursor: "AoE2"))
+        if nextPageSaved { try Self.savePage(cache, "0000-0000", 3, last) }
+        let stop = Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache)
+        #expect(stop.status == (nextPageSaved ? 1 : 3), "\(stop.stderr)")
+        #expect(stop.stderr.contains("page-002.json"))
+        #expect(stop.stderr.contains("move only this file away"))
+        try FileManager.default.moveItem(at: folder.appendingPathComponent("page-002.json"),
+                                         to: cache.appendingPathComponent("short.json"))
+        let again = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache))
+        #expect(again["url"]?.stringValue?.hasSuffix("cursor=AoE1") == true)
+        #expect(again["save_as"]?.stringValue?.hasSuffix("page-002.json") == true)
+        try Self.savePage(cache, "0000-0000", 2, Self.response(Self.works(1000..<2000), total: 2236, cursor: "AoE2"))
+        if !nextPageSaved {
+            let answer = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache))
+            #expect(answer["url"]?.stringValue?.hasSuffix("cursor=AoE2") == true)
+            #expect(answer["save_as"]?.stringValue?.hasSuffix("page-003.json") == true)
+            try Self.savePage(cache, "0000-0000", 3, last)
+        }
+        let report = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.json = true }, cache: cache))
+        #expect(report["unique_dois"]?.intValue == 2236)
+        #expect(report["complete"] == .bool(true))
     }
 
     // spec-example: choose-title / a page saved twice

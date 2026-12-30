@@ -18,7 +18,8 @@ choose-title 的資料來源。腳本只量、不寫標題，也**不連網**：
                 title-census/<ISSN>/）裡的 page-001.json、page-002.json…。每頁要是整份 Crossref 回應、
                 每篇都屬於這個 ISSN，最後一頁以外都要滿 1000 筆，不符就以 1 結束。不重複的 DOI 數達到
                 第一頁的 total-results 才算完整；沒有頁、不完整或編號有缺時以 3 結束並給出下一頁的
-                網址，--allow-incomplete 才照樣量（報告寫 complete: false）。腳本從不刪除或覆寫頁。
+                網址，--allow-incomplete 才照樣量（報告寫 complete: false）。Crossref 偶爾少給幾筆：
+                筆數不足的頁會被指名，只移開那一頁再抓。腳本從不刪除或覆寫頁。
   --next-url    與 --issn 一起用：印出 total_results、下一頁的網址與存檔路徑（JSON）；完整時後兩者是 null。
   --from-file   讀已取回的 Crossref works 回應（整頁 JSON 或 items 陣列），可重複。
   --from-akashic 讀 `akashic query --journal <刊名> --json` 的輸出。
@@ -341,10 +342,16 @@ def saved_page(path: Path, issn: str) -> tuple:
     return items, total, message.get("next-cursor")
 
 
+def fetch_again(size: int, folder: Path) -> str:
+    """What to do about a short page: the same URL usually gives the whole page, with the same next-cursor."""
+    return (f"Crossref sometimes answers with fewer items: move only this file away and fetch it again (--next-url gives "
+            f"the URL); if it has {size} items again, move {folder} away and start from the first page")
+
+
 def saved_pages(issn: str, root: Path) -> dict:
     """The state of the saved pages of an ISSN: items, total, complete, missing pages, and the next page to fetch.
 
-    `stuck` is a message when the pages are incomplete and no further page can complete them.
+    `stuck` is a message when the pages are incomplete and a page after the last cannot complete them.
     """
     folder = root / "title-census" / issn
     numbered = {}
@@ -366,8 +373,8 @@ def saved_pages(issn: str, root: Path) -> dict:
         items, total, after = saved_page(numbered[n], issn)
         size = len(items)
         if n < count and size < ROWS:
-            raise CensusError(1, f"{numbered[n]}: {size} items, but every page before the last has {ROWS}; "
-                                 f"move the folder away and start from the first page")
+            raise CensusError(1, f"{numbered[n]}: {size} items, but every page before the last has {ROWS}. "
+                                 f"{fetch_again(size, folder)}")
         if state["total"] is None:
             if total == 0:
                 raise CensusError(1, f"{numbered[n]}: Crossref has no works for ISSN {issn}; check the ISSN")
@@ -381,10 +388,13 @@ def saved_pages(issn: str, root: Path) -> dict:
     state["complete"] = not missing and read >= state["total"]
     if state["complete"]:
         return state
-    if not missing and size < ROWS:
-        state["stuck"] = (f"the saved pages hold {read} of the {state['total']} works and the last page has fewer than "
-                          f"{ROWS} items, so no further page completes them: move {folder} away and start from the "
-                          f"first page")
+    due = min(ROWS, state["total"] - ROWS * (count - 1))
+    if not missing and size < due:
+        state["stuck"] = (f"the saved pages hold {read} of the {state['total']} works, and {numbered[count]} has {size} of "
+                          f"its {due} items. {fetch_again(size, folder)}")
+    elif not missing and size < ROWS:
+        state["stuck"] = (f"the saved pages hold {read} of the {state['total']} works although the last page is not short, "
+                          f"so a page may be saved twice: move {folder} away and start from the first page")
     elif before is not None and not (isinstance(cursor, str) and CURSOR_RE.fullmatch(cursor)):
         raise CensusError(1, f"{before}: next-cursor {cursor!r} does not have the expected shape")
     state["cursor"] = cursor

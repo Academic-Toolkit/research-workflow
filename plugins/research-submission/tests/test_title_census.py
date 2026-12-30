@@ -180,22 +180,27 @@ class SavedPages(unittest.TestCase):
     def test_saved_pages_that_are_not_the_whole_journal(self) -> None:
         entry = {"type": "periodical-article", "title": "Title 0", "doi": ["10.9999/p0"]}
         cases = [
-            ("an empty list", [[]], 1, "page-001.json"),
-            ("a file written by --entries", [[entry]], 1, "page-001.json"),
-            ("no total-results", [{"message": {"items": works(0, 1)}}], 1, "total-results"),
-            ("an error body", [{"status": "failed", "message": [{"type": "x"}]}], 1, "page-001.json"),
-            ("no works for the ISSN", [response([], 0)], 1, "no works"),
+            ("an empty list", [[]], 1, ["page-001.json"], None),
+            ("a file written by --entries", [[entry]], 1, ["page-001.json"], None),
+            ("no total-results", [{"message": {"items": works(0, 1)}}], 1, ["total-results"], None),
+            ("an error body", [{"status": "failed", "message": [{"type": "x"}]}], 1, ["page-001.json"], None),
+            ("no works for the ISSN", [response([], 0)], 1, ["no works"], None),
             ("a short page before the last", [response(works(0, 1), 9999), response(works(1, 2), 9999)], 1,
-             "page-001.json"),
-            ("another journal", [response(works(0, 20, "1111-1111"), 5000)], 1, "ISSN 0000-0000"),
+             ["page-001.json: 1 items"], "page"),
+            ("another journal", [response(works(0, 20, "1111-1111"), 5000)], 1, ["ISSN 0000-0000"], None),
+            ("a short first page", [response(works(0, 970), 4236)], 3,
+             ["970 of the 4236", "page-001.json has 970 of its 1000"], "page"),
+            ("a short last page", [response(works(0, 1000), 1236), response(works(1000, 1229), 1236)], 3,
+             ["1229 of the 1236", "page-002.json has 229 of its 236"], "page"),
             ("page 1 saved again as page 2",
              [response(works(0, 1000), 2500), response(works(0, 1000), 2500), response(works(2000, 2500), 2500)], 3,
-             "1500 of the 2500"),
-            ("an empty second page", [response(works(0, 1000), 2500), response([], 2500)], 3, "1000 of the 2500"),
+             ["1500 of the 2500"], "folder"),
+            ("an empty second page", [response(works(0, 1000), 2500), response([], 2500)], 3,
+             ["1000 of the 2500", "page-002.json has 0 of its 1000"], "page"),
             ("an empty second page that names no works", [response(works(0, 1000), 2500), response([], 0)], 3,
-             "1000 of the 2500"),
+             ["1000 of the 2500", "page-002.json has 0 of its 1000"], "page"),
         ]
-        for label, pages, status, message in cases:
+        for label, pages, status, messages, again in cases:
             with self.subTest(pages=label), tempfile.TemporaryDirectory() as cache:
                 for number, page in enumerate(pages, 1):
                     save_page(cache, "0000-0000", number, page)
@@ -203,13 +208,44 @@ class SavedPages(unittest.TestCase):
                     result = run("--issn", "0000-0000", option, cache=cache)
                     self.assertEqual(result.returncode, status, option + result.stdout[:300] + result.stderr)
                     self.assertEqual(result.stdout, "")
-                    self.assertIn(message, result.stderr)
+                    for message in messages:
+                        self.assertIn(message, result.stderr)
+                    self.assertEqual("move only this file away" in result.stderr, again == "page", result.stderr)
+                    self.assertEqual("start from the first page" in result.stderr, again is not None, result.stderr)
                     self.assertNotIn("Traceback", result.stderr)
                 partial = run("--issn", "0000-0000", "--allow-incomplete", "--json", cache=cache)
                 if status == 3:
                     self.assertIs(json.loads(partial.stdout)["complete"], False)
                 else:
                     self.assertEqual(partial.returncode, 1)
+
+    # spec-example: choose-title / a short page fetched again
+    def test_a_short_page_fetched_again(self) -> None:
+        full = [response(works(0, 1000), 2236, "AoE1"), response(works(1000, 2000), 2236, "AoE2"),
+                response(works(2000, 2236), 2236, "AoE3")]
+        short = response(works(1000, 1970), 2236, "AoE2")
+        for label, saved, status, after in (("the last page saved", [full[0], short], 3, "page-003.json"),
+                                            ("a page before the last", [full[0], short, full[2]], 1, None)):
+            with self.subTest(short=label), tempfile.TemporaryDirectory() as cache:
+                for number, page in enumerate(saved, 1):
+                    save_page(cache, "0000-0000", number, page)
+                stop = run("--issn", "0000-0000", "--next-url", cache=cache)
+                self.assertEqual(stop.returncode, status, stop.stderr)
+                self.assertIn("page-002.json", stop.stderr)
+                self.assertIn("move only this file away", stop.stderr)
+                (Path(cache) / "title-census" / "0000-0000" / "page-002.json").rename(Path(cache) / "short.json")
+                again = json.loads(run("--issn", "0000-0000", "--next-url", cache=cache).stdout)
+                self.assertRegex(again["url"], r"cursor=AoE1$")
+                self.assertTrue(again["save_as"].endswith("page-002.json"))
+                save_page(cache, "0000-0000", 2, full[1])
+                if after:
+                    answer = json.loads(run("--issn", "0000-0000", "--next-url", cache=cache).stdout)
+                    self.assertRegex(answer["url"], r"cursor=AoE2$")
+                    self.assertTrue(answer["save_as"].endswith(after))
+                    save_page(cache, "0000-0000", 3, full[2])
+                report = json.loads(run("--issn", "0000-0000", "--json", cache=cache).stdout)
+                self.assertEqual(report["unique_dois"], 2236)
+                self.assertIs(report["complete"], True)
 
     # spec-example: choose-title / a page saved twice
     def test_a_page_saved_twice(self) -> None:
@@ -386,7 +422,7 @@ class Skill(unittest.TestCase):
         for word in ("title_census.py", "--next-url", "--from-akashic", "--entries", "--skip-dois",
                      "safari-browser", "web-access.md", "--like", "dry run", "--tier exact", "--citekey",
                      "--limit 1", "--library", "English", "push", "total_results", "95%", "mktemp -d",
-                     "resolve-venues"):
+                     "resolve-venues", "只移開那一頁"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
         self.assertNotIn("api.crossref.org", text)
