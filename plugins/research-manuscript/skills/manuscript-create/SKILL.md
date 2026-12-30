@@ -1,6 +1,6 @@
 ---
 name: manuscript-create
-description: 把專案裡現有的材料（研究假設、分析輸出、表、圖、筆記、書目）寫成一份完整的 APA 7 稿件，Word 與 PDF 由同一份內容產生，並核對兩份相同。使用者說「把這些結果寫成一篇文章」「寫成 APA 稿件」「幫我把手稿整理成 APA」「manuscript-create apa」「做一份 Word 跟 PDF 的稿件」「write this up as an APA manuscript」，或分析做完要開始寫稿時使用。也用於：共同作者交回 Word 之後列出改了哪裡；選定期刊後，依 submit-to 的核對結果改稿或另出期刊格式。期刊的規定由 submit-to 查；只排論證順序用 flow，依綱要或命題帳本一次寫一段用 propositions。不代為投稿。
+description: 把專案裡現有的材料（研究假設、分析輸出、表、圖、筆記、書目）寫成一份完整的 APA 7 稿件，Word 與 PDF 由同一份內容產生，並核對兩份相同。使用者說「把這些結果寫成一篇文章」「寫成 APA 稿件」「幫我把手稿整理成 APA」「manuscript-create apa」「做一份 Word 跟 PDF 的稿件」「write this up as an APA manuscript」，或分析做完要開始寫稿時使用。也用於：共同作者交回 Word 之後列出改了哪裡；選定期刊後，依 submit-to 的核對結果改稿或另出期刊格式。期刊的規定由 submit-to 查；病例報告用 case-report；只排論證順序用 flow，依綱要或命題帳本一次寫一段用 propositions。不代為投稿。
 ---
 
 # manuscript-create：從現有材料到一份 APA 7 稿件
@@ -38,7 +38,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 "$RM" doctor
 ```
 
-有一項打 ✗ 就停下來，把缺的工具與來源告訴使用者，不用別的方法代替。
+有一項打 ✗ 就停下來，把缺的工具與來源告訴使用者，不用別的方法代替。打 `·` 的不影響產生，照它說的處理。
 
 ## Step 2：盤點材料
 
@@ -59,7 +59,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 "$RM" init manuscript --template "${CLAUDE_PLUGIN_ROOT}/skills/manuscript-create/template"
 ```
 
-改 `manuscript.json` 的 `title`（APA 的 title case：第一個字、四個字母以上的字與其他主要的字大寫）與 `runningHead`（最多 50 個字元，照平常大小寫寫，印出來會全部大寫）。材料裡沒有定題目時，先擬一個，告訴使用者是你擬的。`sections` 是節的檔案與順序，可以增刪。
+改 `manuscript.json` 的 `title`（APA 的 title case：第一個字、四個字母以上的字與其他主要的字大寫）與 `runningHead`（最多 50 個字元，照平常大小寫寫，印出來會全部大寫）。材料裡沒有定題目時，先擬一個，告訴使用者是你擬的。作者與單位寫在 `sections/00-title-page.md`。`sections` 是節的檔案與順序，可以增刪。
 
 ## Step 4：接上分析輸出
 
@@ -84,9 +84,9 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 |---|---|
 | 有材料 | 寫成正文 |
 | 沒有材料，但知道這一節要講什麼 | `::: outline`，一行一個要點；不編內容，不寫成看起來完成的段落 |
-| 內容只有某一個人知道 | `::: blank 姓名`，寫清楚要他補什麼；使用者自己還沒做完的寫 `::: todo 使用者的姓名` |
+| 內容只有某一個人知道 | `::: blank 姓名`（姓名用英文字母寫，稿件的字型沒有中文），寫清楚要他補什麼；使用者自己還沒做完的寫 `::: todo 使用者的姓名` |
 
-正文的寫法是一個封閉的清單，寫了別的，程式會停下來並指出檔名與行號：
+正文的寫法只有這些，常見的別種寫法（Markdown、HTML、LaTeX）會讓程式停下來並指出檔名與行號：
 
 | 寫法 | 印成 |
 |---|---|
@@ -103,7 +103,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 | `::: center`、`::: noindent`、`::: outline`、`::: blank 誰`、`::: todo 誰` … `:::` | 置中、不縮排（摘要）、綱要、留白、待辦 |
 | `<!-- 一行 -->` | 註解，不印 |
 
-註解要自己占一行。不支援粗體、條列、連結、數學式、HTML 與 Markdown 表格。被當成這些寫法的一般符號，前面加反斜線（`\_`、`\$`、`\<`）。
+註解要自己占一行。不支援粗體、條列、連結、註腳、上標與下標的記號、數學式、HTML 與 Markdown 表格；上標直接打 ² 這類字。被當成這些寫法的一般符號，前面加反斜線（`\_`、`\$`、`\<`）。
 
 文字規則（時態、人稱、統計符號、標題、標點）看 `che-axiom-systems:apa7-style`，本檔不重寫。要先排論證順序時用 `flow:flow-draft`；使用者已經有綱要或命題帳本時，正文由 `propositions` 寫，再放進 `sections/`。
 
@@ -126,7 +126,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
    {"lee2018": {"authors": "Lee & Kim", "year": "2018", "reference": "Lee, A., & Kim, B. (Eds.). (2018). *Handbook of minds*. Example Press."}}
    ```
 
-   三個欄位都可以省略。寫錯的話 `check` 過不了，因為 PDF 不讀這個檔。書目資料本身錯，改 Akashic，不寫在這裡。
+   三個欄位都可以省略。同姓的不同作者，APA 要加名字縮寫：在 `authors` 寫 `F. F. Chen`。寫錯的話 `check` 過不了，因為 PDF 不讀這個檔。書目資料本身錯，改 Akashic，不寫在這裡。
 6. 標題轉成句首大寫時，專有名詞會變小寫。程式認得出縮寫與已是句首大寫的標題；每字大寫的標題認不出來，把要保留的詞加進 `manuscript.json` 的 `protectedWords`。
 
 ## Step 7：產生、核對、看版面
@@ -146,7 +146,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
   ```
 
   表或圖落在一句話中間時，把 `::: table`、`::: figure` 那一行移到別的段落之後。
-- 報告裡照實說核對到哪裡：Word 的每一段都在 PDF 裡照原字序找過，段落之間的先後沒有比；表格的格子只比字元次數，不比位置；PDF 的斜體沒有比。
+- 報告裡照實說核對到哪裡：Word 的每一段都在 PDF 裡逐行照原字序找過，段落之間的先後沒有比；表格的格子只比字元次數，不比位置；PDF 的斜體沒有比。
 
 ### 交給共同作者，再收回來
 
@@ -165,7 +165,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 1. 載入 `research-submission:submit-to`，它讀期刊的紀錄、到官網重新確認，並拿稿件對照，分成已滿足、未滿足、要人判斷三類。它不改稿。
 2. 未滿足的由本 skill 改：
    - 內容的要求（摘要字數、必要的聲明、章節順序）改 `sections/`。只有這本期刊才要的章節另開檔案，不動 APA 用的那一份。
-   - 版面與引用格式的要求（行號、編號式引用）加一個格式：在 `manuscript.json` 的 `formats` 加一項，指定版面檔與 `sections` 的順序；版面檔從 `layout/apa.tex` 複製後改，引用樣式改 `biblatex` 的 `style`。期刊給的 `.cls`、`.bst` 等檔案也放在 `layout/`，直接寫檔名就找得到。
+   - 版面與引用格式的要求（行號、編號式引用）加一個格式：在 `manuscript.json` 的 `formats` 加一項，指定版面檔與 `sections` 的順序；版面檔從 `layout/apa.tex` 複製後改，引用樣式改 `biblatex` 的 `style`。期刊給的 `.cls`、`.sty` 等檔案也放在 `layout/`，直接寫檔名就找得到。書目只由 biblatex 與 biber 排：期刊給的 `.bst` 用不上，要找對應的 biblatex 樣式；規定要用 natbib 或 BibTeX 的 `.cls` 不支援，告訴使用者。版面檔等於程式，產生 PDF 時會執行，所以只用期刊官網或 CTAN 的檔，不用別人轉寄的。
 
    ```bash
    "$RM" build manuscript --format 期刊

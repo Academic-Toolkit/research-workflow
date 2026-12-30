@@ -5,6 +5,8 @@ public struct Snapshot: Codable, Equatable, Sendable {
     public struct Paragraph: Codable, Equatable, Sendable { public var id: String; public var style: String; public var text: String; public var italic: [String] }
     public var paragraphs: [Paragraph] = []
     public var cells: [String] = []
+    /// The words in italics of every cell. Missing in a snapshot of an older version.
+    public var cellItalic: [[String]]?
     /// A digest of every picture in order, and the text of the page header. Missing in a snapshot of an older version.
     public var pictures: [String]?
     public var header: String?
@@ -28,7 +30,7 @@ public struct WordRenderer {
     public init(references: [RenderedReference], runningHead: String = "") {
         self.references = Dictionary(uniqueKeysWithValues: references.map { ($0.key, $0) })
         ordered = references.sorted()
-        snapshot.header = runningHead.uppercased(); snapshot.pictures = []
+        snapshot.header = runningHead.uppercased(); snapshot.pictures = []; snapshot.cellItalic = []
     }
 
     func runs(_ parts: [Inline]) throws -> [Run] {
@@ -95,10 +97,10 @@ public struct WordRenderer {
     private mutating func table(_ t: Table) throws {
         try paragraph([Run(text: t.label, italic: false)], "TableNumber"); try paragraph(runs(t.title), "TableTitle")
         let prefix = TableMetrics.isWide(t) ? "Wide" : "Table"
-        var cells: [String] = []
+        var cells: [String] = [], italic: [[String]] = []
         func cell(_ lines: [([Run], String)]) -> [[String: Any]] {
             lines.map { rs, style in
-                let text = rs.map(\.text).joined(); cells.append(text)
+                let text = rs.map(\.text).joined(); cells.append(text); italic.append(rs.filter(\.italic).map(\.text))
                 var d: [String: Any] = ["paragraph": ["text": text.isEmpty ? "\u{00A0}" : text, "styleId": prefix + style]]
                 if rs.contains(where: \.italic) { d["runs"] = rs.map(json) }
                 return d
@@ -111,7 +113,7 @@ public struct WordRenderer {
         }
         let body = try t.rows.map { row in try row.enumerated().map { j, c in cell([(try runs(c.text), j > 0 ? "Cell" : c.indented ? "Indent" : "Stub")]) } }
         try operation("appendTable", ["table": ["rows": t.rows.count + 1, "columns": t.header.count, "richCells": [head] + body]])
-        snapshot.cells += cells
+        snapshot.cells += cells; snapshot.cellItalic? += italic
         try note(t.note)
     }
 }

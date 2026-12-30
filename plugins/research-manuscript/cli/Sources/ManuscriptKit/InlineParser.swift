@@ -58,11 +58,12 @@ public enum InlineParser {
 
     /// Markup of other languages. It is not read here, so it would be printed as it stands; the writer has to see it.
     static let unknown: [(pattern: String, name: String)] = [
-        (#"\[(?!cite: \S)\s*[Cc][Ii][Tt][Ee]\b"#, "還沒讀過的來源要寫成 [cite: 說明]"), (#"\]\("#, "不支援連結"), (#"(?<![A-Za-z0-9_])_[^_\s](?:[^_]*[^_\s])?_(?![A-Za-z0-9_])|__"#, "斜體寫成 *文字*，不用底線"),
-        (#"\$[A-Za-z\\]([^$]*[^\s$])?\$(?![A-Za-z0-9])"#, "不支援 LaTeX 的數學式"), (#"<!--|</?(a|b|i|u|s|p|em|strong|sub|sup|br|hr|div|span|img|code|pre|table|t[rdh]|[uo]l|li|h[1-6]|blockquote|center|font)(\s[^<>]*)?/?>"#, "不支援 HTML；註解要自己占一行"), (#"&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]{2,});"#, "不支援 HTML 的字元代碼，直接打那個字"),
-        ("`", "不支援反引號"), ("~~", "不支援刪除線"), ("--", "破折號直接打 – 或 —"), ("<<|>>|,,", "這個寫法 LaTeX 會換成別的符號"), (#"^[=*_]{3,}$"#, "不支援分隔線"),
+        (#"\[(?!cite: \S)\s*[Cc][Ii][Tt][Ee]\b"#, "還沒讀過的來源要寫成 [cite: 說明]"), (#"\]\(|\[(?!@|cite: )[^\[\]]*\]\[(?!@|cite: )"#, "不支援連結"), (#"\[\^"#, "不支援註腳"), (#"(?<![A-Za-z0-9_])_[^_\s](?:[^_]*[^_\s])?_(?![A-Za-z0-9_])|__"#, "斜體寫成 *文字*，不用底線"),
+        (#"\$[^\s$]([^$]*[^\s$])?\$(?![A-Za-z0-9])"#, "不支援 LaTeX 的數學式"), (#"(?i)<!--|<!doctype|</[a-z][^<>]*>|<[a-z][a-z0-9]*(\s[^<>]*)?/>|<[a-z][a-z0-9]*\s+[a-z-]+=[^<>]*>|<(a|b|i|u|s|p|q|em|strong|small|mark|del|ins|cite|sub|sup|br|hr|div|span|section|article|img|figure|figcaption|code|pre|table|caption|thead|tbody|t[rdh]|[uod]l|li|d[td]|h[1-6]|blockquote|center|font)>"#, "不支援 HTML；註解要自己占一行"), (#"&(#\d+|#x[0-9A-Fa-f]+|[A-Za-z]{2,});"#, "不支援 HTML 的字元代碼，直接打那個字"),
+        ("`", "不支援反引號"), ("~~", "不支援刪除線"), (#"\^[^\s^]+\^|(?<!\S)~[^\s~]+~|(?<=\w)~[^\s~]+~(?=\w|$)"#, "不支援上標與下標；直接打 ² 或 ₂ 這類字"), ("==", "不支援螢光標記"), ("--", "破折號直接打 – 或 —"), ("<<|>>|,,", "這個寫法 LaTeX 會換成別的符號"), (#"^[=*_]{3,}$"#, "不支援分隔線"),
     ]
     public static func rejectUnknown(_ s: String, place: String) throws {
+        if let r = s.range(of: #"<https?://[^\s<>]*>"#, options: .regularExpression) { throw ManuscriptError("\(place)：網址兩邊不加角括號：\(String(s[r].prefix(40)))") }
         // An address keeps its signs, and a sign after a backslash is the writer's own.
         let s = s.replacingOccurrences(of: #"https?://\S+|\\."#, with: "x", options: .regularExpression)
         for u in unknown { if let r = s.range(of: u.pattern, options: .regularExpression) { throw ManuscriptError("\(place)：\(u.name)：\(String(s[r].prefix(40)))") } }

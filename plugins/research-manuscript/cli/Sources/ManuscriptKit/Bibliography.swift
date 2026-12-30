@@ -147,7 +147,9 @@ public struct RenderedReference: Equatable, Comparable, Sendable {
         self.key = key; self.authors = authors; self.year = year; self.reference = reference; self.order = order.isEmpty ? [Self.fold(InlineParser.plain(reference))] : order
     }
     public static func < (a: RenderedReference, b: RenderedReference) -> Bool { a.order.lexicographicallyPrecedes(b.order) }
-    static func fold(_ s: String) -> String { s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " } }
+    /// Letters that are no accented form of another one, and stand with it in the alphabet of the reference list.
+    static let kin: [(String, String)] = [("ø", "o"), ("ł", "l"), ("đ", "d"), ("ð", "d"), ("æ", "ae"), ("œ", "oe"), ("ß", "ss")]
+    static func fold(_ s: String) -> String { kin.reduce(s.lowercased()) { $0.replacingOccurrences(of: $1.0, with: $1.1) }.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).lowercased().filter { $0.isLetter || $0.isNumber || $0 == " " } }
     static func names(of e: BibEntry) -> [String] {
         var names: [String] = [], depth = 0, name = ""
         for w in (e["AUTHOR"] ?? e["EDITOR"] ?? "").components(separatedBy: " ") {

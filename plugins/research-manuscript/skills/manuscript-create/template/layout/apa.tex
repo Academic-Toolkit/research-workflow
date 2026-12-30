@@ -19,6 +19,7 @@
 \usepackage{csquotes}
 \usepackage[style=apa, backend=biber]{biblatex}   % 書目從 Akashic 匯出，處理後寫成 references.bib
 \addbibresource{references.bib}
+\DeclareDelimAlias[cite]{finalnamedelim}[parencite]{finalnamedelim}   % {@key} 用在括號裡：兩位作者之間是 &，不是 and
 \setlength{\bibhang}{0.5in}
 \setlength{\bibitemsep}{0pt}
 \usepackage[hidelinks]{hyperref}

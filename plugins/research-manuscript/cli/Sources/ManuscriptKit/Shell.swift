@@ -11,10 +11,10 @@ public struct Shell {
         p.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 }
         p.standardOutput = pipe; p.standardError = errors; p.standardInput = FileHandle.nullDevice
         try p.run()
-        // Both pipes are drained, so a tool that writes a lot cannot block.
+        // Both pipes are drained, so a tool that writes a lot cannot block. On a thread of its own: the shared ones can all be waiting here.
         nonisolated(unsafe) var errorData = Data()
         let group = DispatchGroup(); group.enter()
-        DispatchQueue.global().async { errorData = errors.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        Thread.detachNewThread { errorData = errors.fileHandleForReading.readDataToEndOfFile(); group.leave() }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit(); group.wait()
         if p.terminationStatus != 0, !allowFailure {
@@ -37,4 +37,19 @@ public struct Shell {
         ("unzip", "讀 Word", "系統內建"),
         ("zip", "寫 Word", "系統內建"),
     ]
+
+    /// What the tools need besides themselves. Without the first a build stops; the other two are said, and the work can go on.
+    public static func extras() -> [(name: String, there: Bool, needed: Bool, use: String, source: String)] {
+        let style = has("kpsewhich") && !((try? run("kpsewhich", ["apa.bbx"], allowFailure: true))?.text ?? "").isEmpty
+        return [("biblatex-apa", style, true, "PDF 的 APA 引用格式", "TeX Live 或 MacTeX 的 biblatex-apa 套件"),
+                ("Times New Roman", has("xelatex") && hasFont("Times New Roman"), false, "版面檔用的字型", "系統字型；沒有的話，改 layout/apa.tex 的字型再產生"),
+                ("soffice", has("soffice"), false, "把 Word 轉成 PDF 看版面", "LibreOffice；沒有的話，用 Word 打開來看")]
+    }
+    static func hasFont(_ name: String) -> Bool {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("research-manuscript-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: d) }
+        guard (try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)) != nil,
+              (try? Data("\\documentclass{article}\\usepackage{fontspec}\\begin{document}\\IfFontExistsTF{\(name)}{\\typeout{FONT-IS-THERE}}{}x\\end{document}".utf8).write(to: d.appendingPathComponent("f.tex"))) != nil else { return false }
+        return (try? run("xelatex", ["-interaction=batchmode", "-no-shell-escape", "f.tex"], in: d, allowFailure: true)) != nil && ((try? String(contentsOf: d.appendingPathComponent("f.log"), encoding: .utf8)) ?? "").contains("\nFONT-IS-THERE")
+    }
 }

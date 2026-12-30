@@ -12,7 +12,8 @@ public struct Finding: Equatable, Sendable {
 
 public enum Checks {
     /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `N = 120`.
-    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d)(?= ?[=<>≤≥])"#)
+    /// Also `t(118) = 2.31` and `R² = .12`; `b` only before a number, because "group b = girls" is a sentence. Greek letters are not in italics.
+    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])((M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d)(?=²?(\([^()]*\))?[ \x{A0}]?[=<>≤≥])|b(?=[ \x{A0}]?[=<>≤≥][ \x{A0}]?[−-]?[.\d]))"#)
     /// `p=.04`, `p <.001`: APA puts a space on both sides of the sign.
     static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ²)(\([^)]*\))?([=<>≤≥] ?| [=<>≤≥])(?=[−.\d])\S{0,6}"#)
 
@@ -84,7 +85,7 @@ public enum Checks {
 
     struct WordText {
         struct Paragraph { var id: String; var style: String; var text: String; var italic: [String] }
-        var paragraphs: [Paragraph]; var cells: [String]; var pictures: [String]; var headers: [String]
+        var paragraphs: [Paragraph]; var cells: [String]; var cellItalic: [[String]]; var pictures: [String]; var headers: [String]
         var remarks: [(kind: String, who: String, text: String)]                            // comments, footnotes, endnotes
     }
     static func readWord(_ docx: URL) throws -> WordText {
@@ -92,6 +93,7 @@ public enum Checks {
         func attribute(_ e: XMLElement?, _ name: String) -> String { e?.attribute(forName: name)?.stringValue ?? "" }
         func child(_ e: XMLElement?, _ name: String) -> XMLElement? { (e?.children ?? []).lazy.compactMap { $0 as? XMLElement }.first { $0.name == name } }
         func isItalic(_ run: XMLElement) -> Bool { DocxPatcher.descendants(run, "w:i").contains { !["0", "false"].contains($0.attribute(forName: "w:val")?.stringValue ?? "1") } }
+        func italics(_ p: XMLElement) -> [String] { DocxPatcher.descendants(p, "w:r").filter(isItalic).map(DocxPatcher.text) }
         // Paragraphs outside tables, also those in a content control or in tracked text.
         func paragraphs(_ n: XMLNode?) -> [XMLElement] {
             (n?.children ?? []).flatMap { c -> [XMLElement] in
@@ -102,7 +104,7 @@ public enum Checks {
         var ps: [WordText.Paragraph] = [], joins = false
         for p in paragraphs(child(doc.rootElement(), "w:body")) {
             let properties = child(p, "w:pPr")
-            let one = WordText.Paragraph(id: attribute(p, "w14:paraId").uppercased(), style: attribute(child(properties, "w:pStyle"), "w:val"), text: DocxPatcher.text(p), italic: DocxPatcher.descendants(p, "w:r").filter(isItalic).map(DocxPatcher.text))
+            let one = WordText.Paragraph(id: attribute(p, "w14:paraId").uppercased(), style: attribute(child(properties, "w:pStyle"), "w:val"), text: DocxPatcher.text(p), italic: italics(p))
             // A tracked deletion of the paragraph mark joins the next paragraph to this one.
             // When its text went too, the paragraph is gone and the next one keeps its own place.
             if joins, ps[ps.count - 1].text.trimmingCharacters(in: .whitespaces).isEmpty { ps[ps.count - 1] = one } else if joins { ps[ps.count - 1].text += one.text; ps[ps.count - 1].italic += one.italic } else { ps.append(one) }
@@ -118,7 +120,10 @@ public enum Checks {
         }
         let rows = DocxPatcher.descendants(doc, "w:trPr").filter { child($0, "w:del") != nil }.count
         if rows > 0 { remarks.append(("追蹤修訂", "", "刪掉表格的 \(rows) 列")) }
-        return WordText(paragraphs: ps, cells: try DocxPatcher.all(doc, "//w:tbl//w:tc/w:p").map(DocxPatcher.text), pictures: pictures, headers: headers, remarks: remarks)
+        let embedded = DocxPatcher.descendants(doc, "w:altChunk").count
+        if embedded > 0 { remarks.append(("嵌進來的文件", "", "\(embedded) 份，內容沒有比，請直接看 Word")) }
+        let cells = try DocxPatcher.all(doc, "//w:tbl//w:tc/w:p")
+        return WordText(paragraphs: ps, cells: cells.map(DocxPatcher.text), cellItalic: cells.map(italics), pictures: pictures, headers: headers, remarks: remarks)
     }
 
     public static func run(_ project: Project, final: Bool) throws -> [Finding] {
@@ -142,6 +147,8 @@ public enum Checks {
 
         if !m.typedNumbers.isEmpty { out.append(Finding(.note, "正文有 \(m.typedNumbers.count) 個手打的數字，逐一對回來源：" + m.typedNumbers.map { "\($0.text)（\($0.place)）" }.joined(separator: "、"))) }
         let level: Finding.Level = final ? .fail : .note
+        let unnamed = [(m.config.title, "Title of the Manuscript in Title Case", "title"), (m.config.runningHead, "Short title", "runningHead")].filter { $0.0 == $0.1 }.map(\.2)
+        if !unnamed.isEmpty { out.append(Finding(level, "manuscript.json 的 \(unnamed.joined(separator: "、")) 還是範本的字")) }
         if !m.openItems.isEmpty { out.append(Finding(level, "還沒寫完的有 \(m.openItems.count) 處：" + OpenKind.allCases.map { k in "\(k.rawValue) \(m.openItems.filter { $0.kind == k }.count)" }.joined(separator: "、"))) }
         if !m.missingSources.isEmpty { out.append(Finding(level, "還沒讀過全文的引用有 \(m.missingSources.count) 處：" + m.missingSources.joined(separator: "；"))) }
         return out
@@ -155,7 +162,7 @@ public enum Checks {
         guard fresh.snapshot == want else { return [Finding(.fail, "原稿改過了，先重跑 research-manuscript build")] }
 
         let nb = { (s: String) in s.replacingOccurrences(of: "\u{00A0}", with: "") }
-        let same = word.paragraphs.map(\.text) == want.paragraphs.map(\.text) && word.paragraphs.map(\.italic) == want.paragraphs.map(\.italic) && word.paragraphs.map(\.style) == want.paragraphs.map(\.style) && word.cells.map(nb) == want.cells.map(nb)
+        let same = word.paragraphs.map(\.text) == want.paragraphs.map(\.text) && word.paragraphs.map(\.italic) == want.paragraphs.map(\.italic) && word.paragraphs.map(\.style) == want.paragraphs.map(\.style) && word.cells.map(nb) == want.cells.map(nb) && word.cellItalic == want.cellItalic ?? word.cellItalic
         out.append(same ? Finding(.pass, "Word 的 \(want.paragraphs.count) 段與表格 \(want.cells.count) 格都和原稿相同，斜體與樣式也相同") : Finding(.fail, "Word 的段落、斜體、樣式或表格和原稿不同"))
         let figures = m.blocks.filter { if case .figure = $0 { return true } else { return false } }.count
         out.append(word.pictures == want.pictures && word.headers.contains { $0.contains("PAGE") && $0.contains(want.header ?? "") } ? Finding(.pass, "Word 有 \(figures) 張圖、頁首短標題與頁碼") : Finding(.fail, "Word 的圖不對（有 \(word.pictures.count) 張，應有 \(figures) 張），或缺頁首"))
@@ -170,7 +177,11 @@ public enum Checks {
         let bad = Set(a.keys).union(b.keys).filter { a[$0] != b[$0] }.sorted()
         out.append(bad.isEmpty ? Finding(.pass, "PDF 與 Word 的字元相同（\(a.values.reduce(0, +)) 個，含表格）") : Finding(.fail, "PDF 與 Word 的字元次數不同：" + bad.prefix(12).map { "「\($0)」PDF \(a[$0] ?? 0)／Word \(b[$0] ?? 0)" }.joined(separator: "；")))
         // The count does not see 1994 printed as 1949, so every paragraph is looked for in the PDF, letter by letter. The order of the paragraphs is not compared: tables and figures move.
-        let whole = squash(body.joined()), astray = want.paragraphs.filter { !holds(whole, squash($0.text)) }
+        let whole = squash(body.joined()), labels = m.blocks.compactMap { b -> String? in switch b { case .table(let t): t.label; case .figure(let f): f.label; default: nil } }
+        var printed = PrintedLines(body, labels: labels), lost = Set<Int>()
+        // The longest first: a heading that reads like one line of a paragraph must not take that line.
+        for (i, p) in want.paragraphs.enumerated().sorted(by: { $0.element.text.count > $1.element.text.count }) where !printed.take(p.text) { lost.insert(i) }
+        let astray = lost.sorted().map { want.paragraphs[$0] }
         out.append(astray.isEmpty ? Finding(.pass, "Word 的每一段，都在 PDF 裡照原字序找到（段落之間的先後沒有比）") : Finding(.fail, "這幾段在 PDF 裡照原字序找不到：" + astray.prefix(5).map { "\n    " + $0.text.prefix(200) }.joined()))
         let refs = want.paragraphs.filter { $0.style == "Reference" }.map(\.text)
         if !refs.isEmpty {
@@ -184,18 +195,28 @@ public enum Checks {
         return out
     }
 
-    /// The paragraph stands in the text, whole or cut by a page, a table or a figure: at most four pieces, none so short that a changed year could be one.
-    static func holds(_ text: String, _ paragraph: String) -> Bool {
-        var rest = Substring(paragraph), pieces = 0
-        while !rest.isEmpty {
-            if text.contains(rest) { return pieces == 0 || rest.count >= 12 }
-            pieces += 1
-            var low = 0, high = rest.count
-            while high - low > 1 { let mid = (low + high) / 2; if text.contains(rest.prefix(mid)) { low = mid } else { high = mid } }
-            guard low >= 12, pieces < 4 else { return false }
-            rest = rest.dropFirst(low)
+    /// The lines of the PDF. A paragraph of the Word file takes whole lines that follow each other, and leaves them only where a table or a figure begins.
+    /// No line is taken twice, so a sentence cannot be put together from words that stand in another order.
+    struct PrintedLines {
+        let lines: [String]; let labels: Set<String>
+        var taken = Set<Int>()
+        init(_ page: [String], labels: [String]) { lines = page.map(squash).filter { !$0.isEmpty }; self.labels = Set(labels.map(squash)) }
+
+        mutating func take(_ paragraph: String) -> Bool {
+            let p = squash(paragraph)
+            if p.isEmpty { return true }
+            for start in lines.indices where fits(start, p[...]) { if let found = follow(start, p[...]) { taken.formUnion(found); return true } }
+            return false
         }
-        return true
+        private func fits(_ i: Int, _ rest: Substring) -> Bool { !taken.contains(i) && rest.hasPrefix(lines[i]) }
+        private func follow(_ i: Int, _ rest: Substring) -> [Int]? {
+            if rest.isEmpty { return [] }
+            guard i < lines.count else { return nil }
+            if fits(i, rest), let more = follow(i + 1, rest.dropFirst(lines[i].count)) { return [i] + more }
+            guard labels.contains(lines[i]) else { return nil }
+            for j in (i + 1)..<max(lines.count, i + 1) where fits(j, rest) { if let more = follow(j + 1, rest.dropFirst(lines[j].count)) { return [j] + more } }
+            return nil
+        }
     }
 
     static func currentReferences(_ project: Project, _ m: Manuscript) throws -> [RenderedReference] {
@@ -214,12 +235,21 @@ public enum Comparison {
     public static func run(returned: URL, snapshot: URL) throws -> [String] {
         guard let data = try? Data(contentsOf: snapshot) else { throw ManuscriptError("讀不到送出那一版的 snapshot.json：\(snapshot.lastPathComponent)") }
         let sent = try JSONDecoder().decode(Snapshot.self, from: data), word = try Checks.readWord(returned)
-        var out = word.remarks.map { "＃ \($0.kind)\($0.who.isEmpty ? "" : "（\($0.who)）")\n  \($0.text)" }
+        var out = word.remarks.map { "＃ \($0.kind)\($0.who.isEmpty ? "" : "（\(shown($0.who))）")\n  \(shown($0.text))" }
         if let p = sent.pictures {
             if p.count != word.pictures.count { out.append("！ 圖的張數變了：原稿 \(p.count) 張，回傳 \(word.pictures.count) 張") } else { for i in p.indices where p[i] != word.pictures[i] { out.append("！ 第 \(i + 1) 張圖換過，或存檔時被重新壓縮，請看 Word") } }
         }
-        if let h = sent.header, !h.isEmpty, !word.headers.contains(where: { $0.contains(h) }) { out.append("！ 頁首短標題不是送出時的「\(h)」") }
+        // The header as this program writes it: the short title, the page number, and the field that counts the pages.
+        if let h = sent.header, !h.isEmpty, !word.headers.contains(where: { $0.range(of: "^\\s*\(NSRegularExpression.escapedPattern(for: h))\\s*[0-9]*\\s*(PAGE\\b.*)?$", options: .regularExpression) != nil }) { out.append("！ 頁首不是送出時的「\(h)」加頁碼") }
         return out + compare(sent: sent, paragraphs: word.paragraphs.map { ($0.id, $0.text) }, cells: word.cells)
+    }
+
+    /// Text of the returned file as it can stand in the report: on one line, so that it cannot look like a line of the report, and without signs that move the cursor or turn the text around.
+    static func shown(_ s: String) -> String {
+        s.unicodeScalars.map { c -> String in
+            if c.properties.isWhitespace { return " " }
+            return [.control, .format].contains(c.properties.generalCategory) ? "〔U+\(String(c.value, radix: 16, uppercase: true))〕" : String(c)
+        }.joined()
     }
 
     static func compare(sent: Snapshot, paragraphs: [(id: String, text: String)], cells: [String]) -> [String] {
@@ -229,20 +259,26 @@ public enum Comparison {
         let byID = Dictionary(source.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { a, _ in a })
         // Word keeps the id of a paragraph that was edited; a pasted one is found by its text.
         var match = back.map { p in byID[p.id].flatMap { used.insert($0).inserted ? $0 : nil } }
+        // LibreOffice drops every id. Then a paragraph that is new, in the place of one that is gone, is that one rewritten.
+        let nameless = back.allSatisfy { byID[$0.id] == nil }
         for (i, p) in back.enumerated() where match[i] == nil { match[i] = source.indices.first { !used.contains($0) && trim(source[$0].text) == trim(p.text) }; if let k = match[i] { used.insert(k) } }
+        if nameless { for i in back.indices where match[i] == nil {
+            guard let k = i == 0 ? 0 : match[i - 1].map({ $0 + 1 }), k < source.count, !used.contains(k), i + 1 == back.count ? k + 1 == source.count : match[i + 1] == k + 1 else { continue }
+            match[i] = k; used.insert(k)
+        } }
         let kept = longestRise(match.compactMap { $0 })                                       // the fewest paragraphs that explain a new order
         for (i, p) in back.enumerated() {
             if let k = match[i] {
-                if !kept.contains(k) { changed += 1; out.append("⇅ 搬動了一段，現在接在「\(i > 0 ? String(trim(back[i - 1].text).prefix(40)) : "文件開頭")」之後\n  原稿：\(source[k].text)") }
+                if !kept.contains(k) { changed += 1; out.append("⇅ 搬動了一段，現在接在「\(i > 0 ? shown(String(trim(back[i - 1].text).prefix(40))) : "文件開頭")」之後\n  原稿：\(source[k].text)") }
             }
-            guard let k = match[i] else { added += 1; out.append("＋ 新增，接在「\(i > 0 ? String(trim(back[i - 1].text).prefix(40)) : "文件開頭")」之後\n  回傳：\(trim(p.text))"); continue }
+            guard let k = match[i] else { added += 1; out.append("＋ 新增，接在「\(i > 0 ? shown(String(trim(back[i - 1].text).prefix(40))) : "文件開頭")」之後\n  回傳：\(shown(trim(p.text)))"); continue }
             if trim(p.text) == trim(source[k].text) { untouched.insert(k); continue }
-            changed += 1; out.append("～ 改了一段（\(source[k].style)）\n  原稿：\(source[k].text)\n  回傳：\(trim(p.text))")
+            changed += 1; out.append("～ 改了一段（\(source[k].style)）\n  原稿：\(source[k].text)\n  回傳：\(shown(trim(p.text)))")
         }
         let gone = source.indices.filter { !used.contains($0) }
         out += gone.map { "－ 刪掉一段（\(source[$0].style)）\n  原稿：\(source[$0].text)" }
         if cells.count != sent.cells.count { out.append("！ 表格的格數變了：原稿 \(sent.cells.count) 格，回傳 \(cells.count) 格，請直接看 Word") } else {
-            for (i, (a, b)) in zip(sent.cells, cells).enumerated() where trim(a) != trim(b) { changed += 1; out.append("～ 改了表格第 \(i + 1) 格\n  原稿：\(trim(a))\n  回傳：\(trim(b))") }
+            for (i, (a, b)) in zip(sent.cells, cells).enumerated() where trim(a) != trim(b) { changed += 1; out.append("～ 改了表格第 \(i + 1) 格\n  原稿：\(trim(a))\n  回傳：\(shown(trim(b)))") }
         }
         let blanks = source.indices.filter { source[$0].style == "Blank" }
         out.append("合計：改了 \(changed) 處，新增 \(added) 段，刪掉 \(gone.count) 段；留白 \(blanks.count) 段裡還有 \(blanks.filter(untouched.contains).count) 段沒動。只改格式的地方不會列出來")

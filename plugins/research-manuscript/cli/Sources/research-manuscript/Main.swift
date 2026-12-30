@@ -18,6 +18,7 @@ struct ResearchManuscript: ParsableCommand {
         func run() throws {
             var missing = false
             for t in Shell.tools { let ok = Shell.has(t.name); missing = missing || !ok; print("\(ok ? "✓" : "✗") \(t.name)：\(t.use)\(ok ? "" : "；沒有安裝，來源是 \(t.source)")") }
+            for e in Shell.extras() { missing = missing || (e.needed && !e.there); print("\(e.there ? "✓" : e.needed ? "✗" : "·") \(e.name)：\(e.use)\(e.there ? "" : "；沒有，來源是 \(e.source)")") }
             if missing { throw ExitCode.failure }
         }
     }

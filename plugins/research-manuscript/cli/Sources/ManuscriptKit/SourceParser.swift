@@ -27,7 +27,9 @@ public struct SourceParser {
         guard let data = try? Data(contentsOf: url) else { throw ManuscriptError("讀不到 manuscript.json：\(folder.lastPathComponent)。先跑 research-manuscript init") }
         var config: Config
         do { config = try JSONDecoder().decode(Config.self, from: data) } catch { throw ManuscriptError("manuscript.json 的格式不對：\(error)") }
+        config.runningHead = config.runningHead.split(whereSeparator: \.isWhitespace).joined(separator: " ")      // LaTeX prints two spaces as one
         if config.runningHead.count > 50 { throw ManuscriptError("頁首短標題有 \(config.runningHead.count) 個字元，APA 最多 50") }
+        for f in config.formats.values { for p in [f.layout] + f.sections where p.hasPrefix("/") || p.hasPrefix("~") || p.split(separator: "/").contains("..") { throw ManuscriptError("manuscript.json 只能放稿件資料夾裡的檔案：\(p)") } }
         if config.formats["apa"] == nil { throw ManuscriptError("manuscript.json 的 formats 沒有 apa") }
         config.runningHead = InlineParser.curlQuotes(config.runningHead)
         return config
@@ -61,7 +63,7 @@ public struct SourceParser {
         func note(_ t: String?, _ place: String) { typed += Self.numbers(in: t ?? "").map { TypedNumber(text: $0, place: place) } }
         for (raw, place) in raws {
             switch raw {
-            case .title: blocks.append(.title(try inline(config.title, "manuscript.json 的 title")))
+            case .title: note(config.title, "manuscript.json 的 title"); blocks.append(.title(try inline(config.title, "manuscript.json 的 title")))
             case .references: blocks.append(.references)
             case .newPage: blocks.append(.newPage)
             case .lines(let n): blocks.append(.emptyLines(n))
@@ -154,7 +156,7 @@ public struct SourceParser {
     }
 
     static func rejectBlockMarkup(_ line: String, _ at: String) throws {
-        if line.range(of: #"^([-+*] |\d{1,2}[.)] |> (?!\d)|```|\||!\[|#+(\s|$))"#, options: .regularExpression) != nil { throw ManuscriptError("\(at)：不支援條列、引言、程式碼與 Markdown 表格，標題也不能放在 ::: 區塊裡：\(line.prefix(40))") }
+        if line.range(of: #"^([-+*] |\d{1,2}[.)] |[a-z]\) |: |> (?!\d)|```|\||!\[|#+(\s|$)|[-=]{2,}$)"#, options: .regularExpression) != nil { throw ManuscriptError("\(at)：不支援條列、引言、程式碼、底線標題與 Markdown 表格，標題也不能放在 ::: 區塊裡：\(line.prefix(40))") }
     }
 
     func scan(_ file: String) throws -> [(Raw, String)] {

@@ -4,16 +4,18 @@ public enum LatexRenderer {
     static let colors: [OpenKind: String] = [.blank: "openblank", .todo: "opentodo", .outline: "openoutline"]
 
     public static func escape(_ s: String) -> String {
-        var out = ""
-        for c in s {
+        var out = "", previous: Unicode.Scalar?
+        // Scalar by scalar, as LaTeX reads it: a percent sign with an accent on it is one Swift character that is no percent sign.
+        for c in s.unicodeScalars {
+            defer { previous = c }
             switch c {
             case "\\": out += "\\textbackslash{}"
             case "%", "&", "#", "_", "$", "{", "}": out += "\\\(c)"
             case "~": out += "\\textasciitilde{}"
             case "^": out += "\\textasciicircum{}"
             case "\u{00A0}": out += "~"
-            case "-", "<", ">", ",", "'", "`": out += (out.last == c ? "{}" : "") + String(c)       // LaTeX joins two of them into another sign
-            default: out.append(c)
+            case "-", "<", ">", ",", "'", "`": out += (previous == c ? "{}" : "") + String(c)       // LaTeX joins two of them into another sign
+            default: out.unicodeScalars.append(c)
             }
         }
         return out
@@ -32,7 +34,8 @@ public enum LatexRenderer {
                 let command = c.form == .bare ? "\\cite" : "\\parencite"
                 if c.items.allSatisfy({ $0.locator == nil }) { return "\(command){\(keys)}" }
                 if c.items.count == 1 { return "\(command)[{\(escape(c.items[0].locator!))}]{\(keys)}" }
-                return command + "s" + c.items.map { ($0.locator.map { "[{\(escape($0))}]" } ?? "") + "{\($0.key)}" }.joined()
+                // The command takes brackets and braces as long as they come, so the text behind it is held off.
+                return command + "s" + c.items.map { ($0.locator.map { "[{\(escape($0))}]" } ?? "") + "{\($0.key)}" }.joined() + "\\relax{}"
             }
         }.joined()
     }

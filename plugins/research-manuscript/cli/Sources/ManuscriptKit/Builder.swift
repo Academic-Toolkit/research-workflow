@@ -14,6 +14,7 @@ public struct Project {
     public var docx: URL { build.appendingPathComponent("manuscript.docx") }
     public var snapshotFile: URL { build.appendingPathComponent("snapshot.json") }
     var recordFile: URL { build.appendingPathComponent("record.json") }
+    var nextRecord: URL { build.appendingPathComponent("record.next.json") }
 
     public func parse() throws -> Manuscript { try SourceParser(folder: folder).parse(format: format) }
 
@@ -55,7 +56,10 @@ public struct Project {
     public func buildAll() throws -> Report {
         let fm = FileManager.default, final = build
         let edited = BuildRecord.edited(self)
-        guard edited.isEmpty else { throw ManuscriptError("\(final.lastPathComponent)/ 的 \(edited.joined(separator: "、")) 在產生之後被改過，重跑會蓋掉。先把它搬到別的地方，再用 compare 看改了哪裡") }
+        guard edited.isEmpty else {
+            let names = "\(final.lastPathComponent)/ 的 \(edited.joined(separator: "、"))"
+            throw ManuscriptError(BuildRecord.read(recordFile) == nil ? "\(names) 沒有產生紀錄（record.json），看不出有沒有人改過。不需要就刪掉，需要就先搬走，再重跑" : "\(names) 在產生之後被改過，重跑會蓋掉。先把它搬到別的地方，再用 compare 看改了哪裡")
+        }
         // A build that was killed leaves its folder.
         for old in (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] where old.lastPathComponent.range(of: #"^\.build.*-[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}$"#, options: .regularExpression) != nil {
             if let d = try? old.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, Date().timeIntervalSince(d) > 3600 { try? fm.removeItem(at: old) }
@@ -67,7 +71,10 @@ public struct Project {
         var report = try work.write()
         try fm.createDirectory(at: final, withIntermediateDirectories: true)
         // Only the files made here are replaced; whatever else the user keeps in the folder stays.
-        for f in try fm.contentsOfDirectory(atPath: stage.path).sorted() {
+        // Until the last one is in place, `nextRecord` says that the new ones are ours, so a build stopped halfway can run again.
+        try? fm.removeItem(at: nextRecord); try fm.copyItem(at: work.recordFile, to: nextRecord)
+        defer { try? fm.removeItem(at: nextRecord) }
+        for f in try fm.contentsOfDirectory(atPath: stage.path).sorted(by: { ($0 == "record.json" ? 1 : 0, $0) < ($1 == "record.json" ? 1 : 0, $1) }) {
             let to = final.appendingPathComponent(f)
             do {
                 if fm.fileExists(atPath: to.path) { try fm.removeItem(at: to) }
@@ -80,6 +87,8 @@ public struct Project {
 
     private func write() throws -> Report {
         try Self.require(["xelatex", "biber", "pdfinfo"] + (format == "apa" ? ["macdoc", "unzip", "zip"] : []))
+        // The state of the source before it is read. A build takes half a minute, and a file saved meanwhile would be in one output and not in the other.
+        let before = BuildRecord.inputs(self, try parse()).merging(BuildRecord.layouts(self)) { a, _ in a }
         let m = try parse(), entries = try references(m)
         guard m.citedKeys.isEmpty || m.blocks.contains(.references) else { throw ManuscriptError("有引用，但稿件裡沒有 ::: references") }
         try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
@@ -103,8 +112,10 @@ public struct Project {
         warnings += try latex(m, rank)
         let pages = Int(try Shell.run("pdfinfo", [pdf.path]).text.split(separator: "\n").first { $0.hasPrefix("Pages:") }?.split(separator: " ").last.map(String.init) ?? "") ?? 0
         let outputs = Dictionary(uniqueKeysWithValues: (wrote + (format == "apa" ? [snapshotFile] : [])).map { ($0.lastPathComponent, Digest.of($0)) })
+        let inputs = BuildRecord.inputs(self, m).merging(BuildRecord.loaded(self)) { a, _ in a }, moved = inputs.filter { before[$0.key] != $0.value }.keys.sorted()
+        guard moved.isEmpty else { throw ManuscriptError("產生的時候原稿被改了（\(moved.joined(separator: "、"))），再跑一次 build") }
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try e.encode(BuildRecord(inputs: BuildRecord.inputs(self, m).merging(BuildRecord.loaded(self)) { a, _ in a }, outputs: outputs)).write(to: recordFile)
+        try e.encode(BuildRecord(inputs: inputs, outputs: outputs)).write(to: recordFile)
         return Report(manuscript: m, pages: pages, warnings: warnings, wrote: wrote)
     }
 
@@ -140,7 +151,7 @@ public struct Project {
         // A character the font does not have is dropped without an error: a minus sign that goes turns −.16 into .16.
         let lost = lines.filter { $0.lowercased().contains("missing character") }
         guard lost.isEmpty else { throw ManuscriptError("PDF 有字型印不出的字元：\n" + Set(lost).sorted().prefix(5).joined(separator: "\n")) }
-        let undefined = lines.filter { $0.contains("undefined") && $0.contains("Warning") }
+        let undefined = lines.filter { $0.contains("undefined") && $0.contains("Warning") && !$0.contains("Font Warning") }
         guard undefined.isEmpty else { throw ManuscriptError("PDF 有對不上的引用或標籤：\n" + undefined.prefix(5).joined(separator: "\n")) }
         // What is taller than the page is cut off at its foot.
         let cut = lines.filter { l in

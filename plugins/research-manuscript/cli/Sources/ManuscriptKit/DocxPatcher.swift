@@ -6,15 +6,30 @@ import FoundationXML
 /// A Word file unpacked into a temporary folder.
 final class DocxFolder {
     let folder: URL
+    /// Bytes: of the whole file unpacked, and of one part that is read as XML. Levels: a part deeper than this would run the program out of stack.
+    static let largest = 500_000_000, largestPart = 50_000_000, deepest = 256
     init(_ docx: URL) throws {
-        folder = FileManager.default.temporaryDirectory.appendingPathComponent("research-manuscript-\(UUID().uuidString)")
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Shell.run("unzip", ["-q", "-o", docx.path, "-d", folder.path])
-        // The file can come from someone else: a link in it could point anywhere on this computer. What cannot be looked at stops too.
-        for name in try FileManager.default.subpathsOfDirectory(atPath: folder.path) {
-            let type = try FileManager.default.attributesOfItem(atPath: folder.appendingPathComponent(name).path)[.type] as? FileAttributeType
-            guard type == .typeRegular || type == .typeDirectory else { throw ManuscriptError("\(docx.lastPathComponent) 裡有不是一般檔案的東西（\(name)），不讀") }
+        let fm = FileManager.default, name = docx.lastPathComponent
+        folder = fm.temporaryDirectory.appendingPathComponent("research-manuscript-\(UUID().uuidString)")
+        // For this user alone: on Linux the temporary folder is shared.
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        // Under a plain name, because unzip reads brackets in a file name as a pattern: for `reply[1].docx` it opens `reply1.docx`.
+        let copy = folder.appendingPathExtension("zip")
+        guard let data = try? Data(contentsOf: docx) else { throw ManuscriptError("讀不到 \(name)") }
+        defer { try? fm.removeItem(at: copy) }
+        try data.write(to: copy); try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+        // The file can come from someone else, and a small one can unpack into one that fills the disk.
+        let sizes = try Shell.run("unzip", ["-Zt", copy.path]).text
+        guard let said = sizes.range(of: #"[0-9]+(?= bytes uncompressed)"#, options: .regularExpression).flatMap({ Int(sizes[$0]) }), said <= Self.largest else { throw ManuscriptError("\(name) 解開之後超過 \(Self.largest / 1_000_000) MB，或看不出大小，不讀") }
+        try Shell.run("unzip", ["-q", "-o", copy.path, "-d", folder.path])
+        // A link in it could point anywhere on this computer. What cannot be looked at stops too.
+        var total = 0
+        for part in try fm.subpathsOfDirectory(atPath: folder.path) {
+            let a = try fm.attributesOfItem(atPath: folder.appendingPathComponent(part).path), type = a[.type] as? FileAttributeType
+            guard type == .typeRegular || type == .typeDirectory else { throw ManuscriptError("\(name) 裡有不是一般檔案的東西（\(part)），不讀") }
+            if type == .typeRegular { total += (a[.size] as? NSNumber)?.intValue ?? 0 }
         }
+        guard total <= Self.largest else { throw ManuscriptError("\(name) 解開之後超過 \(Self.largest / 1_000_000) MB，不讀") }
     }
     deinit { try? FileManager.default.removeItem(at: folder) }
 
@@ -22,14 +37,40 @@ final class DocxFolder {
     func optionalXML(_ path: String) throws -> XMLDocument? { FileManager.default.fileExists(atPath: folder.appendingPathComponent(path).path) ? try xml(path) : nil }
     func xml(_ path: String) throws -> XMLDocument {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent(path)) else { throw ManuscriptError("Word 檔裡沒有 \(path)") }
+        guard data.count <= Self.largestPart else { throw ManuscriptError("Word 檔裡的 \(path) 超過 \(Self.largestPart / 1_000_000) MB，不讀") }
         // No part of a Word file has a document type; one can load other files or grow without end. Another encoding could hide it from this search.
         guard let s = String(data: data, encoding: .utf8), !s.contains("\0"), !s.contains("<!DOCTYPE"), !s.contains("<!ENTITY"),
               s.range(of: #"^\x{FEFF}?\s*<\?xml[^>]*encoding\s*=\s*["'](?![Uu][Tt][Ff]-8["'])"#, options: .regularExpression) == nil else { throw ManuscriptError("Word 檔裡的 \(path) 不是一般的 UTF-8 XML，不讀") }
+        guard Self.depth(data) <= Self.deepest else { throw ManuscriptError("Word 檔裡的 \(path) 巢狀超過 \(Self.deepest) 層，不讀") }
         let doc: XMLDocument
         do { doc = try XMLDocument(data: data, options: [.nodePreserveWhitespace, .nodeLoadExternalEntitiesNever]) } catch { throw ManuscriptError("Word 檔裡的 \(path) 讀不出來：\(error.localizedDescription)") }
-        // Not `doc.dtd`: on Linux, Foundation stops the program when a document has none.
-        guard doc.children?.contains(where: { $0.kind == .DTDKind }) != true else { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不讀") }
+        // On Linux, Foundation stops the program when `dtd` is asked of a document that has none; on macOS the children do not show it.
+        #if canImport(FoundationXML)
+        let typed = doc.children?.contains { $0.kind == .DTDKind } == true
+        #else
+        let typed = doc.dtd != nil
+        #endif
+        guard !typed else { throw ManuscriptError("Word 檔裡的 \(path) 有 DOCTYPE，不讀") }
         return doc
+    }
+    /// How deep the elements lie in each other, counted in the text: the parser itself runs out of stack on a file made for that.
+    static func depth(_ data: Data) -> Int {
+        let s = [UInt8](data); var i = 0, now = 0, most = 0
+        func at(_ word: String) -> Bool { let w = Array(word.utf8); return i + w.count <= s.count && s[i..<(i + w.count)].elementsEqual(w) }
+        func skip(to end: String) { while i < s.count, !at(end) { i += 1 } }
+        while i < s.count {
+            guard s[i] == UInt8(ascii: "<") else { i += 1; continue }
+            if at("<!--") { i += 4; skip(to: "-->"); continue }
+            if at("<![CDATA[") { skip(to: "]]>"); continue }
+            if at("<?") { skip(to: "?>"); continue }
+            let closes = at("</"); var quote: UInt8?
+            while i < s.count, quote != nil || s[i] != UInt8(ascii: ">") {
+                if s[i] == quote { quote = nil } else if quote == nil, s[i] == UInt8(ascii: "\"") || s[i] == UInt8(ascii: "'") { quote = s[i] }
+                i += 1
+            }
+            if closes { now -= 1 } else if s[i - 1] != UInt8(ascii: "/") { now += 1; most = max(most, now) }
+        }
+        return most
     }
     /// A file that a relationship names, only when it lies inside the Word file.
     func target(_ name: String) -> URL? {
@@ -74,7 +115,11 @@ public enum DocxPatcher {
     static func text(_ node: XMLNode) -> String {
         (node.children ?? []).map { c -> String in
             guard let t = c as? XMLElement, t.name != "w:moveFrom", t.name != "w:pPr" else { return "" }      // a passage a reviewer moved is not counted twice
-            if t.name == "w:noBreakHyphen" { return "-" }; if ["w:tab", "w:br", "w:cr"].contains(t.name) { return " " }
+            if t.name == "w:noBreakHyphen" { return "-" }
+            if t.name == "w:softHyphen" { return "\u{00AD}" }
+            // Word's Insert Symbol: the character has a number in a font of its own, so it is shown as one.
+            if t.name == "w:sym" { return "〔符號 \(t.attribute(forName: "w:font")?.stringValue ?? "") \(t.attribute(forName: "w:char")?.stringValue ?? "")〕" }
+            if ["w:tab", "w:br", "w:cr"].contains(t.name) { return " " }
             if t.name != "w:t" && t.name != "m:t" { return text(t) }
             if let s = t.stringValue, !s.isEmpty { return s }
             // Foundation keeps a text of spaces alone but does not report it; its own XML shows it.
