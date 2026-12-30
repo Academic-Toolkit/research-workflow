@@ -1,0 +1,17 @@
+{
+  "name": "research-manuscript",
+  "version": "0.1.0",
+  "description": "寫稿階段：把現有的材料（研究假設、分析輸出、表、圖、書目）寫成一份完整的 APA 7 稿件，Word 與 PDF 由同一份內容產生。引用的文獻先收進 Akashic，PDF 用 biblatex-apa、Word 用 macdoc 排。選定期刊後搭配 submit-to 調整。",
+  "author": {
+    "name": "Che Cheng"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "manuscript",
+    "apa",
+    "word",
+    "latex",
+    "citations"
+  ]
+}

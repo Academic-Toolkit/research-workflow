@@ -1,0 +1,20 @@
+{
+  "name": "manuscript",
+  "title": "Title of the Manuscript in Title Case",
+  "runningHead": "Short title",
+  "protectedWords": [],
+  "formats": {
+    "apa": {
+      "layout": "layout/apa.tex",
+      "sections": [
+        "sections/00-title-page.md",
+        "sections/01-abstract.md",
+        "sections/02-introduction.md",
+        "sections/03-method.md",
+        "sections/04-results.md",
+        "sections/05-discussion.md",
+        "sections/06-references.md"
+      ]
+    }
+  }
+}

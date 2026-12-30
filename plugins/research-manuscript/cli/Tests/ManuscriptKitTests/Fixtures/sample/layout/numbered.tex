@@ -1,0 +1,19 @@
+% A made-up journal format: numbered references and line numbers.
+\documentclass[12pt, letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace, booktabs, graphicx, xcolor, float, placeins, lineno}
+\usepackage{csquotes}
+\usepackage[style=numeric-comp, backend=biber]{biblatex}
+\addbibresource{references.bib}
+\definecolor{openblank}{HTML}{0000FF}
+\definecolor{opentodo}{HTML}{A0522D}
+\definecolor{openoutline}{HTML}{555555}
+\input{meta.tex}
+\setcounter{secnumdepth}{0}
+\doublespacing
+\linenumbers
+\begin{document}
+\input{body.tex}
+\end{document}

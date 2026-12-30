@@ -1,0 +1,34 @@
+{
+ "title": "Words Recalled by Group",
+ "header": [
+  "Group",
+  "*n*",
+  "*M*",
+  "*SD*",
+  "Difference|[95% CI]"
+ ],
+ "rows": [
+  [
+   "All",
+   "120",
+   "11.52",
+   "3.10",
+   ""
+  ],
+  [
+   "> Nap",
+   "60",
+   "12.17",
+   "3.02",
+   "1.30\\* [0.19, 2.41]"
+  ],
+  [
+   "> Awake",
+   "60",
+   "10.87",
+   "3.05",
+   "Reference"
+  ]
+ ],
+ "note": "The difference is the mean of the nap group minus the mean of the group that stayed awake [@rosseel2012]. \\**p* < .05."
+}
