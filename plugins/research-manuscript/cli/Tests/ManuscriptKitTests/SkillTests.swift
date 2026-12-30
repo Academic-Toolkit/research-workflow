@@ -35,12 +35,12 @@ private func step(_ n: Int) throws -> String {
         let heads = try skill().components(separatedBy: "\n").filter { $0.hasPrefix("## Step ") }.map { $0.prefix { $0 != "：" } }
         #expect(heads == (1...8).map { "## Step \($0)" })
     }
-    @Test(arguments: [(1, "就停下來"), (1, "不用別的方法代替"), (8, "送出由作者本人做"),
+    @Test(arguments: [(1, "che-axiom-systems:apa7-style"), (1, "就停下來"), (1, "不用別的方法代替"), (8, "送出由作者本人做"),
                       // spec-example: manuscript-create / References
                       (6, "akashic-mcp:akashic-bootstrap"), (6, "同意後才寫入"), (6, "書目的錯改在 Akashic"), (6, "[cite: 說明]"),
                       // spec-example: manuscript-create / Journal format
                       (8, "選定期刊後才做"), (8, "research-submission:submit-to"), (8, "它不改稿"), (8, "期刊格式只產生 PDF"),
-                      (7, "PDF 的斜體"), (7, "snapshot.json"), (5, "不編內容")])
+                      (7, "PDF 的斜體"), (7, "mkdir -p 看"), (7, "snapshot.json"), (5, "不編內容")])
     func aStepSays(_ n: Int, _ words: String) throws { #expect(try step(n).contains(words), "step \(n) does not say 「\(words)」") }
 
     /// Every directive in the skill's table is one the program knows, and the reverse.

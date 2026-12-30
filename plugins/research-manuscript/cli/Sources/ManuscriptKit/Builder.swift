@@ -80,6 +80,8 @@ public struct Project {
 
     private func write() throws -> Report {
         try Self.require(["xelatex", "biber", "pdfinfo"] + (format == "apa" ? ["macdoc", "unzip", "zip"] : []))
+        // Fingerprints first, then the text: a file saved while the programs run is not in the outputs, so it must count as changed.
+        let inputs = BuildRecord.inputs(self, try parse()), layoutFiles = BuildRecord.layoutFiles(self)
         let m = try parse(), entries = try references(m)
         guard m.citedKeys.isEmpty || m.blocks.contains(.references) else { throw ManuscriptError("有引用，但稿件裡沒有 ::: references") }
         try FileManager.default.createDirectory(at: build, withIntermediateDirectories: true)
@@ -104,7 +106,7 @@ public struct Project {
         let pages = Int(try Shell.run("pdfinfo", [pdf.path]).text.split(separator: "\n").first { $0.hasPrefix("Pages:") }?.split(separator: " ").last.map(String.init) ?? "") ?? 0
         let outputs = Dictionary(uniqueKeysWithValues: (wrote + (format == "apa" ? [snapshotFile] : [])).map { ($0.lastPathComponent, Digest.of($0)) })
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        try e.encode(BuildRecord(inputs: BuildRecord.inputs(self, m).merging(BuildRecord.loaded(self)) { a, _ in a }, outputs: outputs)).write(to: recordFile)
+        try e.encode(BuildRecord(inputs: inputs.merging(BuildRecord.loaded(self, before: layoutFiles)) { a, _ in a }, outputs: outputs)).write(to: recordFile)
         return Report(manuscript: m, pages: pages, warnings: warnings, wrote: wrote)
     }
 

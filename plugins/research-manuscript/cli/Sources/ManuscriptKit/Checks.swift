@@ -11,8 +11,8 @@ public struct Finding: Equatable, Sendable {
 }
 
 public enum Checks {
-    /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `N = 120`.
-    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d)(?= ?[=<>≤≥])"#)
+    /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `t(118) = 2.31`, `R² = .12`. The p of `ηp²` is a subscript, not a statistic.
+    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p(?!²)|r|R|t|F|z|df|d)(?=²?(\([^)]*\))? ?[=<>≤≥])"#)
     /// `p=.04`, `p <.001`: APA puts a space on both sides of the sign.
     static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ²)(\([^)]*\))?([=<>≤≥] ?| [=<>≤≥])(?=[−.\d])\S{0,6}"#)
 
@@ -46,9 +46,14 @@ public enum Checks {
                     for i in c.items {
                         guard let e = entries.first(where: { $0.key == i.key }), let v = e["VERSION"] else { continue }
                         let name = (e["TITLE"] ?? "").replacingOccurrences(of: "[{}]", with: "", options: .regularExpression).split(whereSeparator: { ": ".contains($0) }).first.map(String.init) ?? "R"
-                        let number = #"(\d+(?:[.\-]\d+)*)"#, dotted = #"(\d+(?:[.\-]\d+)+)"#
+                        let number = #"(\d+(?:[.\-]\d+)*)"#, dotted = #"(?:[Vv]ersion |(?<![A-Za-z])v)(\d++(?:[.\-]\d++)++)"#
+                        let software = "(?<![A-Za-z])" + NSRegularExpression.escapedPattern(for: name), kinds = "(?:(?:the|R|statistical|software|package|program|language) )*"
+                        // A version belongs to what is named before it: "R (version 4.6.2) with the lavaan package [@key]" gives none of lavaan. Where the text does not name the software, every version counts.
+                        let named = before.range(of: software + "(?![A-Za-z])", options: .regularExpression)
+                        var found = named.map { versions(String(before[$0.upperBound...]), dotted + "(?! of )") } ?? versions(before, dotted)
+                        found += versions(before, "\(dotted) of \(kinds)\(software)(?![A-Za-z]| package)")
                         // "version 3 of the questionnaire" is not the software: a whole number counts only after its name or right before the citation.
-                        var found = versions(before, "(?:[Vv]ersion |(?<![A-Za-z])v)\(dotted)(?![0-9])") + versions(before, "(?<![A-Za-z])\(NSRegularExpression.escapedPattern(for: name)) \\(?(?:[Vv]ersion )?\(number)(?![0-9])") + versions(before, "[Vv]ersion \(number)\\)? $")
+                        found += versions(before, "\(software) \\(?(?:[Vv]ersion )?\(number)(?![0-9])") + versions(before, "[Vv]ersion \(number)\\)? $")
                         if found.isEmpty, k + 1 < parts.count, case .text(let after, _) = parts[k + 1] { found = versions(after, #"^,? \(?[Vv]ersion "# + number) }
                         if !found.isEmpty, !found.contains(v) { out.append("正文寫 \(found.last!)，書目 \(i.key) 是 \(v)") }
                     }

@@ -25,7 +25,7 @@ The skill file at plugins/research-manuscript/skills/manuscript-create/SKILL.md 
 
 ### Requirement: The work has eight steps and starts with the tools
 
-The skill SHALL lay out the work as eight steps, each under a second-level heading that starts with `## Step` followed by the step number and a full-width colon. Step 1 SHALL check the tools, and the skill SHALL direct the reader to stop when one is missing instead of using another method. Submission SHALL be left to the authors.
+The skill SHALL lay out the work as eight steps, each under a second-level heading that starts with `## Step` followed by the step number and a full-width colon. Step 1 SHALL check the tools and that the skill with the text rules of APA, `che-axiom-systems:apa7-style`, can be loaded, and the skill SHALL direct the reader to stop when one is missing instead of using another method. Submission SHALL be left to the authors.
 
 #### Scenario: A tool is missing
 
@@ -37,13 +37,14 @@ The skill SHALL lay out the work as eight steps, each under a second-level headi
 | Element | Text that SHALL appear | Where |
 | --- | --- | --- |
 | steps | ## Step 1： to ## Step 8： | second-level headings, in order |
+| text rules | che-axiom-systems:apa7-style | the block of step 1 |
 | missing tool | 就停下來 | the block of step 1 |
 | no substitute | 不用別的方法代替 | the block of step 1 |
 | submission | 送出由作者本人做 | the block of step 8 |
 
 ### Requirement: A section without material is not written as if it were finished
 
-The skill SHALL allow three cases for a section and no other: written text where material exists, an outline where it does not, and an open item addressed to a person where only that person knows the content. The program SHALL print open items so that they can be told from the text, SHALL list each of them with its file and line, and SHALL fail the check before submission while one remains.
+The skill SHALL allow three cases for a section and no other: written text where material exists, an outline where it does not, and an open item addressed to a person where only that person knows the content. The program SHALL print open items so that they can be told from the text, SHALL list each of them with its file and line, and SHALL fail the check before submission while one remains. In the template, every printed line that is neither the title nor a heading SHALL be an open item.
 
 #### Scenario: Only one person knows how the participants were recruited
 
@@ -144,7 +145,7 @@ The skill SHALL direct the reader to enter a missing work into Akashic before it
 
 ### Requirement: The Word file and the PDF are made from one source and compared
 
-One build SHALL write both files, and a build that fails SHALL leave the files of the last good build. The check SHALL compare the paragraphs, the styles, the italics, the table cells and the pictures of the Word file with the source, the letters of every paragraph of the Word file, in their order, with the PDF, the number of each character in the two files, and the text and order of the two reference lists. A build SHALL stop before it overwrites a file of the last build that somebody has edited. The check SHALL fail when a file the build read, also a file that the layout loads, has changed since, and when a file the build wrote has been edited. A table or figure taller than the page SHALL stop the build. The skill SHALL say that table cells are compared by the number of characters only, that the order of the paragraphs is not compared, and that the italics of the PDF are not compared.
+One build SHALL write both files, and a build that fails SHALL leave the files of the last good build. The check SHALL compare the paragraphs, the styles, the italics, the table cells and the pictures of the Word file with the source, the letters of every paragraph of the Word file, in their order, with the PDF, the number of each character in the two files, and the text and order of the two reference lists. A build SHALL stop before it overwrites a file of the last build that somebody has edited. The check SHALL fail when a file the build read, also a file that the layout loads, has changed since the build began, and when a file the build wrote has been edited. A table or figure taller than the page SHALL stop the build. The skill SHALL say that table cells are compared by the number of characters only, that the order of the paragraphs is not compared, and that the italics of the PDF are not compared.
 
 #### Scenario: The source changed after the build
 
@@ -157,7 +158,7 @@ One build SHALL write both files, and a build that fails SHALL leave the files o
 | --- | --- |
 | both files from the present source | eleven passes, no failure |
 | a year printed as 1949 in one file and 1994 in the other | a failure that quotes the paragraph |
-| the text, a value, a picture or the layout changed after the build | a failure that asks for a new build and names the file |
+| the text, a value, a picture or the layout changed after the build, or while it ran | a failure that asks for a new build and names the file |
 | the Word file or the PDF edited after the build | a failure that names the file |
 | a build that stopped with an error | the files of the last good build, and a failure that asks for a new build |
 | `--final` with open items and an unread source | two failures |

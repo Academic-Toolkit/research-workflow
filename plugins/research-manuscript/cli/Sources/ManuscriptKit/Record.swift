@@ -21,11 +21,20 @@ struct BuildRecord: Codable, Equatable {
         return Dictionary(uniqueKeysWithValues: Set(m.files + more).map { ($0, Digest.of(project.folder.appendingPathComponent($0))) })
     }
 
-    /// The files of the layout folder that LaTeX read, from its own record of the run.
-    static func loaded(_ project: Project) -> [String: String] {
+    /// Every file of the layout folder. Which of them LaTeX reads is known only after the run, when one can have changed.
+    static func layoutFiles(_ project: Project) -> [String: String] {
+        let layout = project.folder.appendingPathComponent("layout").resolvingSymlinksInPath()
+        return Dictionary(uniqueKeysWithValues: ((try? FileManager.default.subpathsOfDirectory(atPath: layout.path)) ?? []).map { ("layout/" + $0, Digest.of(layout.appendingPathComponent($0))) })
+    }
+
+    /// The files of the layout folder that LaTeX read, from its own record of the run, with the fingerprints from before it.
+    static func loaded(_ project: Project, before: [String: String]) -> [String: String] {
         let layout = project.folder.appendingPathComponent("layout").resolvingSymlinksInPath().path + "/", fls = (try? String(contentsOf: project.build.appendingPathComponent("manuscript.fls"), encoding: .utf8)) ?? ""
         let paths = fls.split(separator: "\n").filter { $0.hasPrefix("INPUT ") }.map { String($0.dropFirst(6)) }.map { URL(fileURLWithPath: $0.hasPrefix("/") ? $0 : project.build.path + "/" + $0).standardizedFileURL.resolvingSymlinksInPath().path }.filter { $0.hasPrefix(layout) }
-        return Dictionary(uniqueKeysWithValues: Set(paths).map { ("layout/" + $0.dropFirst(layout.count), Digest.of(URL(fileURLWithPath: $0))) })
+        return Dictionary(uniqueKeysWithValues: Set(paths).map { path -> (String, String) in
+            let name = "layout/" + String(path.dropFirst(layout.count))
+            return (name, before[name] ?? Digest.of(URL(fileURLWithPath: path)))
+        })
     }
 
     /// Files in the build folder that somebody changed there: a co-author may have written in the Word file.
