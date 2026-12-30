@@ -1,5 +1,6 @@
 # Runs the tests of every plugin here on Linux.
 # plugins/research-analysis/tests/test_import_template.py skips itself when R is absent, as it is here.
+# So do the tests of plugins/research-manuscript/cli that need LaTeX, macdoc or R.
 name: tests
 on:
   push:
@@ -36,3 +37,6 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test --package-path plugins/research-grants/tests
+      # The image has unzip but no zip, and without it the tests that read a Word file skip themselves.
+      - run: apt-get -q update && apt-get -q install -y zip
+      - run: swift test --package-path plugins/research-manuscript/cli
