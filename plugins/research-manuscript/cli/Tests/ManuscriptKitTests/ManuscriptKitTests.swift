@@ -275,6 +275,8 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(Checks.unmarkedStatistics(try inline("SD = 3, *M* = 2, p < .05")).count == 2); #expect(Checks.unmarkedStatistics(try inline("in group = b, Item = 2")).isEmpty)
         #expect(Checks.unmarkedStatistics(try inline("t(12) = 2, F(1, 118) = 5.34, r(98) = .42, and R² = .12")).count == 4)
         #expect(Checks.unmarkedStatistics(try inline("*t*(12) = 2, *F*(1, 118) = 5.34, *R*² = .12, ηp² = .04, and χ²(2) = 5")).isEmpty)
+        #expect(Checks.unmarkedStatistics(try inline("t (118) = 2.31, *t* (118) = 2.31")).count == 1)
+        #expect(Checks.crowdedStatistics(try inline("*R*²=.12, *t* (12)= 2, *R*² = .12, *t* (12) = 2")).count == 2)
     }
     // spec-example: manuscript-create / References
     @Test func theVersionMustBeTheOneCited() throws {
@@ -290,13 +292,22 @@ func copySample(body: String? = nil) throws -> URL {
     }
     /// The version of something else in the same sentence is not the software's.
     @Test func anotherVersionBeforeTheCitationIsNotTheSoftware() throws {
-        let e = try References.entries() + [BibEntry(type: "SOFTWARE", key: "lavaan2025", fields: [("TITLE", "lavaan: Latent variable analysis"), ("VERSION", "0.6-21")])]
+        let e = try References.entries() + [("lavaan2025", "lavaan: Latent variable analysis", "0.6-21"), ("ibm2023", "{IBM SPSS Statistics}", "29.0")].map { BibEntry(type: "SOFTWARE", key: $0, fields: [("TITLE", $1), ("VERSION", $2)]) }
         for right in ["All models were fitted in R (version 4.6.2) with the lavaan package [@lavaan2025].", "Two raters used version 2.1 of the coding manual, and we compared them in R [@rcore2026].",
-                      "In R, we scored version 2.1.3 of the scale for all groups [@rcore2026].", "We used version 0.6-21 of the R package lavaan, all in R [@rcore2026]."] {
+                      "In R, we scored version 2.1.3 of the scale for all groups [@rcore2026].", "We used version 0.6-21 of the R package lavaan, all in R [@rcore2026].",
+                      "We used version 2.1 of the coding manual and compared the raters in R [@rcore2026].", "Items were scored by version 2.1 of the manual. We used R [@rcore2026].", "After scoring by version 2.1 of the manual, R was used for all models [@rcore2026].",
+                      "Figures were drawn in RStudio (version 2024.12.1) and R [@rcore2026].",
+                      "Alphas came from psych version 2.4.1 in R [@rcore2026].", "We used the R package psych (version 2.4.1), all in R [@rcore2026].", "All models were fitted with the lavaan package in R (version 4.6.2) [@lavaan2025].",
+                      "Using R and lavaan (version 0.6-21), we fitted all models [@rcore2026].", "We used SPSS (version 29.0; IBM Corp.) [@ibm2023]."] {
             #expect(Checks.versionMismatches(try manuscript(right), e).isEmpty, "\(right)")
         }
         for wrong in ["We used version 4.5.0 of the software R [@rcore2026].", "We used R for all analyses (version 4.6.1, on one computer) [@rcore2026].", "We used version 0.6-20 of the R package lavaan [@lavaan2025].",
-                      "All models were fitted in R (version 4.6.2) with the lavaan package (version 0.6-20) [@lavaan2025]."] {
+                      "All models were fitted in R (version 4.6.2) with the lavaan package (version 0.6-20) [@lavaan2025].",
+                      "We used version 4.5.0 of the statistical programming language R [@rcore2026].", "We used version 4.5.0 of the programming language R [@rcore2026].", "We used version 4.5.0 of the statistical computing environment R [@rcore2026].",
+                      "We used version 4.5.0 of the open-source software R [@rcore2026].", "We used version 4.5.0 of the language and environment for statistical computing R [@rcore2026].", "We used version 4.5.0 of a free tool for statistics, R [@rcore2026].",
+                      "We used R for all analyses, in version 4.5.0 of the software [@rcore2026].", "Using version 4.5.0, we fitted all models in R [@rcore2026].", "We used version 0.6-20 of the structural equation modeling package lavaan [@lavaan2025].",
+                      "We used version 0.6-20 of the lavaan package [@lavaan2025].", "We used the lavaan package in R (version 4.5.0) [@lavaan2025].", "We used SPSS (version 28.0; IBM Corp.) [@ibm2023].", "We used SPSS version 28.0 (IBM Corp., Armonk, NY) [@ibm2023].",
+                      "We used IBM SPSS Statistics 28.0 [@ibm2023].", "We used a statistics program (version 28.0; IBM Corp.) [@ibm2023].", "We used a statistics program, version 28.0 (IBM SPSS) [@ibm2023]."] {
             #expect(Checks.versionMismatches(try manuscript(wrong), e).count == 1, "\(wrong)")
         }
     }
