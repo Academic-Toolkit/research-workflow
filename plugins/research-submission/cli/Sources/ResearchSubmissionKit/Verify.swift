@@ -1,5 +1,12 @@
+#if canImport(CryptoKit)
 import CryptoKit
+#else
+import Crypto
+#endif
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Refetch each venue record's primary sources and compare the hash of their extracted text with the stored
 /// snapshot (capability live verification, #42): the Swift port of `scripts/verify.py`.

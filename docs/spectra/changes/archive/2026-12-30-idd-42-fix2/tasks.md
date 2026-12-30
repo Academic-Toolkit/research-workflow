@@ -10,7 +10,8 @@
 
 - [x] 2.1 [after: 1.4] `title_census.py`, `TitleCensus.swift` and SKILL.md; verified by tests 1.1 to 1.4 passing
 - [x] 2.2 [after: 1.5] `Main.swift`, `Package.swift`, `cli/README.md` and `CLAUDE.md`; verified by test 1.5 passing
+- [x] 2.3 [after: 1.5] `Package.swift`, `Package.resolved`, the sources that use `URLSession` or SHA-256 and the recorded files `expected.calls`; verified by the marked tests `spec-example: submission-cli / subcommands of the executable` and `spec-example: submission-cli / same output as the scripts` passing on Linux
 
 ## 3. Verification
 
-- [x] 3.1 [after: 2.1, 2.2] The Python suite passes: `python3 -m unittest discover -s plugins/research-submission/tests` exits 0. `swift test` needs macOS and was not run for this record
+- [x] 3.1 [after: 2.1, 2.2, 2.3] The Python suite passes: `python3 -m unittest discover -s plugins/research-submission/tests` exits 0, and `swift test` in `plugins/research-submission/cli` passes on Linux. It was not run on macOS for this record

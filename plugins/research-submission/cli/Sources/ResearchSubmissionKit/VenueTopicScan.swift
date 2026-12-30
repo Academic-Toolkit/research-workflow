@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// What a journal actually published on a topic (capability choose-venue, #42): the Swift port of
 /// `scripts/venue_topic_scan.py`. It scans OpenAlex titles; the fetch and the pause between retries are

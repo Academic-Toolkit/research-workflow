@@ -13,11 +13,17 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.5.0"),
         .package(url: "https://github.com/jpsim/Yams.git", from: "5.1.0"),
+        // SHA-256 outside macOS, where CryptoKit does not exist. 4.3 is the last minor version that builds with
+        // Swift 6.0.
+        .package(url: "https://github.com/apple/swift-crypto.git", .upToNextMinor(from: "4.3.1")),
     ],
     targets: [
         .target(
             name: "ResearchSubmissionKit",
-            dependencies: [.product(name: "Yams", package: "Yams")]
+            dependencies: [
+                .product(name: "Yams", package: "Yams"),
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows])),
+            ]
         ),
         .executableTarget(
             name: "ResearchSubmissionCLI",
@@ -28,7 +34,10 @@ let package = Package(
         ),
         .testTarget(
             name: "ResearchSubmissionKitTests",
-            dependencies: ["ResearchSubmissionKit"],
+            dependencies: [
+                "ResearchSubmissionKit",
+                .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows])),
+            ],
             resources: [.copy("Fixtures")]
         ),
     ]

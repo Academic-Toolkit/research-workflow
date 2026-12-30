@@ -254,7 +254,8 @@ struct VenueTopicScanTests {
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: top.appendingPathComponent("venues"), withIntermediateDirectories: true)
         let found = VenueTopicScanRoot.find(environment: [:], executable: bin.appendingPathComponent("research-submission").path)
-        #expect(URL(fileURLWithPath: found).resolvingSymlinksInPath() == top.resolvingSymlinksInPath())
+        // Paths, not URLs: Foundation on Linux keeps the trailing slash of a folder's URL.
+        #expect(URL(fileURLWithPath: found).resolvingSymlinksInPath().path == top.resolvingSymlinksInPath().path)
     }
 
     @Test(arguments: [("abc", "'abc'"), ("it's", "\"it's\""), ("a'b\"c", "'a\\'b\"c'"), ("a\\b", "'a\\\\b'"),

@@ -1,0 +1,15 @@
+GET https://api.crossref.org/journals/1664-1078/works?filter=from-pub-date%3A2025-01-01%2Cuntil-pub-date%3A2025-12-31%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource
+SLEEP 2.000000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1664339/full
+SLEEP 5.000000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1664339/full
+SLEEP 10.000000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1664339/full
+SLEEP 15.000000
+SLEEP 1.200000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1645177/full
+SLEEP 1.200000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1436323/full
+SLEEP 1.200000
+GET https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1656773/full
+SLEEP 1.200000

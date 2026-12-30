@@ -37,9 +37,10 @@ folder above the executable that holds `venues/` and `schema/`.
   and build the package. Where Swift is not installed, the wrapper that starts the tool must stop with a message that
   says so and tells how to install it.
 
-Neither the release nor the wrapper exists yet. The sources do not build outside macOS yet either: `Verify.swift` imports
-CryptoKit, and the files that use `URLSession` do not import FoundationNetworking. Release, wrapper and build have to
-be in place before the skills switch to this tool.
+Neither the release nor the wrapper exists yet. The package builds on macOS and Linux; on Linux, SHA-256 comes from
+swift-crypto instead of CryptoKit. It does not build on Windows yet: the sources call `realpath`, `kill` and
+`localtime_r`, which Windows does not have. Release, wrapper and the Windows build have to be in place before the skills
+switch to this tool.
 
 ## Known differences from the Python scripts
 

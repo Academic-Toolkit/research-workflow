@@ -56,7 +56,7 @@ On the same inputs and environment, a subcommand SHALL write the same bytes to s
 
 ### Requirement: macOS users get a binary, Linux and Windows users bring Swift
 
-The tool SHALL support macOS, Linux and Windows. On macOS, users get a signed, notarized binary from a GitHub release, and `Package.swift` declares the lowest macOS version. On Linux and Windows, the user installs the Swift toolchain; where it is missing, the wrapper that starts the tool SHALL stop with a message that says so and tells how to install it. `cli/README.md` SHALL state this, SHALL state that the signing identity and the notary profile are read from the environment, and SHALL name what still keeps the package from building outside macOS as long as something does. No text of the package or of the repository's `CLAUDE.md` SHALL say that the tool supports macOS only.
+The tool SHALL support macOS, Linux and Windows. On macOS, users get a signed, notarized binary from a GitHub release, and `Package.swift` declares the lowest macOS version. On Linux and Windows, the user installs the Swift toolchain; where it is missing, the wrapper that starts the tool SHALL stop with a message that says so and tells how to install it. `cli/README.md` SHALL state this, SHALL state that the signing identity and the notary profile are read from the environment, and SHALL name what still keeps the package from building on Windows as long as something does. The package SHALL build, and its tests SHALL pass, on macOS and on Linux. No text of the package or of the repository's `CLAUDE.md` SHALL say that the tool supports macOS only.
 
 #### Scenario: A user outside macOS
 

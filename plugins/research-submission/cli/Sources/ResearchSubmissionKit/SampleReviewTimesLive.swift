@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The real network, subprocess and clock behind `SampleReviewTimes.Environment.live`.
 enum SampleReviewTimesLive {

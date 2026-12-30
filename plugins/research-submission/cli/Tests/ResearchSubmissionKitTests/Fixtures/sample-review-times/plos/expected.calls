@@ -1,0 +1,10 @@
+GET https://api.crossref.org/journals/1932-6203/works?filter=from-pub-date%3A2023-01-01%2Cuntil-pub-date%3A2023-06-30%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource
+SLEEP 2.000000
+GET https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0280845
+SLEEP 1.200000
+GET https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0280600
+SLEEP 1.200000
+GET https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0283633
+SLEEP 1.200000
+GET https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0282946
+SLEEP 1.200000

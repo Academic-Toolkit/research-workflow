@@ -104,7 +104,8 @@ struct SampleReviewTimesTests {
         #expect(result.stdout == (try scenario.text("expected.stdout")))
         #expect(result.stderr == (try scenario.text("expected.stderr")))
         #expect(String(result.status) == (try scenario.text("expected.status")))
-        #expect(calls.lines.joined(separator: "\n") + "\n" == (try scenario.text("expected.log")))
+        // Not named *.log: the repository ignores those, and the files would never be committed.
+        #expect(calls.lines.joined(separator: "\n") + "\n" == (try scenario.text("expected.calls")))
         if let outPath {
             #expect((try String(contentsOfFile: outPath, encoding: .utf8)) == (try scenario.text("expected.out.json")))
             try? FileManager.default.removeItem(atPath: outPath)
