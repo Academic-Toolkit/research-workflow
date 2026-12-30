@@ -4,7 +4,7 @@
 ::: title
 ::: lines 1
 ::: todo the first author
-Author names on one line, and the department and university on the next, both centred.
+The names of all authors in order on one line, and the department and university of each on the next.
 :::
 ::: lines 2
 # Author Note

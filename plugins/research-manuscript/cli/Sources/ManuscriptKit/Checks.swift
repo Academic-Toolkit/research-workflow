@@ -11,11 +11,11 @@ public struct Finding: Equatable, Sendable {
 }
 
 public enum Checks {
-    /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `N = 120`.
-    /// Also `t(118) = 2.31` and `R² = .12`; `b` only before a number, because "group b = girls" is a sentence. Greek letters are not in italics.
-    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])((M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d)(?=²?(\([^()]*\))?[ \x{A0}]?[=<>≤≥])|b(?=[ \x{A0}]?[=<>≤≥][ \x{A0}]?[−-]?[.\d]))"#)
+    /// Letters that are statistics, printed in italics: `M = 3.2`, `p < .05`, `t(118) = 2.31`, `R² = .12`. The p of `ηp²` is a subscript, not a statistic.
+    /// `b` only before a number, because "group b = girls" is a sentence. Greek letters are not in italics.
+    static let statistic = try! NSRegularExpression(pattern: #"(?<![A-Za-z])((M|SD|SE|Mdn|n|N|p(?!²)|r|R|t|F|z|df|d)(?=²?([ \x{A0}]?\([^()]*\))?[ \x{A0}]?[=<>≤≥])|b(?=[ \x{A0}]?[=<>≤≥][ \x{A0}]?[−-]?[.\d]))"#)
     /// `p=.04`, `p <.001`: APA puts a space on both sides of the sign.
-    static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ²)(\([^)]*\))?([=<>≤≥] ?| [=<>≤≥])(?=[−.\d])\S{0,6}"#)
+    static let crowded = try! NSRegularExpression(pattern: #"(?<![A-Za-z])(M|SD|SE|Mdn|n|N|p|r|R|t|F|z|df|d|b|β|χ)²?( ?\([^)]*\))?([=<>≤≥] ?| [=<>≤≥])(?=[−.\d])\S{0,6}"#)
 
     public static func unmarkedStatistics(_ inlines: [Inline]) -> [String] {
         inlines.flatMap { part -> [String] in
@@ -36,6 +36,28 @@ public enum Checks {
             let re = try! NSRegularExpression(pattern: pattern), n = text as NSString
             return re.matches(in: text, range: NSRange(location: 0, length: n.length)).map { n.substring(with: $0.range(at: 1)) }
         }
+        func has(_ text: String, _ pattern: String) -> Bool { text.range(of: pattern, options: .regularExpression) != nil }
+        /// What the text may call the software: the first word of its title and the other names in it, SPSS as well as IBM in `IBM SPSS Statistics`.
+        func names(_ e: BibEntry) -> [String] {
+            let common = ["the", "a", "an", "statistical", "software", "package", "program", "programming", "language", "environment", "version", "release", "windows", "mac", "macos", "linux"]
+            let words = (e["TITLE"] ?? "").replacingOccurrences(of: "[{}]", with: "", options: .regularExpression).prefix { $0 != ":" }.split { " ,()[]".contains($0) }.map(String.init).filter { !common.contains($0.lowercased()) }
+            return words.isEmpty ? ["R"] : words.prefix(1) + words.dropFirst().filter { $0.first!.isUppercase }
+        }
+        func pattern(_ names: [String]) -> String { "(?<![A-Za-z])(?:" + names.map(NSRegularExpression.escapedPattern).joined(separator: "|") + ")(?![A-Za-z])" }
+        let number = #"(\d+(?:[.\-]\d+)*)"#, dotted = try! NSRegularExpression(pattern: #"(?:[Vv]ersion |(?<![A-Za-z])v)(\d++(?:[.\-]\d++)++)"#)
+        let small = "(?:in|on|with|and|or|for|to|by|from|using|as|that|which|was|were|is|are) ", unnamed = "(?<![A-Za-z])(?:(?:the|this|that|R|statistical|statistics|programming|computing|open-source) )+(?:software|program|package|language|environment|platform|tool)"
+        /// The versions in the text that may be the software's. One is left out only where it is plainly of something else: "version 2.1 of the coding manual", or "RStudio (version 2024.12.1)" before the software is named. Where the text does not name the software, every version counts.
+        func own(_ text: String, _ software: String) -> [String] {
+            dotted.matches(in: text, range: NSRange(text.startIndex..., in: text)).filter {
+                let r = Range($0.range, in: text)!, left = String(text[..<r.lowerBound]), right = String(text[r.upperBound...])
+                if !has(text, software) { return true }
+                // "version 4.5.0 of the programming language R", "of a free tool for statistics, R", "of the software".
+                if right.hasPrefix(" of ") { return ["(?:(?!\(small))[^\\s,;:()]*[^\\s,;:().] )*\(software)", "[^,;:().]+, \(software)(?= ?(?:$|[,;:.()]))", "\(unnamed)(?= ?$|[,;:.)]| \(small))"].contains { has(right, "^ of " + $0) } }
+                // "SPSS (version 28.0; IBM Corp.)" names the maker after the version.
+                if has(left, software) || has(left, "\(unnamed)(?:, | \\()$") || has(right, left.hasSuffix("(") ? "^[;,] [^()]*\(software)" : "^ \\([^()]*\(software)") { return true }
+                return !has(left, "[A-Za-z0-9](?:, | \\()$") && !has(left, "(?<![A-Za-z0-9])(?!(?i:\(small)|(?:the|a|an|our|this|ran|run|[a-z]+ed|[a-z]+ing) )$)[A-Za-z0-9.]+ $")
+            }.map { String(text[Range($0.range(at: 1), in: text)!]) }
+        }
         var out: [String] = []
         for parts in m.blocks.flatMap(\.inlines) {
             var before = ""
@@ -46,10 +68,15 @@ public enum Checks {
                 case .cite(let c):
                     for i in c.items {
                         guard let e = entries.first(where: { $0.key == i.key }), let v = e["VERSION"] else { continue }
-                        let name = (e["TITLE"] ?? "").replacingOccurrences(of: "[{}]", with: "", options: .regularExpression).split(whereSeparator: { ": ".contains($0) }).first.map(String.init) ?? "R"
-                        let number = #"(\d+(?:[.\-]\d+)*)"#, dotted = #"(\d+(?:[.\-]\d+)+)"#
+                        let software = pattern(names(e))
+                        // In "the R package lavaan" R is not the software, and in "with lavaan in R (version 4.6.2) [@lavaan]" the version is that of the record of R.
+                        var text = before.replacingOccurrences(of: "(?<![A-Za-z])R (?=packages? (?!\(small))[A-Za-z])", with: "", options: .regularExpression)
+                        for o in entries where Set(names(o)).isDisjoint(with: names(e)) {
+                            guard let theirs = o["VERSION"] else { continue }
+                            text = text.replacingOccurrences(of: "(\(pattern(names(o)))(?: [a-z]+)?),? \\(?(?:[Vv]ersion |v)?\(NSRegularExpression.escapedPattern(for: theirs))(?![.\\-]?[0-9])", with: "$1", options: .regularExpression)
+                        }
                         // "version 3 of the questionnaire" is not the software: a whole number counts only after its name or right before the citation.
-                        var found = versions(before, "(?:[Vv]ersion |(?<![A-Za-z])v)\(dotted)(?![0-9])") + versions(before, "(?<![A-Za-z])\(NSRegularExpression.escapedPattern(for: name)) \\(?(?:[Vv]ersion )?\(number)(?![0-9])") + versions(before, "[Vv]ersion \(number)\\)? $")
+                        var found = own(text, software) + versions(text, "\(software) \\(?(?:[Vv]ersion )?\(number)(?![0-9])") + versions(text, "[Vv]ersion \(number)\\)? $")
                         if found.isEmpty, k + 1 < parts.count, case .text(let after, _) = parts[k + 1] { found = versions(after, #"^,? \(?[Vv]ersion "# + number) }
                         if !found.isEmpty, !found.contains(v) { out.append("正文寫 \(found.last!)，書目 \(i.key) 是 \(v)") }
                     }

@@ -38,7 +38,9 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 "$RM" doctor
 ```
 
-有一項打 ✗ 就停下來，把缺的工具與來源告訴使用者，不用別的方法代替。打 `·` 的不影響產生，照它說的處理。
+接著載入 `che-axiom-systems:apa7-style`，Step 5 的文字規則在那裡。`doctor` 只查程式，不查 plugin；載不到就是沒有裝 `che-axiom-systems` plugin。
+
+有一項打 ✗，或 `apa7-style` 載不到，就停下來，把缺的工具與來源告訴使用者，不用別的方法代替。打 `·` 的不影響產生，照它說的處理。
 
 ## Step 2：盤點材料
 
@@ -141,9 +143,12 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 - `check` 比的是文字，不看版面。把 PDF 每一頁轉成圖看一次：表有沒有超出版面、圖的字夠不夠大、標題有沒有落單在頁尾。Word 先轉成 PDF 再看，兩者的分頁可能不同：
 
   ```bash
+  mkdir -p 看
   pdftoppm -r 60 -png manuscript/build/manuscript.pdf 看/pdf
   soffice --headless --convert-to pdf --outdir 看 manuscript/build/manuscript.docx && pdftoppm -r 60 -png 看/manuscript.pdf 看/word
   ```
+
+  `soffice` 是 LibreOffice 的指令，選用；`doctor` 打 `·` 就是沒有，請使用者用 Word 另存成 `看/manuscript.pdf`，再跑最後一個 `pdftoppm`。
 
   表或圖落在一句話中間時，把 `::: table`、`::: figure` 那一行移到別的段落之後。
 - 報告裡照實說核對到哪裡：Word 的每一段都在 PDF 裡逐行照原字序找過，段落之間的先後沒有比；表格的格子只比字元次數，不比位置；PDF 的斜體沒有比。
@@ -165,7 +170,7 @@ RM="${CLAUDE_PLUGIN_ROOT}/bin/research-manuscript"
 1. 載入 `research-submission:submit-to`，它讀期刊的紀錄、到官網重新確認，並拿稿件對照，分成已滿足、未滿足、要人判斷三類。它不改稿。
 2. 未滿足的由本 skill 改：
    - 內容的要求（摘要字數、必要的聲明、章節順序）改 `sections/`。只有這本期刊才要的章節另開檔案，不動 APA 用的那一份。
-   - 版面與引用格式的要求（行號、編號式引用）加一個格式：在 `manuscript.json` 的 `formats` 加一項，指定版面檔與 `sections` 的順序；版面檔從 `layout/apa.tex` 複製後改，引用樣式改 `biblatex` 的 `style`。期刊給的 `.cls`、`.sty` 等檔案也放在 `layout/`，直接寫檔名就找得到。書目只由 biblatex 與 biber 排：期刊給的 `.bst` 用不上，要找對應的 biblatex 樣式；規定要用 natbib 或 BibTeX 的 `.cls` 不支援，告訴使用者。版面檔等於程式，產生 PDF 時會執行，所以只用期刊官網或 CTAN 的檔，不用別人轉寄的。
+   - 版面與引用格式的要求（行號、編號式引用）加一個格式：在 `manuscript.json` 的 `formats` 加一項，指定版面檔與 `sections` 的順序；版面檔從 `layout/apa.tex` 複製後改，引用樣式改 `biblatex` 的 `style`。期刊給的 `.cls`、`.sty` 等檔案也放在 `layout/`，直接寫檔名就找得到。書目只由 biblatex 與 biber 排：期刊給的 `.bst` 用不上，選最接近的 biblatex 樣式，再對照期刊的參考文獻格式；規定要用 natbib 或 BibTeX 的 `.cls` 不支援，告訴使用者。版面檔等於程式，產生 PDF 時會執行，所以只用期刊官網或 CTAN 的檔，不用別人轉寄的。
 
    ```bash
    "$RM" build manuscript --format 期刊

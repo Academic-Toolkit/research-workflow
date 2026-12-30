@@ -17,9 +17,10 @@
 | `macdoc` | 產生 Word、排 Word 的引用 | `macdoc` plugin |
 | `xelatex`、`biber`、biblatex-apa 套件 | 產生 PDF | TeX Live 或 MacTeX |
 | `pdftotext`、`pdfinfo` | 核對 PDF | poppler |
-| `soffice` | 把 Word 轉成 PDF 看版面；沒有時用 Word 看 | LibreOffice |
+| `soffice`（選用） | 把 Word 轉成 PDF 看版面；沒有時用 Word 看 | LibreOffice |
+| `che-axiom-systems:apa7-style` | APA 的文字規則 | `che-axiom-systems` plugin |
 
-這些不宣告成 plugin 的依賴。skill 的第一步是 `research-manuscript doctor`，缺了必要的就停下來說明。版面檔用 Times New Roman；電腦沒有這個字型時，改 `layout/apa.tex` 的字型。
+這些不宣告成 plugin 的依賴。skill 的第一步是 `research-manuscript doctor`，再確認 `apa7-style` 載得到；除了選用的，缺了哪一個就停下來說明。版面檔用 Times New Roman；電腦沒有這個字型時，改 `layout/apa.tex` 的字型。
 
 整個流程只在 macOS 上測過。Linux 上（Swift 6.1）測過編譯與不產生稿件的測試，沒有測過真的產生 PDF 與 Word；Windows 沒有測過。
 

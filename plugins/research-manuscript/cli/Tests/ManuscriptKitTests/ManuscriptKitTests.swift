@@ -125,7 +125,9 @@ func copySample(body: String? = nil) throws -> URL {
     @Test func theTemplateReads() throws {
         let m = try SourceParser(folder: template).parse()
         #expect(m.citedKeys.isEmpty); #expect(!m.openItems.isEmpty)
-        #expect(m.openItems.allSatisfy { $0.kind != .blank }); #expect(m.openItems.contains { $0.place.hasPrefix("sections/00-title-page.md") && $0.text.contains("Author names") })
+        #expect(m.openItems.allSatisfy { $0.kind != .blank }); #expect(m.openItems.contains { $0.place.hasPrefix("sections/00-title-page.md") && $0.text.contains("names of all authors") })
+        // A placeholder in plain text would pass the check before submission.
+        #expect(m.blocks.allSatisfy { switch $0 { case .paragraph, .noIndent, .center: false; default: true } })
     }
 }
 
@@ -348,6 +350,10 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(Checks.unmarkedStatistics(try inline("t(118) = 2.31, F(1, 118) = 5.34, r(98) = .30, R² = .12, b = 0.30, b = −0.2")).count == 6)
         #expect(Checks.unmarkedStatistics(try inline("*t*(118) = 2.31, *R*² = .12, χ²(2) = 5.99, group b = girls, β = .2")).isEmpty)
         #expect(Checks.unmarkedStatistics(try inline("SD = 3, *M* = 2, p < .05")).count == 2); #expect(Checks.unmarkedStatistics(try inline("in group = b, Item = 2")).isEmpty)
+        #expect(Checks.unmarkedStatistics(try inline("t(12) = 2, F(1, 118) = 5.34, r(98) = .42, and R² = .12")).count == 4)
+        #expect(Checks.unmarkedStatistics(try inline("*t*(12) = 2, *F*(1, 118) = 5.34, *R*² = .12, ηp² = .04, and χ²(2) = 5")).isEmpty)
+        #expect(Checks.unmarkedStatistics(try inline("t (118) = 2.31, *t* (118) = 2.31")).count == 1)
+        #expect(Checks.crowdedStatistics(try inline("*R*²=.12, *t* (12)= 2, *R*² = .12, *t* (12) = 2")).count == 2)
     }
     // spec-example: manuscript-create / Software versions
     @Test func theVersionMustBeTheOneCited() throws {
@@ -360,6 +366,28 @@ func copySample(body: String? = nil) throws -> URL {
         #expect(Checks.versionMismatches(try manuscript("We used R 4.6.2 in Study 3 [@rcore2026]."), e).isEmpty)
         #expect(Checks.versionMismatches(try manuscript("We scored version 3 of the questionnaire in R [@rcore2026]."), e).isEmpty)
         #expect(Checks.versionMismatches(try manuscript("R, version 4.6.2 [@rcore2026], and lavaan, version 0.6-21 [@rosseel2012]."), e).isEmpty)
+    }
+    // spec-example: manuscript-create / Software versions
+    /// The version of something else in the same sentence is not the software's.
+    @Test func anotherVersionBeforeTheCitationIsNotTheSoftware() throws {
+        let e = try References.entries() + [("lavaan2025", "lavaan: Latent variable analysis", "0.6-21"), ("ibm2023", "{IBM SPSS Statistics}", "29.0")].map { BibEntry(type: "SOFTWARE", key: $0, fields: [("TITLE", $1), ("VERSION", $2)]) }
+        for right in ["All models were fitted in R (version 4.6.2) with the lavaan package [@lavaan2025].", "Two raters used version 2.1 of the coding manual, and we compared them in R [@rcore2026].",
+                      "In R, we scored version 2.1.3 of the scale for all groups [@rcore2026].", "We used version 0.6-21 of the R package lavaan, all in R [@rcore2026].",
+                      "We used version 2.1 of the coding manual and compared the raters in R [@rcore2026].", "Items were scored by version 2.1 of the manual. We used R [@rcore2026].", "After scoring by version 2.1 of the manual, R was used for all models [@rcore2026].",
+                      "Figures were drawn in RStudio (version 2024.12.1) and R [@rcore2026].",
+                      "Alphas came from psych version 2.4.1 in R [@rcore2026].", "We used the R package psych (version 2.4.1), all in R [@rcore2026].", "All models were fitted with the lavaan package in R (version 4.6.2) [@lavaan2025].",
+                      "Using R and lavaan (version 0.6-21), we fitted all models [@rcore2026].", "We used SPSS (version 29.0; IBM Corp.) [@ibm2023]."] {
+            #expect(Checks.versionMismatches(try manuscript(right), e).isEmpty, "\(right)")
+        }
+        for wrong in ["We used version 4.5.0 of the software R [@rcore2026].", "We used R for all analyses (version 4.6.1, on one computer) [@rcore2026].", "We used version 0.6-20 of the R package lavaan [@lavaan2025].",
+                      "All models were fitted in R (version 4.6.2) with the lavaan package (version 0.6-20) [@lavaan2025].",
+                      "We used version 4.5.0 of the statistical programming language R [@rcore2026].", "We used version 4.5.0 of the programming language R [@rcore2026].", "We used version 4.5.0 of the statistical computing environment R [@rcore2026].",
+                      "We used version 4.5.0 of the open-source software R [@rcore2026].", "We used version 4.5.0 of the language and environment for statistical computing R [@rcore2026].", "We used version 4.5.0 of a free tool for statistics, R [@rcore2026].",
+                      "We used R for all analyses, in version 4.5.0 of the software [@rcore2026].", "Using version 4.5.0, we fitted all models in R [@rcore2026].", "We used version 0.6-20 of the structural equation modeling package lavaan [@lavaan2025].",
+                      "We used version 0.6-20 of the lavaan package [@lavaan2025].", "We used the lavaan package in R (version 4.5.0) [@lavaan2025].", "We used SPSS (version 28.0; IBM Corp.) [@ibm2023].", "We used SPSS version 28.0 (IBM Corp., Armonk, NY) [@ibm2023].",
+                      "We used IBM SPSS Statistics 28.0 [@ibm2023].", "We used a statistics program (version 28.0; IBM Corp.) [@ibm2023].", "We used a statistics program, version 28.0 (IBM SPSS) [@ibm2023]."] {
+            #expect(Checks.versionMismatches(try manuscript(wrong), e).count == 1, "\(wrong)")
+        }
     }
     // spec-example: manuscript-create / Cases that stop
     @Test func tablesAndFiguresAreMentionedInOrder() throws {
@@ -489,21 +517,6 @@ func copySample(body: String? = nil) throws -> URL {
         let last = try #require(lines.firstIndex(of: "page of it.")); #expect(!lines[last - 1].hasSuffix("the very first"))
         #expect(try Checks.compareFiles(p, p.parse(), pages: r.pages).filter { $0.level == .fail } == [])
     }
-    // spec-example: manuscript-create / Two files, one source
-    @Test func aSourceChangedDuringTheBuildStopsIt() throws {
-        let p = try Self.small("Twelve adults took part."), folder = p.folder, body = folder.appendingPathComponent("sections/body.md")
-        let done = DispatchSemaphore(value: 0)
-        Thread.detachNewThread {
-            for _ in 0..<600 {
-                let stage = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).first { $0.hasPrefix(".build-") }
-                if let s = stage, FileManager.default.fileExists(atPath: folder.appendingPathComponent(s + "/manuscript.log").path) { try? Data("Twenty adults took part.".utf8).write(to: body); break }
-                Thread.sleep(forTimeInterval: 0.02)
-            }
-            done.signal()
-        }
-        let e = #expect(throws: ManuscriptError.self) { try p.buildAll() }; done.wait()
-        #expect(e?.description.contains("sections/body.md") == true && e?.description.contains("再跑一次") == true, "\(e?.description ?? "")")
-    }
     @Test func aBuildStoppedHalfwayCanRunAgain() throws {
         let p = try Self.small("Twelve adults took part. Works agree with it [cite: a review]."); _ = try p.buildAll()
         // The Word file is the new one, the record is still the old one.
@@ -535,6 +548,27 @@ func copySample(body: String? = nil) throws -> URL {
     @Test func citationsReadTheSameInBothFiles() throws {
         let p = Project(folder: try copySample(body: "Works agree [@satorra2010, p. 245; @chen2007] [cite: a review] and @satorra2001 (see {@satorra2001}; {@rosseel2012}) [@rcore2026].")); _ = try p.buildAll()
         #expect(try Checks.run(p, final: false).filter { $0.level == .fail && !$0.text.hasPrefix("表與圖") } == [])
+    }
+    // spec-example: manuscript-create / Two files, one source
+    /// LaTeX runs for seconds after the text is read; what is saved in the meantime would be in one output and not in the other.
+    @Test func aFileSavedWhileTheBuildRunsStopsIt() throws {
+        let p = Project(folder: try copySample(), format: "numbered"), folder = p.folder, saved = ["layout/numbered.tex", "sections/body.md", "values/values.csv"]
+        let done = DispatchSemaphore(value: 0)
+        Thread.detachNewThread {
+            // body.tex is written when everything has been read, just before LaTeX starts.
+            for _ in 0..<12_000 {
+                let stage = ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).first { $0.hasPrefix(".build-") }
+                if let s = stage, FileManager.default.fileExists(atPath: folder.appendingPathComponent("\(s)/body.tex").path) {
+                    for f in saved { let u = folder.appendingPathComponent(f); if let d = try? Data(contentsOf: u) { try? (d + Data([10])).write(to: u) } }
+                    break
+                }
+                Thread.sleep(forTimeInterval: 0.005)
+            }
+            done.signal()
+        }
+        let e = #expect(throws: ManuscriptError.self) { try p.buildAll() }; done.wait()
+        for f in saved + ["再跑一次 build"] { #expect(e?.description.contains(f) == true, "\(f): \(e?.description ?? "")") }
+        #expect(!FileManager.default.fileExists(atPath: p.pdf.path)); #expect((try? p.buildAll()) != nil)
     }
     // spec-example: manuscript-create / Two files, one source
     @Test func aFailedBuildLeavesTheLastGoodFiles() throws {
