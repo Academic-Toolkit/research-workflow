@@ -12,8 +12,10 @@ struct CheckMarketplaceTests {
     static let readmeRoot = repo.appendingPathComponent("README.md")
     static let readmePlugin = plugin.appendingPathComponent("README.md")
 
-    static let register = "/plugin marketplace add PsychQuantHsu/propositions-projects"
+    static let register = "/plugin marketplace add ManuscriptTools/manuscript-tools"
     static let install = "/plugin install research-submission@research-workflow"
+    /// A version range in any of its forms: an operator followed by a number, or a number that ends in `.x`.
+    static let versionRange = Pattern("(?:[\\^~<>]=?|=)\\s*v?\\d|\\d\\.x")
 
     // MARK: helpers
 
@@ -232,18 +234,16 @@ struct CheckMarketplaceTests {
     @Test func `bundled marketplace declaration`() throws {
         let mk = try JSONValue.parse(Data(contentsOf: Self.marketplaceFile(Self.repo)))
         let allow = mk[CheckMarketplace.allowlistKey]?.arrayValue ?? []
-        #expect(allow.contains(.string("propositions-projects")))
+        #expect(allow.contains(.string("manuscript-tools")))
         let entry = try #require(mk["plugins"]?.arrayValue?.first { $0["name"] == .string("research-submission") })
         let listed = entry["dependencies"]?.arrayValue ?? []
         #expect(listed.count == 2, "\(listed)")
         #expect(listed.allSatisfy { $0.objectValue != nil }, "\(listed)")
-        var deps: [String: (JSONValue?, JSONValue?)] = [:]
-        for d in listed {
-            if let name = d["name"]?.stringValue { deps[name] = (d["marketplace"], d["version"]) }
+        #expect(Set(listed.compactMap { $0["name"]?.stringValue }) == ["flow", "propositions"])
+        for dep in listed {
+            #expect(dep["marketplace"] == .string("manuscript-tools"), "\(dep)")
+            #expect(dep["version"] == nil, "a range in a marketplace entry has no effect (issue 49): \(dep)")
         }
-        #expect(Set(deps.keys) == ["flow", "propositions"])
-        #expect(deps["flow"]?.0 == .string("propositions-projects") && deps["flow"]?.1 == .string("^0.1.3"))
-        #expect(deps["propositions"]?.0 == .string("propositions-projects") && deps["propositions"]?.1 == .string("^0.24.3"))
         let manifest = try JSONValue.parse(Data(contentsOf: Self.plugin.appendingPathComponent(".claude-plugin/plugin.json")))
         #expect(manifest["dependencies"] == nil)
         let result = CheckMarketplace.run(root: Self.repo.path)
@@ -278,26 +278,42 @@ struct CheckMarketplaceTests {
     func `preinstalled note`(path: URL) throws {
         let label = "**已經自己裝了 flow 或 propositions**"
         let text = try Self.read(path)
-        let paragraph = text.components(separatedBy: "\n\n").first { p in
-            String(p.drop { $0 == "-" || $0 == " " }).hasPrefix(label)
-        }
+        let paragraph = text.components(separatedBy: "\n\n").first { $0.hasPrefix(label) }
         let found = try #require(paragraph, "no paragraph begins with the label")
-        #expect(found.contains("^0.1.3"))
-        #expect(found.contains("^0.24.3"))
+        for sentence in ["在同一個 scope 的依賴，安裝 `research-submission` 時直接沿用，不會另外再裝一份",
+                         "還沒裝的依賴，裝的是 `manuscript-tools` 目前的版本。",
+                         "`research-submission` 沒有限制依賴的版本，這兩個 plugin 可以照常更新。"] {
+            #expect(found.contains(sentence), "\(sentence)")
+        }
+        #expect(!Self.versionRange.search(found), "\(found)")
+        #expect(!text.contains("超出範圍"))
     }
 
-    // MARK: VersionRangeMaintenance
+    // MARK: NoVersionRangeNote
 
-    // spec-example: marketplace-dependencies / version range maintenance note
-    @Test func `version range maintenance note`() throws {
-        let heading = "### 維護：依賴的版本範圍"
-        let text = try Self.read(Self.readmeRoot)
-        let after = try #require(text.range(of: heading), "no heading \(heading)")
-        let rest = text[after.upperBound...]
-        let section = rest.range(of: "\n#").map { rest[..<$0.lowerBound] } ?? rest
-        for item in ["^0.1.3", "^0.24.3", "<plugin>--v<version>"] {
-            #expect(section.contains(item), "\(item)")
+    // spec-example: marketplace-dependencies / no version range note
+    @Test func `no version range note`() throws {
+        let lines = try Self.read(Self.readmeRoot).components(separatedBy: "\n").map { line in
+            line.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression)
         }
+        let heading = try #require(lines.firstIndex(of: "### 維護：依賴的版本"), "no heading")
+        #expect(!lines.contains("### 維護：依賴的版本範圍"))
+        let section = lines[(heading + 1)...].prefix(while: { !$0.hasPrefix("#") })
+        let text = section.joined(separator: "\n")
+        for item in ["`research-submission` 沒有設 `flow` 與 `propositions` 的版本範圍：還沒裝的，裝的是 `manuscript-tools` "
+                        + "目前的版本；已經裝好的，沿用原本的版本。這是刻意的", "#49", "2.1.353"] {
+            #expect(text.contains(item), "\(item)")
+        }
+        for start in ["- 範圍寫在 `.claude-plugin/marketplace.json` 的條目裡沒有作用",
+                      "- 範圍寫在 `plugin.json` 才有作用，但也會限制使用者自己裝的 `flow` 與 `propositions`",
+                      "1. 用出問題的那一版依賴，在隔離的設定目錄",
+                      "2. 同時升 `.claude-plugin/marketplace.json` 條目與 `plugins/research-submission/.claude-plugin/plugin.json` 的版本",
+                      "3. 跑 `python3 plugins/research-submission/scripts/check_marketplace.py` 與 "
+                        + "`python3 -m unittest discover -s plugins/research-submission/tests`",
+                      "4. 在發版說明請使用者一起更新 `flow` 與 `propositions`：更新 `research-submission` 不會連帶更新已經裝好的依賴"] {
+            #expect(section.contains { $0.hasPrefix(start) }, "no line begins with: \(start)")
+        }
+        #expect(!text.contains("放寬"))
     }
 
     // MARK: CheckerInvocation
