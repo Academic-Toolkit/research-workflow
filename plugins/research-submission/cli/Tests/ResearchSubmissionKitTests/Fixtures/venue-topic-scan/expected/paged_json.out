@@ -1,0 +1,108 @@
+{
+  "venue": "1464-3510",
+  "issn": "1464-3510",
+  "openalex_source": [
+    "Biometrika"
+  ],
+  "queried": "2026-12-12",
+  "since": null,
+  "until": null,
+  "phrase": true,
+  "results": [
+    {
+      "term": "paged",
+      "count": 11,
+      "retrieved": 11,
+      "by_decade": {
+        "1970s": 1,
+        "1980s": 1,
+        "1990s": 1,
+        "2000s": 4,
+        "2010s": 3,
+        "2020s": 1
+      },
+      "by_decade_truncated": false,
+      "pairs": {},
+      "examples": [
+        {
+          "year": 2021,
+          "title": "Identifiability of causal effects with multiple causes and a binary outcome",
+          "authors": [
+            "Dehan Kong",
+            "Shu Yang",
+            "Linbo Wang"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asab016"
+        },
+        {
+          "year": 2019,
+          "title": "Identifiability and estimation of structural vector autoregressive models for subsampled and mixed-frequency time series",
+          "authors": [
+            "Alex Tank",
+            "Emily B. Fox",
+            "Ali Shojaie"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asz007"
+        },
+        {
+          "year": 2013,
+          "title": "Identifiability of Gaussian structural equation models with equal error variances",
+          "authors": [
+            "Jonas Peters",
+            "Peter Bühlmann"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/ast043"
+        },
+        {
+          "year": 2011,
+          "title": "A unified framework for studying parameter identifiability and estimation in biased sampling designs",
+          "authors": [
+            "Hua Yun Chen"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asq059"
+        },
+        {
+          "year": 2007,
+          "title": "Identifiability of single-index models and additive-index models",
+          "authors": [
+            "Wei Lin",
+            "Karunarathna B. Kulasekera"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asm029"
+        },
+        {
+          "year": 2007,
+          "title": "Interval censoring: identifiability and the constant-sum property",
+          "authors": [
+            "Ramón Oller",
+            "Guadalupe Gómez Melis",
+            "M. Luz Calle"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asm002"
+        },
+        {
+          "year": 2007,
+          "title": "Graphical identifiability criteria for causal effects in studies with an unobserved treatment/response variable",
+          "authors": [
+            "Manabu Kuroki"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/asm005"
+        },
+        {
+          "year": 2003,
+          "title": "Identifiability and censored data",
+          "authors": [
+            "Nader Baradaran Ebrahimi"
+          ],
+          "doi": "https://doi.org/10.1093/biomet/90.3.724"
+        }
+      ]
+    }
+  ],
+  "caveats": [
+    "只掃標題",
+    "同義詞需自行另下 term",
+    "只算 primary_location 是本刊的論文；OpenAlex 期刊歸屬偶有錯置",
+    "多字詞以片語比對"
+  ]
+}

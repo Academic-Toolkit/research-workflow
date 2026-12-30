@@ -1,0 +1,15 @@
+{
+ "args": [
+  "--issn",
+  "1664-1078",
+  "--journal-path",
+  "journals/psychology",
+  "--preset",
+  "frontiers",
+  "--year",
+  "2025",
+  "--n",
+  "4"
+ ],
+ "out": false
+}

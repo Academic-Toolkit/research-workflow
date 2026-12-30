@@ -1,0 +1,15 @@
+{
+ "https://api.crossref.org/journals/1932-6203/works?filter=from-pub-date%3A2023-01-01%2Cuntil-pub-date%3A2023-06-30%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource": "r00.json",
+ "https://journals.plos.org/plosone/article?id=10.1371/x00": "r01.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x01": "r02.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x02": "r03.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x03": "r04.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x04": "r05.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x05": "r06.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x06": "r07.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x07": "r08.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x08": "r09.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x09": "r10.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x10": "r11.html",
+ "https://journals.plos.org/plosone/article?id=10.1371/x11": "r12.html"
+}

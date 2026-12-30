@@ -1,0 +1,7 @@
+{
+ "https://api.crossref.org/journals/1664-1078/works?filter=from-pub-date%3A2025-01-01%2Cuntil-pub-date%3A2025-12-31%2Ctype%3Ajournal-article&sample=100&select=DOI%2Cissued%2Cresource": "r00.json",
+ "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1664339/full": null,
+ "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1645177/full": "r02.html",
+ "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1436323/full": "r03.html",
+ "https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2025.1656773/full": "r04.html"
+}

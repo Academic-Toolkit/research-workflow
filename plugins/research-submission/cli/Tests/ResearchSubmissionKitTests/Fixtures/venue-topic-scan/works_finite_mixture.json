@@ -1,0 +1,71 @@
+{
+ "meta": {
+  "count": 4,
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "publication_year": 2015,
+   "title": "Order selection in finite mixture models: complete or observed likelihood information criteria?",
+   "doi": "https://doi.org/10.1093/biomet/asv027",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Francis K. C. Hui"
+     }
+    },
+    {
+     "author": {
+      "display_name": "David I. Warton"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Scott D. Foster"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2001,
+   "title": "Alternative EM methods for nonparametric finite mixture models",
+   "doi": "https://doi.org/10.1093/biomet/88.2.535",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Ramani S. Pilla"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 1999,
+   "title": "Miscellanea. An extension of Morel-Nagaraj's finite mixture distribution for modelling multinomial clustered data",
+   "doi": "https://doi.org/10.1093/biomet/86.3.723",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Tathagata Banerjee"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 1993,
+   "title": "A Finite Mixture Distribution for Modelling Multinomial Extra Variation",
+   "doi": "https://doi.org/10.1093/biomet/80.2.363",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Jorge G. Morel"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Neerchal K. Nagaraj"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,10 @@
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=ISSN%3A%222076-328X%22+AND+FIRST_PDATE%3A%5B2025-01-01+TO+2025-12-31%5D+AND+OPEN_ACCESS%3Ay+AND+HAS_FT%3Ay&format=json&pageSize=1000&resultType=lite&cursorMark=%2A
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=ISSN%3A%222076-328X%22+AND+FIRST_PDATE%3A%5B2025-01-01+TO+2025-12-31%5D+AND+OPEN_ACCESS%3Ay+AND+HAS_FT%3Ay&format=json&pageSize=1000&resultType=lite&cursorMark=page2
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12729489/fullTextXML
+SLEEP 0.400000
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12838345/fullTextXML
+SLEEP 0.400000
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/PMC12838211/fullTextXML
+SLEEP 0.400000
+GET https://www.ebi.ac.uk/europepmc/webservices/rest/PMC1/fullTextXML
+SLEEP 0.400000

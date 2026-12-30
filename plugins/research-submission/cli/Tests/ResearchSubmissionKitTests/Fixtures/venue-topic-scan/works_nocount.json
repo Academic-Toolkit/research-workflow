@@ -1,0 +1,51 @@
+{
+ "meta": {
+  "next_cursor": null
+ },
+ "results": [
+  {
+   "publication_year": 2021,
+   "title": "Identifiability of causal effects with multiple causes and a binary outcome",
+   "doi": "https://doi.org/10.1093/biomet/asab016",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Dehan Kong"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Shu Yang"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Linbo Wang"
+     }
+    }
+   ]
+  },
+  {
+   "publication_year": 2019,
+   "title": "Identifiability and estimation of structural vector autoregressive models for subsampled and mixed-frequency time series",
+   "doi": "https://doi.org/10.1093/biomet/asz007",
+   "authorships": [
+    {
+     "author": {
+      "display_name": "Alex Tank"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Emily B. Fox"
+     }
+    },
+    {
+     "author": {
+      "display_name": "Ali Shojaie"
+     }
+    }
+   ]
+  }
+ ]
+}
