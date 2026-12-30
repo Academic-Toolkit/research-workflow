@@ -1,5 +1,5 @@
 // swift-tools-version: 6.0
-// research-submission: the tools of the research-submission plugin (macOS only, #42).
+// research-submission: the tools of the research-submission plugin (#42).
 
 import PackageDescription
 

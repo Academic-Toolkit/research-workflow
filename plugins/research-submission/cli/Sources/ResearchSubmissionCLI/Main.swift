@@ -6,11 +6,11 @@ import ResearchSubmissionKit
 struct ResearchSubmission: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "research-submission",
-        abstract: "Tools of the research-submission plugin (macOS only).",
+        abstract: "Tools of the research-submission plugin.",
         version: "0.1.0",
         subcommands: [
             TitleCensusCommand.self, ValidateCommand.self, VerifyCommand.self, VenueTableCommand.self,
-            VenueTopicScanCommand.self, SampleReviewTimesCommand.self, CheckMarketplaceCommand.self, DebugYAMLCommand.self,
+            VenueTopicScanCommand.self, SampleReviewTimesCommand.self, CheckMarketplaceCommand.self,
         ]
     )
 }

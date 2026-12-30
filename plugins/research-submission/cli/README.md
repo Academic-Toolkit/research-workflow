@@ -1,7 +1,7 @@
 # research-submission (Swift)
 
 The tools of the research-submission plugin as one Swift executable, `research-submission`, one subcommand per
-former Python script. **macOS only** (macOS 14 or later).
+former Python script.
 
 | Subcommand | Replaces | Network |
 |---|---|---|
@@ -28,17 +28,34 @@ swift test
 The commands that read the corpus find the plugin folder from `RESEARCH_SUBMISSION_ROOT`, otherwise from the nearest
 folder above the executable that holds `venues/` and `schema/`.
 
-## Distribution
+## Platforms and distribution
 
-Users get a Developer ID–signed, notarized universal binary from a GitHub release; they need no Swift toolchain. The
-signing identity and the notary profile are read from the environment (`DEVELOPER_ID`, `NOTARY_PROFILE`) and are never
-written into this repository.
+- **macOS** (14 or later): users get a Developer ID–signed, notarized universal binary from a GitHub release; they need
+  no Swift toolchain. The signing identity and the notary profile are read from the environment (`DEVELOPER_ID`,
+  `NOTARY_PROFILE`) and are never written into this repository.
+- **Linux and Windows**: supported for users who install the Swift toolchain themselves (<https://www.swift.org/install>)
+  and build the package. Where Swift is not installed, the wrapper that starts the tool must stop with a message that
+  says so and tells how to install it.
+
+Neither the release nor the wrapper exists yet. The sources do not build outside macOS yet either: `Verify.swift` imports
+CryptoKit, and the files that use `URLSession` do not import FoundationNetworking. Release, wrapper and build have to
+be in place before the skills switch to this tool.
 
 ## Known differences from the Python scripts
 
+This list is the whole of what may differ; any other difference is a defect.
+
 - A usage error exits 64 (ArgumentParser) where argparse exited 2, and abbreviated options (`--ex` for `--examples`)
   are not accepted.
-- YAML with a repeated key is refused (Yams); PyYAML kept the last value. No record in the corpus has one.
+- `--help` prints ArgumentParser's help text. The scripts of `validate` and `verify` have no help: they read `--help`
+  as a file name, or ignore it.
+- An option value that starts with `-` and is joined with `=` (`--out=-r.json`) is not read as argparse reads it.
+- The messages on stderr may be worded differently.
+- JSON nested thousands of levels deep can end the process with a signal, where the script stopped with an error
+  (`check-marketplace` stops with the script's message).
+- YAML with a repeated key is refused (Yams); PyYAML kept the last value. An explicit tag (`!!str 5`) and a merge key
+  (`<<`) have no effect, and a date that does not exist (`2026-13-45`) stays a string where PyYAML stopped. No record in
+  the corpus has any of these.
 - `validate` prints a YAML mapping key that is not a string (for example `2026:`) as a string.
 - Where a script crashed with a Python traceback, the subcommand prints the final error line and exits 1.
 - `verify` reproduces the text extractor of Python 3.13.5's `html.parser`, so stored hashes stay comparable.
