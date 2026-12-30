@@ -2,11 +2,13 @@
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN = Path(__file__).resolve().parent.parent
 REPO = PLUGIN.parent.parent
@@ -34,6 +36,14 @@ def save_page(cache: str, issn: str, number: int, data: dict) -> Path:
     path = folder / f"page-{number:03d}.json"
     path.write_text(json.dumps(data), encoding="utf-8")
     return path
+
+
+def works(first: int, last: int, issn: str = "0000-0000") -> list:
+    return [{"DOI": f"10.9999/p{n}", "ISSN": [issn], "title": [f"Title {n}"]} for n in range(first, last)]
+
+
+def response(items: list, total: int, cursor: str = "AoE123") -> dict:
+    return {"status": "ok", "message": {"next-cursor": cursor, "total-results": total, "items": items}}
 
 
 class Exclusion(unittest.TestCase):
@@ -77,6 +87,21 @@ class Forms(unittest.TestCase):
             "Increase in incidence of spinal infection": set(),
             "Do-not-resuscitate orders after spinal surgery": set(),
             "Age &lt;65 years versus &gt;65 years in fusion": {"versus"},
+            "Statins reduce mortality after hip fracture": {"declarative"},
+            "Early mobilisation does not reduce pain": {"declarative"},
+            "Weight loss may prevent knee pain": {"declarative"},
+            "Delayed surgery results in a longer hospital stay": {"declarative"},
+            "Patients who are frail are at higher risk of falls": {"declarative"},
+            "Strategies to prevent surgical site infection": set(),
+            "Utilizing machine learning to accurately predict length of stay": set(),
+            "Effect of a drug that reduces bleeding": set(),
+            "The relationship between what is measured and pain": set(),
+            "Impact of early walking on outcomes following lower limb surgery": set(),
+            "Predictive value of grip strength for falls following a decrease in weight": set(),
+            "Translation, adaptation and validation of a lower back pain scale": set(),
+            "Clinical outcomes of braces versus casts in fractures presenting as lower leg pain": {"versus"},
+            "Long-term results in children with hip dysplasia": set(),
+            "Recent increases in the cost of implants": set(),
         }
         for title, expected in cases.items():
             with self.subTest(title=title):
@@ -143,11 +168,64 @@ class SavedPages(unittest.TestCase):
         self.assertEqual(report["items"], 12)
         self.assertIs(report["complete"], True)
 
+    # spec-example: choose-title / a full last page that completes the journal
+    def test_a_full_last_page_that_completes_the_journal(self) -> None:
+        with tempfile.TemporaryDirectory() as cache:
+            save_page(cache, "0000-0000", 1, response(works(0, 1000), 1000))
+            nxt = run("--issn", "0000-0000", "--next-url", cache=cache)
+        self.assertEqual(json.loads(nxt.stdout),
+                         {"complete": True, "pages": 1, "total_results": 1000, "url": None, "save_as": None})
+
+    # spec-example: choose-title / saved pages that are not the whole journal
+    def test_saved_pages_that_are_not_the_whole_journal(self) -> None:
+        entry = {"type": "periodical-article", "title": "Title 0", "doi": ["10.9999/p0"]}
+        cases = [
+            ("an empty list", [[]], 1, "page-001.json"),
+            ("a file written by --entries", [[entry]], 1, "page-001.json"),
+            ("no total-results", [{"message": {"items": works(0, 1)}}], 1, "total-results"),
+            ("an error body", [{"status": "failed", "message": [{"type": "x"}]}], 1, "page-001.json"),
+            ("no works for the ISSN", [response([], 0)], 1, "no works"),
+            ("a short page before the last", [response(works(0, 1), 9999), response(works(1, 2), 9999)], 1,
+             "page-001.json"),
+            ("another journal", [response(works(0, 20, "1111-1111"), 5000)], 1, "ISSN 0000-0000"),
+            ("page 1 saved again as page 2",
+             [response(works(0, 1000), 2500), response(works(0, 1000), 2500), response(works(2000, 2500), 2500)], 3,
+             "1500 of the 2500"),
+            ("an empty second page", [response(works(0, 1000), 2500), response([], 2500)], 3, "1000 of the 2500"),
+            ("an empty second page that names no works", [response(works(0, 1000), 2500), response([], 0)], 3,
+             "1000 of the 2500"),
+        ]
+        for label, pages, status, message in cases:
+            with self.subTest(pages=label), tempfile.TemporaryDirectory() as cache:
+                for number, page in enumerate(pages, 1):
+                    save_page(cache, "0000-0000", number, page)
+                for option in ("--json", "--next-url"):
+                    result = run("--issn", "0000-0000", option, cache=cache)
+                    self.assertEqual(result.returncode, status, option + result.stdout[:300] + result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn(message, result.stderr)
+                    self.assertNotIn("Traceback", result.stderr)
+                partial = run("--issn", "0000-0000", "--allow-incomplete", "--json", cache=cache)
+                if status == 3:
+                    self.assertIs(json.loads(partial.stdout)["complete"], False)
+                else:
+                    self.assertEqual(partial.returncode, 1)
+
+    # spec-example: choose-title / a page saved twice
+    def test_a_page_saved_twice(self) -> None:
+        with tempfile.TemporaryDirectory() as cache:
+            for number in (1, 2):
+                save_page(cache, "0000-0000", number, response(works(0, 1000), 2500))
+            answer = json.loads(run("--issn", "0000-0000", "--next-url", cache=cache).stdout)
+        self.assertIs(answer["complete"], False)
+        self.assertEqual(answer["total_results"], 2500)
+        self.assertIn("cursor=AoE123", answer["url"])
+        self.assertTrue(answer["save_as"].endswith("page-003.json"))
+
     # spec-example: choose-title / an incomplete set of saved pages
     def test_an_incomplete_set_of_saved_pages(self) -> None:
-        items = [{"DOI": f"10.9999/p{n}", "title": [f"Title {n}"]} for n in range(1000)]
         with tempfile.TemporaryDirectory() as cache:
-            save_page(cache, "0000-0000", 1, {"message": {"next-cursor": "AoE123", "items": items}})
+            save_page(cache, "0000-0000", 1, response(works(0, 1000), 1500))
             stop = run("--issn", "0000-0000", cache=cache)
             partial = run("--issn", "0000-0000", "--allow-incomplete", "--json", cache=cache)
             nxt = run("--issn", "0000-0000", "--next-url", cache=cache)
@@ -160,6 +238,7 @@ class SavedPages(unittest.TestCase):
         answer = json.loads(nxt.stdout)
         self.assertIs(answer["complete"], False)
         self.assertEqual(answer["pages"], 1)
+        self.assertEqual(answer["total_results"], 1500)
         self.assertIn("cursor=AoE123", answer["url"])
         self.assertNotIn("select", answer["url"])
         self.assertTrue(answer["save_as"].endswith("page-002.json"))
@@ -175,14 +254,34 @@ class SavedPages(unittest.TestCase):
         self.assertIn("rows=1000", answer["url"])
         self.assertTrue(answer["save_as"].endswith("page-001.json"))
 
+    # spec-example: choose-title / a gap in the numbering
     def test_a_gap_in_the_numbering_stops(self) -> None:
-        page = json.loads(FIXTURE.read_text(encoding="utf-8"))
         with tempfile.TemporaryDirectory() as cache:
-            save_page(cache, "0000-0000", 1, {"message": {"next-cursor": "AoE", "items": page["message"]["items"] * 100}})
-            save_page(cache, "0000-0000", 3, page)
+            save_page(cache, "0000-0000", 1, response(works(0, 1000), 2012, cursor="AoE1"))
+            save_page(cache, "0000-0000", 3, response(works(2000, 2012), 2012, cursor="AoE3"))
             result = run("--issn", "0000-0000", cache=cache)
+            nxt = run("--issn", "0000-0000", "--next-url", cache=cache)
+            partial = run("--issn", "0000-0000", "--allow-incomplete", "--json", cache=cache)
         self.assertEqual(result.returncode, 3)
         self.assertIn("page-002.json", result.stderr)
+        self.assertRegex(result.stderr, r"cursor=AoE1\b")
+        answer = json.loads(nxt.stdout)
+        self.assertRegex(answer["url"], r"cursor=AoE1$")
+        self.assertTrue(answer["save_as"].endswith("page-002.json"))
+        self.assertEqual(answer["missing"], ["page-002.json"])
+        report = json.loads(partial.stdout)
+        self.assertEqual(report["items"], 1012)
+        self.assertIs(report["complete"], False)
+
+    def test_an_unreadable_folder_of_saved_pages_stops(self) -> None:
+        tc = load()
+        with tempfile.TemporaryDirectory() as cache:
+            save_page(cache, "0000-0000", 1, response(works(0, 1), 1))
+            with mock.patch.object(Path, "iterdir", side_effect=PermissionError(13, "Permission denied")):
+                with self.assertRaises(tc.CensusError) as stop:
+                    tc.saved_pages("0000-0000", Path(cache))
+        self.assertEqual(stop.exception.status, 1)
+        self.assertIn("0000-0000", str(stop.exception))
 
     # spec-example: choose-title / malformed ISSN
     def test_malformed_issn(self) -> None:
@@ -206,12 +305,14 @@ class Store(unittest.TestCase):
             path = Path(tmp) / "query.json"
             path.write_text(json.dumps(rows), encoding="utf-8")
             result = run("--from-akashic", str(path), "--json")
+            text = run("--from-akashic", str(path))
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["items"], 3)
         self.assertEqual(report["research"], 2)
         self.assertEqual(report["excluded"], {"correction": 1})
         self.assertIsNone(report["complete"])
+        self.assertIn("complete: unknown", text.stdout)
 
 
 class Entries(unittest.TestCase):
@@ -235,6 +336,40 @@ class Entries(unittest.TestCase):
         self.assertEqual(by_doi["10.9999/a8"]["fields"]["eid"], "e42")
         self.assertRegex(result.stderr, r"\b1\b.*already in the store")
 
+    # spec-example: choose-title / a skipped DOI that ends in a closing bracket
+    def test_a_skipped_doi_that_ends_in_a_closing_bracket(self) -> None:
+        dois = ["10.1061/(ASCE)0733-9399(2003)129:1(1)", "10.1000/b2", "10.1000/c3", "10.1000/d4"]
+        items = [{"DOI": doi.lower(), "title": [f"Title {n}"], "published": {"date-parts": [[2003]]},
+                  "container-title": ["Journal of Examples"]} for n, doi in enumerate(dois)]
+        with tempfile.TemporaryDirectory() as tmp:
+            page, skip, out = Path(tmp) / "page.json", Path(tmp) / "dry.txt", Path(tmp) / "entries.json"
+            page.write_text(json.dumps(items), encoding="utf-8")
+            skip.write_text(f"⚠ x 的 DOI {dois[0]} 已在：y\n(see {dois[1]}).\n[\"{dois[2]}\",\n", encoding="utf-8")
+            result = run("--from-file", str(page), "--entries", str(out), "--skip-dois", str(skip))
+            entries = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual([e["doi"] for e in entries], [["10.1000/d4"]])
+        self.assertRegex(result.stderr, r"\b3\b.*already in the store")
+
+    # spec-example: choose-title / entries into the folder of the saved pages
+    def test_entries_into_the_folder_of_the_saved_pages(self) -> None:
+        with tempfile.TemporaryDirectory() as cache, tempfile.TemporaryDirectory() as other:
+            page = save_page(cache, "0000-0000", 1, json.loads(FIXTURE.read_text(encoding="utf-8")))
+            before = page.read_bytes()
+            link = Path(other) / "link"
+            link.symlink_to(page.parent, target_is_directory=True)
+            unsaved = Path(other) / "unsaved.json"
+            unsaved.symlink_to("link/page-002.json")
+            for out in (page, page.parent / "all.json", link / "page-001.json", unsaved,
+                        link / ".." / "0000-0000" / "page-001.json"):
+                for source in (["--issn", "0000-0000"], ["--from-file", str(FIXTURE)]):
+                    with self.subTest(out=out.name, source=source[0]):
+                        result = run(*source, "--entries", str(out), cache=cache)
+                        self.assertEqual(result.returncode, 2, result.stderr)
+                        self.assertIn("--entries", result.stderr)
+                        self.assertEqual(page.read_bytes(), before)
+            self.assertEqual([p.name for p in page.parent.iterdir()], ["page-001.json"])
+
     def test_entries_from_the_store_stop(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "query.json"
@@ -250,10 +385,19 @@ class Skill(unittest.TestCase):
         self.assertRegex(text, r"(?m)^name: choose-title$")
         for word in ("title_census.py", "--next-url", "--from-akashic", "--entries", "--skip-dois",
                      "safari-browser", "web-access.md", "--like", "dry run", "--tier exact", "--citekey",
-                     "--limit 1", "--library", "English", "push"):
+                     "--limit 1", "--library", "English", "push", "total_results", "95%", "mktemp -d",
+                     "resolve-venues"):
             with self.subTest(word=word):
                 self.assertIn(word, text)
         self.assertNotIn("api.crossref.org", text)
+        commands = [line for block in re.findall(r"(?ms)^ *```bash\n(.*?)^ *```", text) for line in block.splitlines()]
+        for line in commands:
+            if line.split()[:1] == ["akashic"]:
+                with self.subTest(command=line.strip()):
+                    self.assertIn("--library", line)
+        for name in ("store-titles.json", "census.json", "all.json", "new.json", "dry-run.txt"):
+            with self.subTest(file=name):
+                self.assertEqual(re.findall(rf"(?<!<work>/)\b{re.escape(name)}", "\n".join(commands)), [])
         readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
         self.assertRegex(readme, r"(?m)^\| `choose-title` \|")
         self.assertIn("title_census.py", readme)

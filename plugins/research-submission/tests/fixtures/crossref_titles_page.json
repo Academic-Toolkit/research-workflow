@@ -3,10 +3,13 @@
  "message-type": "work-list",
  "message": {
   "next-cursor": "AoE",
-  "total-results": 12,
+  "total-results": 11,
   "items": [
    {
     "DOI": "10.9999/a1",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Lumbar fusion versus decompression: a retrospective cohort study"
     ],
@@ -39,6 +42,9 @@
    },
    {
     "DOI": "10.9999/a2",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Early surgery is associated with a shorter hospital stay"
     ],
@@ -68,6 +74,9 @@
    },
    {
     "DOI": "10.9999/a2",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Early surgery is associated with a shorter hospital stay"
     ],
@@ -97,6 +106,9 @@
    },
    {
     "DOI": "10.9999/a3",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Does age predict disc degeneration?"
     ],
@@ -126,6 +138,9 @@
    },
    {
     "DOI": "10.9999/a4",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Scoliosis: bracing is associated with less curve progression"
     ],
@@ -155,6 +170,9 @@
    },
    {
     "DOI": "10.9999/a5",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Sagittal alignment in older adults"
     ],
@@ -184,6 +202,9 @@
    },
    {
     "DOI": "10.9999/a6",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Cage subsidence after fusion: a multicenter analysis"
     ],
@@ -213,6 +234,9 @@
    },
    {
     "DOI": "10.9999/a7",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Robotic screw placement – a matched comparison"
     ],
@@ -237,6 +261,9 @@
    },
    {
     "DOI": "10.9999/a8",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Pain after discectomy"
     ],
@@ -267,6 +294,9 @@
    },
    {
     "DOI": "10.9999/x1",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Correction to: Spinal fusion outcomes"
     ],
@@ -296,6 +326,9 @@
    },
    {
     "DOI": "10.9999/x2",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Letter to the editor concerning “Disc height after fusion”"
     ],
@@ -325,6 +358,9 @@
    },
    {
     "DOI": "10.9999/x3",
+    "ISSN": [
+     "0000-0000"
+    ],
     "title": [
      "Announcements"
     ],

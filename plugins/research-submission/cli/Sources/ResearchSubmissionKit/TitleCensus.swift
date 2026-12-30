@@ -31,9 +31,16 @@ public enum TitleCensus {
     public static let forms = ["colon", "design-suffix", "question", "declarative", "topic-colon", "versus"]
     static let designSuffix = Pattern(
         ":\\s*an?\\s+[^:]*\\b(study|analysis|trial|review|meta-analysis|series|cohort|survey|report)\\s*$", ignoreCase: true)
-    static let verbWords = "is|are|was|were|does|do|did|improves?|reduces?|increases?|decreases?|predicts?|shortens?|lowers?|"
-        + "outperforms?|prevents?|leads? to|results? in"
-    static let verb = Pattern("(?<![A-Za-z0-9-])(\(verbWords))(?![A-Za-z0-9-])", ignoreCase: true)
+    // The closed lists of the declarative form; two-word verbs are matched with the word after them.
+    static let word = Pattern("[A-Za-z0-9'’-]+")
+    static let singularVerbs = wordSet("is are was were does did improves reduces predicts shortens lowers outperforms prevents")
+    static let pluralVerbs = wordSet("do improve reduce increase decrease predict shorten lower outperform prevent")
+    static let modals = wordSet("can cannot could may might must shall should will would")
+    static let pluralNouns = wordSet("children women men people data criteria")
+    static let resultsIn = wordSet("better worse longer shorter higher lower greater larger smaller more less fewer earlier "
+        + "later faster slower improved increased decreased reduced similar comparable equivalent superior inferior")
+    static let clauseWords = wordSet(
+        "that which who whom whose what when where why how if whether while although because")
     static let versus = Pattern("\\b(versus|vs)\\b\\.?", ignoreCase: true)
     static let partSplit = Pattern(":|\\s[–—-]\\s")
     static let tag = Pattern("</?[A-Za-z][^<>]*>")
@@ -51,9 +58,46 @@ public enum TitleCensus {
         return exclusions.first(where: { $0.1.search(text) })?.0
     }
 
+    static func wordSet(_ text: String) -> Set<String> { Set(text.split(separator: " ").map(String.init)) }
+
+    /// The word before `index`, adverbs and `not` skipped, is a modal or a plural noun.
+    static func pluralSubject(_ words: [String], _ index: Int) -> Bool {
+        var k = index - 1
+        while k > 0, words[k].hasSuffix("ly") || words[k] == "not" || words[k] == "also" { k -= 1 }
+        let word = words[k]
+        if modals.contains(word) || pluralNouns.contains(word) { return true }
+        return word.count > 3 && word.hasSuffix("s") && !["ss", "us", "is"].contains { word.hasSuffix($0) }
+    }
+
+    /// The word at `index` (not the first) is a finite verb of the closed list.
+    static func finiteVerb(_ words: [String], _ index: Int) -> Bool {
+        let word = words[index]
+        let after = index + 1 < words.count ? words[index + 1] : ""
+        if singularVerbs.contains(word) || (word == "leads" && after == "to") { return true }
+        if word == "increases" || word == "decreases" { return after != "in" && after != "of" }
+        if word == "results", after == "in" {
+            let next = words.dropFirst(index + 2).first { $0 != "a" && $0 != "an" }
+            return next.map { resultsIn.contains($0) } ?? false
+        }
+        if pluralVerbs.contains(word) || (word == "lead" && after == "to") || (word == "result" && after == "in") {
+            return pluralSubject(words, index)
+        }
+        return false
+    }
+
+    /// A part has a finite verb that is not its first word and does not belong to a clause inside a noun phrase.
     static func declarativePart(_ part: String) -> Bool {
-        let stripped = trimPySpace(part)
-        return verb.matchRanges(stripped).contains { $0.lowerBound > stripped.startIndex }
+        let words = word.matchRanges(part).map { part[$0].lowercased() }
+        var clauses = 0
+        for (index, word) in words.enumerated() {
+            if clauseWords.contains(word) {
+                clauses += 1
+            } else if index > 0, finiteVerb(words, index) {
+                if clauses == 0 { return true }
+                clauses -= 1
+            }
+        }
+        return false
     }
 
     static func trimPySpace(_ s: String) -> String {
@@ -218,7 +262,7 @@ public enum TitleCensus {
         if !like.isEmpty {
             let lowered = like.map { $0.lowercased() }
             let hits = research.enumerated()
-                .filter { _, item in lowered.allSatisfy { item.title.lowercased().contains($0) } }
+                .filter { _, item in lowered.allSatisfy { $0.isEmpty || item.title.lowercased().contains($0) } }
                 .sorted { a, b in
                     if a.element.date != b.element.date { return lexicographicLess(b.element.date, a.element.date) }
                     return a.offset < b.offset
@@ -244,6 +288,8 @@ public enum TitleCensus {
             + "  research titles: \(int("research"))"]
         if case let .bool(complete)? = report["complete"] {
             lines.append("complete: " + (complete ? "yes" : "NO — the census is partial"))
+        } else {
+            lines.append("complete: unknown — only --issn compares the titles with the journal's total")
         }
         if let excluded = report["excluded"]?.objectValue, !excluded.isEmpty {
             let sorted = excluded.sorted { Array($0.0.unicodeScalars.map(\.value)).lexicographicallyPrecedes($1.0.unicodeScalars.map(\.value)) }
@@ -287,14 +333,36 @@ public enum TitleCensus {
         "\(api)/journals/\(issn)/works?" + urlencode([("filter", "type:journal-article"), ("rows", String(rows)), ("cursor", cursor)])
     }
 
+    /// The state of the saved pages; `stuck` is a message when they are incomplete and no further page can complete them.
     struct State {
         var folder: String
         var pages: Int
         var items: [Item] = []
+        var total: Int?
         var complete = false
         var missing: [Int]
         var cursor = "*"
         var nextNumber: Int
+        var stuck: String?
+    }
+
+    static func pageName(_ number: Int) -> String { String(format: "page-%03d.json", number) }
+
+    /// Items, total-results and next-cursor of a saved page, which must be a whole response for this ISSN.
+    static func savedPage(_ path: String, issn: String) throws -> (items: [Item], total: Int, cursor: JSONValue?) {
+        let data = try readJSONFile(path)
+        guard let message = data["message"], let total = message["total-results"]?.intValue, total >= 0 else {
+            throw CommandStop(1, "\(path): not a whole Crossref works response (message.items and message.total-results "
+                + "are needed); fetch the page again")
+        }
+        let items = try itemsOf(data, source: path)
+        for (n, item) in items.enumerated() {
+            let listed = (item["ISSN"]?.arrayValue ?? []).compactMap(\.stringValue).map { $0.uppercased() }
+            guard listed.contains(issn) else {
+                throw CommandStop(1, "\(path): item \(n + 1) does not list ISSN \(issn); the page belongs to another journal")
+            }
+        }
+        return (items.map(item(crossref:)), total, message["next-cursor"])
     }
 
     static func savedPages(issn: String, root: String) throws -> State {
@@ -302,53 +370,114 @@ public enum TitleCensus {
         var numbered: [Int: String] = [:]
         var isDirectory: ObjCBool = false
         if FileManager.default.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue {
-            for name in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] {
-                if pagePattern.fullMatch(name), let m = pagePattern.firstMatch(name), let digits = m.groups[0], let n = Int(digits) {
+            let names: [String]
+            do {
+                names = try FileManager.default.contentsOfDirectory(atPath: folder)
+            } catch {
+                throw CommandStop(1, "\(folder): cannot be read (\((error as NSError).localizedDescription))")
+            }
+            for name in names {
+                if pagePattern.fullMatch(name), let m = pagePattern.firstMatch(name), let digits = m.groups[0],
+                   let n = Int(digits), n > 0 {
                     numbered[n] = PyPath.join(folder, name)
                 }
             }
         }
         let count = numbered.keys.max() ?? 0
         let missing = count == 0 ? [] : (1...count).filter { numbered[$0] == nil }
-        var state = State(folder: folder, pages: numbered.count, missing: missing, nextNumber: count + 1)
-        if let first = missing.first {
-            state.nextNumber = first
-            return state
-        }
+        var state = State(folder: folder, pages: numbered.count, missing: missing, nextNumber: missing.first ?? count + 1)
         guard count > 0 else { return state }
-        for n in 1...count {
-            let path = numbered[n]!
-            let data = try readJSONFile(path)
-            let items = try itemsOf(data, source: path)
-            state.items += items.map(item(crossref:))
-            if n == count {
-                let cursor = data.isObject ? data["message"]?["next-cursor"] : nil
-                if items.count < rows {
-                    state.complete = true
-                } else if let c = cursor?.stringValue, cursorPattern.fullMatch(c) {
-                    state.cursor = c
-                } else {
-                    let shown: String
-                    switch cursor {
-                    case let .string(s)?: shown = "'\(s)'"
-                    case nil: shown = "None"
-                    case let value?: shown = value.dumps()
-                    }
-                    throw CommandStop(1, "\(path): next-cursor \(shown) does not have the expected shape")
-                }
+        var cursor: JSONValue? = .string("*")
+        var before: String?
+        var size = rows
+        for (n, path) in numbered.sorted(by: { $0.key < $1.key }) {
+            let page = try savedPage(path, issn: issn)
+            size = page.items.count
+            if n < count, size < rows {
+                throw CommandStop(1, "\(path): \(size) items, but every page before the last has \(rows); "
+                    + "move the folder away and start from the first page")
             }
+            if state.total == nil {
+                if page.total == 0 {
+                    throw CommandStop(1, "\(path): Crossref has no works for ISSN \(issn); check the ISSN")
+                }
+                state.total = page.total
+            }
+            state.items += page.items
+            if n == state.nextNumber - 1 {
+                cursor = page.cursor
+                before = path
+            }
+        }
+        let read = Set(state.items.compactMap { $0.doi?.lowercased() }).count
+        let total = state.total ?? 0
+        state.complete = missing.isEmpty && read >= total
+        if state.complete { return state }
+        if missing.isEmpty, size < rows {
+            state.stuck = "the saved pages hold \(read) of the \(total) works and the last page has fewer than \(rows) items, "
+                + "so no further page completes them: move \(folder) away and start from the first page"
+        } else if let before {
+            guard let c = cursor?.stringValue, cursorPattern.fullMatch(c) else {
+                let shown: String
+                switch cursor {
+                case let .string(s)?: shown = "'\(s)'"
+                case nil: shown = "None"
+                case let value?: shown = value.dumps()
+                }
+                throw CommandStop(1, "\(before): next-cursor \(shown) does not have the expected shape")
+            }
+            state.cursor = c
         }
         return state
     }
 
     static func nextAnswer(issn: String, _ state: State) -> JSONValue {
+        let total: JSONValue = state.total.map { .int($0) } ?? .null
         if state.complete {
-            return .object([("complete", .bool(true)), ("pages", .int(state.pages)), ("url", .null), ("save_as", .null)])
+            return .object([("complete", .bool(true)), ("pages", .int(state.pages)), ("total_results", total),
+                            ("url", .null), ("save_as", .null)])
         }
-        let path = PyPath.join(state.folder, String(format: "page-%03d.json", state.nextNumber))
-        let url: JSONValue = state.missing.isEmpty ? .string(pageURL(issn: issn, cursor: state.cursor)) : .null
-        return .object([("complete", .bool(false)), ("pages", .int(state.pages)), ("url", url), ("save_as", .string(path)),
-                        ("missing", .array(state.missing.map { .string(String(format: "page-%03d.json", $0)) }))])
+        return .object([("complete", .bool(false)), ("pages", .int(state.pages)), ("total_results", total),
+                        ("url", .string(pageURL(issn: issn, cursor: state.cursor))),
+                        ("save_as", .string(PyPath.join(state.folder, pageName(state.nextNumber)))),
+                        ("missing", .array(state.missing.map { .string(pageName($0)) }))])
+    }
+
+    /// The device and file number of a folder, or nil when it does not exist; links in the path are followed.
+    static func folderIdentity(_ path: String) -> [UInt64]? {
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path + "/."),
+              let device = attributes[.systemNumber] as? NSNumber,
+              let file = attributes[.systemFileNumber] as? NSNumber else { return nil }
+        return [device.uint64Value, file.uint64Value]
+    }
+
+    /// The file, or the file a link at that path points to, is inside the folder of the saved pages.
+    static func insideCache(_ out: String, root: String) -> Bool {
+        guard let saved = folderIdentity(PyPath.join(root, "title-census")) else { return false }
+        // The folders above the path as it is written; some may not exist.
+        var path = URL(fileURLWithPath: out).standardizedFileURL.path
+        while true {
+            let up = NSString(string: path).deletingLastPathComponent
+            if up == path || up.isEmpty { break }
+            if folderIdentity(up) == saved { return true }
+            path = up
+        }
+        // The folders above the file that would be written, link by link; the last link may name a file that does not exist.
+        var file = out
+        for _ in 0..<40 {
+            let written = NSString(string: file).deletingLastPathComponent
+            let folder = written.isEmpty ? "." : written
+            var above = folder
+            var below: [UInt64]?
+            while let identity = folderIdentity(above), identity != below {
+                if identity == saved { return true }
+                below = identity
+                above += "/.."
+            }
+            guard let target = try? FileManager.default.destinationOfSymbolicLink(atPath: file) else { return false }
+            file = target.hasPrefix("/") ? target : folder + "/" + target
+        }
+        return false
     }
 
     // MARK: entries
@@ -394,7 +523,8 @@ public enum TitleCensus {
                          ("authors", .array(authors)), ("doi", .array([.string(doi)])), ("fields", .object(fields))]), nil)
     }
 
-    /// Every DOI-shaped string (`10.` + 4–9 digits + `/` + non-space) in a text, as Python's regex finds them.
+    /// Every DOI-shaped string (`10.` + 4–9 digits + `/` + non-space) in a text, as Python's regex finds them, and the
+    /// same string with each of its trailing punctuation marks removed: a DOI may itself end in one of these marks.
     public static func dois(in text: String) -> Set<String> {
         let s = Array(text.unicodeScalars)
         var found = Set<String>()
@@ -412,8 +542,11 @@ public enum TitleCensus {
             var end = k + 1
             while end < s.count, !Py.isSpace(s[end]) { end += 1 }
             var stop = end
-            while stop > i, trailing.contains(s[stop - 1]) { stop -= 1 }
             found.insert(String(String.UnicodeScalarView(s[i..<stop])).lowercased())
+            while stop > i, trailing.contains(s[stop - 1]) {
+                stop -= 1
+                found.insert(String(String.UnicodeScalarView(s[i..<stop])).lowercased())
+            }
             i = end
         }
         return found
@@ -473,23 +606,29 @@ public enum TitleCensus {
                 throw CommandStop(2, "give exactly one of --issn, --from-file and --from-akashic")
             }
             guard o.examples >= 0 else { throw CommandStop(2, "--examples must be 0 or more") }
+            let root = cacheRoot(environment: environment)
+            if let out = o.entries, insideCache(out, root: root) {
+                throw CommandStop(2, "--entries \(out): this path is in the folder of the saved pages, which the command never "
+                    + "overwrites; choose another path")
+            }
             var complete: Bool?
             let items: [Item]
             if let raw = o.issn {
                 let issn = try checkISSN(raw)
-                let state = try savedPages(issn: issn, root: cacheRoot(environment: environment))
+                let state = try savedPages(issn: issn, root: root)
+                if let stuck = state.stuck, o.nextURL || !o.allowIncomplete { throw CommandStop(3, stuck) }
                 if o.nextURL {
                     result.stdout = nextAnswer(issn: issn, state).dumps() + "\n"
                     return result
                 }
                 if !state.complete, !o.allowIncomplete {
                     let answer = nextAnswer(issn: issn, state)
+                    let what: String
                     if !state.missing.isEmpty {
-                        let names = state.missing.map { String(format: "page-%03d.json", $0) }.joined(separator: ", ")
-                        throw CommandStop(3, "pages missing in \(state.folder): \(names); fetch them again, or move the folder "
-                            + "away and start from the first page")
+                        what = "pages missing in \(state.folder): \(state.missing.map(pageName).joined(separator: ", "))"
+                    } else {
+                        what = state.pages == 0 ? "no saved page" : "the census is incomplete (\(state.pages) pages)"
                     }
-                    let what = state.pages == 0 ? "no saved page" : "the census is incomplete (\(state.pages) pages)"
                     throw CommandStop(3, "\(what): fetch \(answer["url"]?.stringValue ?? "") through safari-browser and save it as "
                         + "\(answer["save_as"]?.stringValue ?? ""), or pass --allow-incomplete")
                 }

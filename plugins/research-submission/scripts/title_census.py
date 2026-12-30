@@ -15,15 +15,16 @@ choose-title 的資料來源。腳本只量、不寫標題，也**不連網**：
   python3 scripts/title_census.py --issn 0006-3444 --entries new.json --skip-dois dry-run.txt
 
   --issn        讀快取資料夾（$RESEARCH_SUBMISSION_CACHE 或 ~/.cache/research-submission 底下的
-                title-census/<ISSN>/）裡的 page-001.json、page-002.json…。最後一頁不滿 1000 筆才算
-                完整；沒有頁、不完整或編號有缺時以 3 結束並給出下一頁的網址，--allow-incomplete
-                才照樣量（報告寫 complete: false）。腳本從不刪除或覆寫頁。
-  --next-url    與 --issn 一起用：印出下一頁的網址與存檔路徑（JSON）；完整時兩者是 null。
+                title-census/<ISSN>/）裡的 page-001.json、page-002.json…。每頁要是整份 Crossref 回應、
+                每篇都屬於這個 ISSN，最後一頁以外都要滿 1000 筆，不符就以 1 結束。不重複的 DOI 數達到
+                第一頁的 total-results 才算完整；沒有頁、不完整或編號有缺時以 3 結束並給出下一頁的
+                網址，--allow-incomplete 才照樣量（報告寫 complete: false）。腳本從不刪除或覆寫頁。
+  --next-url    與 --issn 一起用：印出 total_results、下一頁的網址與存檔路徑（JSON）；完整時後兩者是 null。
   --from-file   讀已取回的 Crossref works 回應（整頁 JSON 或 items 陣列），可重複。
   --from-akashic 讀 `akashic query --journal <刊名> --json` 的輸出。
   --like        可重複；列出包含所有字詞（不分大小寫）的研究標題，新的在前。
   --examples    --like 最多列幾篇（預設 10）。
-  --entries     把有 DOI、標題、年份、刊名的條目寫成 akashic create-entry 的 JSON 陣列。
+  --entries     把有 DOI、標題、年份、刊名的條目寫成 akashic create-entry 的 JSON 陣列；不能寫進快取資料夾。
   --skip-dois   檔案裡出現的每個 DOI 都略過（可直接放 create-entry --dry-run 的輸出）。
 
 限制：分類規則是英文標題的規則；比例的分母是全部研究標題，非英文標題多的期刊比例不可靠。
@@ -44,6 +45,7 @@ ROWS = 1000
 ISSN_RE = re.compile(r"[0-9]{4}-[0-9]{3}[0-9Xx]")
 CURSOR_RE = re.compile(r"[A-Za-z0-9+/=_%-]{1,500}")
 DOI_RE = re.compile(r"10\.[0-9]{4,9}/[^\s]+", re.I)
+DOI_TRAILING = ".,;:)]}>'\"」"
 PAGE_RE = re.compile(r"page-([0-9]{3,})\.json")
 
 
@@ -75,9 +77,16 @@ EXCLUSIONS = [
 FORMS = ("colon", "design-suffix", "question", "declarative", "topic-colon", "versus")
 DESIGN_SUFFIX = re.compile(
     r":\s*an?\s+[^:]*\b(study|analysis|trial|review|meta-analysis|series|cohort|survey|report)\s*$", re.I)
-VERB_WORDS = (r"is|are|was|were|does|do|did|improves?|reduces?|increases?|decreases?|predicts?|shortens?|lowers?|"
-              r"outperforms?|prevents?|leads? to|results? in")
-VERB = re.compile(rf"(?<![A-Za-z0-9-])({VERB_WORDS})(?![A-Za-z0-9-])", re.I)
+# The closed lists of the declarative form; two-word verbs are matched with the word after them.
+WORD = re.compile(r"[A-Za-z0-9'’-]+")
+SINGULAR_VERBS = frozenset("is are was were does did improves reduces predicts shortens lowers outperforms prevents".split())
+PLURAL_VERBS = frozenset("do improve reduce increase decrease predict shorten lower outperform prevent".split())
+MODALS = frozenset("can cannot could may might must shall should will would".split())
+PLURAL_NOUNS = frozenset("children women men people data criteria".split())
+RESULTS_IN = frozenset("better worse longer shorter higher lower greater larger smaller more less fewer earlier later "
+                       "faster slower improved increased decreased reduced similar comparable equivalent superior "
+                       "inferior".split())
+CLAUSE_WORDS = frozenset("that which who whom whose what when where why how if whether while although because".split())
 VERSUS = re.compile(r"\b(versus|vs)\b\.?", re.I)
 PART_SPLIT = re.compile(r":|\s[–—-]\s")
 TAG = re.compile(r"</?[A-Za-z][^<>]*>")
@@ -100,10 +109,43 @@ def exclusion_category(title: str):
     return None
 
 
+def plural_subject(words: list, index: int) -> bool:
+    """The word before `index`, adverbs and `not` skipped, is a modal or a plural noun."""
+    k = index - 1
+    while k > 0 and (words[k].endswith("ly") or words[k] in ("not", "also")):
+        k -= 1
+    word = words[k]
+    return (word in MODALS or word in PLURAL_NOUNS
+            or (len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is"))))
+
+
+def finite_verb(words: list, index: int) -> bool:
+    """The word at `index` (not the first) is a finite verb of the closed list."""
+    word, after = words[index], words[index + 1] if index + 1 < len(words) else ""
+    if word in SINGULAR_VERBS or (word, after) == ("leads", "to"):
+        return True
+    if word in ("increases", "decreases"):
+        return after not in ("in", "of")
+    if (word, after) == ("results", "in"):
+        rest = words[index + 2:]
+        return next((w for w in rest if w not in ("a", "an")), "") in RESULTS_IN
+    if word in PLURAL_VERBS or (word, after) in (("lead", "to"), ("result", "in")):
+        return plural_subject(words, index)
+    return False
+
+
 def declarative_part(part: str) -> bool:
-    """A part has a verb that is not its first word."""
-    stripped = part.strip()
-    return any(m.start() > 0 for m in VERB.finditer(stripped))
+    """A part has a finite verb that is not its first word and does not belong to a clause inside a noun phrase."""
+    words = [w.lower() for w in WORD.findall(part)]
+    clauses = 0
+    for index, word in enumerate(words):
+        if word in CLAUSE_WORDS:
+            clauses += 1
+        elif index > 0 and finite_verb(words, index):
+            if clauses == 0:
+                return True
+            clauses -= 1
+    return False
 
 
 def forms(title: str) -> list:
@@ -283,45 +325,88 @@ def page_url(issn: str, cursor: str) -> str:
     return f"{API}/journals/{issn}/works?" + urllib.parse.urlencode(params)
 
 
+def saved_page(path: Path, issn: str) -> tuple:
+    """Items, total-results and next-cursor of a saved page, which must be a whole response for this ISSN."""
+    data = read_json(path)
+    message = data.get("message") if isinstance(data, dict) else None
+    total = message.get("total-results") if isinstance(message, dict) else None
+    if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+        raise CensusError(1, f"{path}: not a whole Crossref works response (message.items and message.total-results "
+                             f"are needed); fetch the page again")
+    items = items_of(data, str(path))
+    for n, item in enumerate(items, 1):
+        listed = item.get("ISSN")
+        if not isinstance(listed, list) or issn not in [i.upper() for i in listed if isinstance(i, str)]:
+            raise CensusError(1, f"{path}: item {n} does not list ISSN {issn}; the page belongs to another journal")
+    return items, total, message.get("next-cursor")
+
+
 def saved_pages(issn: str, root: Path) -> dict:
-    """The state of the saved pages of an ISSN: items, complete, next url, next file, gap."""
+    """The state of the saved pages of an ISSN: items, total, complete, missing pages, and the next page to fetch.
+
+    `stuck` is a message when the pages are incomplete and no further page can complete them.
+    """
     folder = root / "title-census" / issn
     numbered = {}
     if folder.is_dir():
-        for path in folder.iterdir():
+        try:
+            paths = list(folder.iterdir())
+        except OSError as error:
+            raise CensusError(1, f"{folder}: {error}")
+        for path in paths:
             m = PAGE_RE.fullmatch(path.name)
-            if m:
+            if m and int(m.group(1)) > 0:
                 numbered[int(m.group(1))] = path
     count = max(numbered) if numbered else 0
     missing = [n for n in range(1, count + 1) if n not in numbered]
-    state = {"folder": folder, "pages": len(numbered), "items": [], "complete": False,
-             "missing": missing, "cursor": "*", "next_number": count + 1}
-    if missing:
-        state["next_number"] = missing[0]
-        return state
-    cursor = "*"
-    for n in range(1, count + 1):
-        data = read_json(numbered[n])
-        items = items_of(data, str(numbered[n]))
+    state = {"folder": folder, "pages": len(numbered), "items": [], "total": None, "complete": False,
+             "missing": missing, "cursor": "*", "next_number": missing[0] if missing else count + 1, "stuck": None}
+    cursor, before, size = "*", None, ROWS
+    for n in sorted(numbered):
+        items, total, after = saved_page(numbered[n], issn)
+        size = len(items)
+        if n < count and size < ROWS:
+            raise CensusError(1, f"{numbered[n]}: {size} items, but every page before the last has {ROWS}; "
+                                 f"move the folder away and start from the first page")
+        if state["total"] is None:
+            if total == 0:
+                raise CensusError(1, f"{numbered[n]}: Crossref has no works for ISSN {issn}; check the ISSN")
+            state["total"] = total
         state["items"].extend(items)
-        message = data.get("message") if isinstance(data, dict) else None
-        cursor = message.get("next-cursor") if isinstance(message, dict) else None
-        if n == count:
-            if len(items) < ROWS:
-                state["complete"] = True
-            elif not isinstance(cursor, str) or not CURSOR_RE.fullmatch(cursor):
-                raise CensusError(1, f"{numbered[n]}: next-cursor {cursor!r} does not have the expected shape")
-            state["cursor"] = cursor
+        if n == state["next_number"] - 1:
+            cursor, before = after, numbered[n]
+    if not numbered:
+        return state
+    read = len({i["DOI"].lower() for i in state["items"] if isinstance(i.get("DOI"), str) and i["DOI"]})
+    state["complete"] = not missing and read >= state["total"]
+    if state["complete"]:
+        return state
+    if not missing and size < ROWS:
+        state["stuck"] = (f"the saved pages hold {read} of the {state['total']} works and the last page has fewer than "
+                          f"{ROWS} items, so no further page completes them: move {folder} away and start from the "
+                          f"first page")
+    elif before is not None and not (isinstance(cursor, str) and CURSOR_RE.fullmatch(cursor)):
+        raise CensusError(1, f"{before}: next-cursor {cursor!r} does not have the expected shape")
+    state["cursor"] = cursor
     return state
 
 
 def next_answer(issn: str, state: dict) -> dict:
     if state["complete"]:
-        return {"complete": True, "pages": state["pages"], "url": None, "save_as": None}
+        return {"complete": True, "pages": state["pages"], "total_results": state["total"], "url": None, "save_as": None}
     path = state["folder"] / f"page-{state['next_number']:03d}.json"
-    url = page_url(issn, state["cursor"]) if not state["missing"] else None
-    return {"complete": False, "pages": state["pages"], "url": url, "save_as": str(path),
+    return {"complete": False, "pages": state["pages"], "total_results": state["total"],
+            "url": page_url(issn, state["cursor"]), "save_as": str(path),
             "missing": [f"page-{n:03d}.json" for n in state["missing"]]}
+
+
+def inside_cache(out: Path) -> bool:
+    """The file, or the file a link at that path points to, is inside the folder of the saved pages."""
+    folder = cache_root() / "title-census"
+    if not folder.is_dir():
+        return False
+    parents = [*Path(os.path.abspath(out)).parents, *Path(out).resolve().parents]
+    return any(p.is_dir() and p.samefile(folder) for p in parents)
 
 
 def entry_of(item: dict):
@@ -361,6 +446,21 @@ def entry_of(item: dict):
     return entry, None
 
 
+def dois_in(text: str) -> set:
+    """Every DOI-shaped string in a text, and the same string with each of its trailing punctuation marks removed.
+
+    A DOI may itself end in one of these marks (`10.1061/(ASCE)…129:1(1)`), so both forms are kept.
+    """
+    found = set()
+    for match in DOI_RE.finditer(text):
+        doi = match.group(0).lower()
+        found.add(doi)
+        while doi[-1] in DOI_TRAILING:
+            doi = doi[:-1]
+            found.add(doi)
+    return found
+
+
 def write_entries(items: list, out: Path, skip_file) -> str:
     skip = set()
     if skip_file:
@@ -368,7 +468,7 @@ def write_entries(items: list, out: Path, skip_file) -> str:
             text = Path(skip_file).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as error:
             raise CensusError(1, f"{skip_file}: {error}")
-        skip = {m.group(0).rstrip(".,;:)]}>'\"」").lower() for m in DOI_RE.finditer(text)}
+        skip = dois_in(text)
     entries, left = [], {}
     for item in distinct_items(items):
         doi = item.get("DOI")
@@ -391,7 +491,9 @@ def write_entries(items: list, out: Path, skip_file) -> str:
 def text_report(report: dict) -> str:
     lines = [f"items read: {report['items']}  distinct: {report['distinct']}  distinct DOIs: {report['unique_dois']}"
              f"  research titles: {report['research']}"]
-    if report["complete"] is not None:
+    if report["complete"] is None:
+        lines.append("complete: unknown — only --issn compares the titles with the journal's total")
+    else:
         lines.append("complete: " + ("yes" if report["complete"] else "NO — the census is partial"))
     if report["excluded"]:
         lines.append("excluded: " + ", ".join(f"{k} {v}" for k, v in sorted(report["excluded"].items())))
@@ -418,18 +520,23 @@ def non_negative(value: str) -> int:
 
 def run(args) -> int:
     complete = None
+    if args.entries and inside_cache(Path(args.entries)):
+        raise CensusError(2, f"--entries {args.entries}: this path is in the folder of the saved pages, which the script "
+                             f"never overwrites; choose another path")
     if args.issn is not None:
         issn = check_issn(args.issn)
         state = saved_pages(issn, cache_root())
+        if state["stuck"] and (args.next_url or not args.allow_incomplete):
+            raise CensusError(3, state["stuck"])
         if args.next_url:
             print(json.dumps(next_answer(issn, state), ensure_ascii=False))
             return 0
         if not state["complete"] and not args.allow_incomplete:
             answer = next_answer(issn, state)
             if state["missing"]:
-                raise CensusError(3, f"pages missing in {state['folder']}: {', '.join(answer['missing'])}; "
-                                     f"fetch them again, or move the folder away and start from the first page")
-            what = "no saved page" if not state["pages"] else f"the census is incomplete ({state['pages']} pages)"
+                what = f"pages missing in {state['folder']}: {', '.join(answer['missing'])}"
+            else:
+                what = "no saved page" if not state["pages"] else f"the census is incomplete ({state['pages']} pages)"
             raise CensusError(3, f"{what}: fetch {answer['url']} through safari-browser and save it as "
                                  f"{answer['save_as']}, or pass --allow-incomplete")
         items, complete = state["items"], state["complete"]

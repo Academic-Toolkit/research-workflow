@@ -19,6 +19,18 @@ struct TitleCensusTests {
         try Data(data.dumps().utf8).write(to: folder.appendingPathComponent(String(format: "page-%03d.json", number)))
     }
 
+    static func works(_ range: Range<Int>, issn: String = "0000-0000") -> [JSONValue] {
+        range.map { n in
+            .object([("DOI", .string("10.9999/p\(n)")), ("ISSN", .array([.string(issn)])),
+                     ("title", .array([.string("Title \(n)")]))])
+        }
+    }
+
+    static func response(_ items: [JSONValue], total: Int, cursor: String = "AoE123") -> JSONValue {
+        .object([("status", .string("ok")),
+                 ("message", .object([("next-cursor", .string(cursor)), ("total-results", .int(total)), ("items", .array(items))]))])
+    }
+
     static func run(_ build: (inout TitleCensus.Options) -> Void, cache: URL? = nil) -> CommandResult {
         var o = TitleCensus.Options()
         build(&o)
@@ -65,6 +77,21 @@ struct TitleCensusTests {
         ("Increase in incidence of spinal infection", []),
         ("Do-not-resuscitate orders after spinal surgery", []),
         ("Age &lt;65 years versus &gt;65 years in fusion", ["versus"]),
+        ("Statins reduce mortality after hip fracture", ["declarative"]),
+        ("Early mobilisation does not reduce pain", ["declarative"]),
+        ("Weight loss may prevent knee pain", ["declarative"]),
+        ("Delayed surgery results in a longer hospital stay", ["declarative"]),
+        ("Patients who are frail are at higher risk of falls", ["declarative"]),
+        ("Strategies to prevent surgical site infection", []),
+        ("Utilizing machine learning to accurately predict length of stay", []),
+        ("Effect of a drug that reduces bleeding", []),
+        ("The relationship between what is measured and pain", []),
+        ("Impact of early walking on outcomes following lower limb surgery", []),
+        ("Predictive value of grip strength for falls following a decrease in weight", []),
+        ("Translation, adaptation and validation of a lower back pain scale", []),
+        ("Clinical outcomes of braces versus casts in fractures presenting as lower leg pain", ["versus"]),
+        ("Long-term results in children with hip dysplasia", []),
+        ("Recent increases in the cost of implants", []),
     ] as [(String, [String])])
     func `forms of research titles`(title: String, expected: [String]) {
         #expect(Set(TitleCensus.forms(of: title)) == Set(expected))
@@ -134,14 +161,70 @@ struct TitleCensusTests {
         #expect(report["complete"] == .bool(true))
     }
 
+    // spec-example: choose-title / a full last page that completes the journal
+    @Test func `a full last page that completes the journal`() throws {
+        let cache = try Self.temporaryDirectory()
+        try Self.savePage(cache, "0000-0000", 1, Self.response(Self.works(0..<1000), total: 1000))
+        let next = Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache)
+        #expect(try Self.report(next) == .object([("complete", .bool(true)), ("pages", .int(1)), ("total_results", .int(1000)),
+                                                  ("url", .null), ("save_as", .null)]))
+    }
+
+    static let notWhole: [(String, [JSONValue], Int32, String)] = [
+        ("an empty list", [.array([])], 1, "page-001.json"),
+        ("a file written by --entries",
+         [.array([.object([("type", .string("periodical-article")), ("title", .string("Title 0")),
+                           ("doi", .array([.string("10.9999/p0")]))])])], 1, "page-001.json"),
+        ("no total-results", [.object([("message", .object([("items", .array(works(0..<1)))]))])], 1, "total-results"),
+        ("an error body", [.object([("status", .string("failed")), ("message", .array([.object([("type", .string("x"))])]))])],
+         1, "page-001.json"),
+        ("no works for the ISSN", [response([], total: 0)], 1, "no works"),
+        ("a short page before the last", [response(works(0..<1), total: 9999), response(works(1..<2), total: 9999)], 1,
+         "page-001.json"),
+        ("another journal", [response(works(0..<20, issn: "1111-1111"), total: 5000)], 1, "ISSN 0000-0000"),
+        ("page 1 saved again as page 2",
+         [response(works(0..<1000), total: 2500), response(works(0..<1000), total: 2500),
+          response(works(2000..<2500), total: 2500)], 3, "1500 of the 2500"),
+        ("an empty second page", [response(works(0..<1000), total: 2500), response([], total: 2500)], 3, "1000 of the 2500"),
+        ("an empty second page that names no works", [response(works(0..<1000), total: 2500), response([], total: 0)], 3,
+         "1000 of the 2500"),
+    ]
+
+    // spec-example: choose-title / saved pages that are not the whole journal
+    @Test(arguments: notWhole.indices)
+    func `saved pages that are not the whole journal`(index: Int) throws {
+        let (label, pages, status, message) = Self.notWhole[index]
+        let cache = try Self.temporaryDirectory()
+        for (n, page) in pages.enumerated() { try Self.savePage(cache, "0000-0000", n + 1, page) }
+        for nextURL in [false, true] {
+            let r = Self.run({ $0.issn = "0000-0000"; $0.json = true; $0.nextURL = nextURL }, cache: cache)
+            #expect(r.status == status, "\(label): \(r.stderr)")
+            #expect(r.stdout.isEmpty, "\(label)")
+            #expect(r.stderr.contains(message), "\(label): \(r.stderr)")
+        }
+        let partial = Self.run({ $0.issn = "0000-0000"; $0.json = true; $0.allowIncomplete = true }, cache: cache)
+        if status == 3 {
+            #expect(try Self.report(partial)["complete"] == .bool(false), "\(label)")
+        } else {
+            #expect(partial.status == 1, "\(label)")
+        }
+    }
+
+    // spec-example: choose-title / a page saved twice
+    @Test func `a page saved twice`() throws {
+        let cache = try Self.temporaryDirectory()
+        for n in 1...2 { try Self.savePage(cache, "0000-0000", n, Self.response(Self.works(0..<1000), total: 2500)) }
+        let answer = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache))
+        #expect(answer["complete"] == .bool(false))
+        #expect(answer["total_results"]?.intValue == 2500)
+        #expect(answer["url"]?.stringValue?.contains("cursor=AoE123") == true)
+        #expect(answer["save_as"]?.stringValue?.hasSuffix("page-003.json") == true)
+    }
+
     // spec-example: choose-title / an incomplete set of saved pages
     @Test func `an incomplete set of saved pages`() throws {
         let cache = try Self.temporaryDirectory()
-        let items = (0..<1000).map { n in
-            JSONValue.object([("DOI", .string("10.9999/p\(n)")), ("title", .array([.string("Title \(n)")]))])
-        }
-        try Self.savePage(cache, "0000-0000", 1, .object([("message", .object([("next-cursor", .string("AoE123")),
-                                                                               ("items", .array(items))]))]))
+        try Self.savePage(cache, "0000-0000", 1, Self.response(Self.works(0..<1000), total: 1500))
         let stop = Self.run({ $0.issn = "0000-0000" }, cache: cache)
         #expect(stop.status == 3)
         #expect(stop.stderr.contains("cursor=AoE123"))
@@ -153,6 +236,7 @@ struct TitleCensusTests {
         let answer = try Self.report(next)
         #expect(answer["complete"] == .bool(false))
         #expect(answer["pages"]?.intValue == 1)
+        #expect(answer["total_results"]?.intValue == 1500)
         let url = try #require(answer["url"]?.stringValue)
         #expect(url.contains("cursor=AoE123"))
         #expect(!url.contains("select"))
@@ -173,16 +257,36 @@ struct TitleCensusTests {
         #expect(answer["save_as"]?.stringValue?.hasSuffix("page-001.json") == true)
     }
 
+    // spec-example: choose-title / a gap in the numbering
     @Test func `a gap in the numbering stops`() throws {
         let cache = try Self.temporaryDirectory()
-        let page = try readJSONFile(Self.fixture)
-        let many = Array(repeating: page["message"]?["items"]?.arrayValue ?? [], count: 100).flatMap { $0 }
-        try Self.savePage(cache, "0000-0000", 1, .object([("message", .object([("next-cursor", .string("AoE")),
-                                                                               ("items", .array(many))]))]))
-        try Self.savePage(cache, "0000-0000", 3, page)
+        try Self.savePage(cache, "0000-0000", 1, Self.response(Self.works(0..<1000), total: 2012, cursor: "AoE1"))
+        try Self.savePage(cache, "0000-0000", 3, Self.response(Self.works(2000..<2012), total: 2012, cursor: "AoE3"))
         let r = Self.run({ $0.issn = "0000-0000" }, cache: cache)
         #expect(r.status == 3)
         #expect(r.stderr.contains("page-002.json"))
+        #expect(r.stderr.contains("cursor=AoE1 "))
+        let answer = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache))
+        #expect(answer["url"]?.stringValue?.hasSuffix("cursor=AoE1") == true)
+        #expect(answer["save_as"]?.stringValue?.hasSuffix("page-002.json") == true)
+        #expect(answer["missing"] == .array([.string("page-002.json")]))
+        let partial = try Self.report(Self.run({ $0.issn = "0000-0000"; $0.allowIncomplete = true; $0.json = true }, cache: cache))
+        #expect(partial["items"]?.intValue == 1012)
+        #expect(partial["complete"] == .bool(false))
+    }
+
+    /// The folder cannot be read, so its pages must not be reported as absent. Root reads every folder.
+    @Test(.enabled(if: NSUserName() != "root"))
+    func `an unreadable folder of saved pages stops`() throws {
+        let cache = try Self.temporaryDirectory()
+        try Self.savePage(cache, "0000-0000", 1, Self.response(Self.works(0..<1), total: 1))
+        let folder = cache.appendingPathComponent("title-census/0000-0000").path
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        let r = Self.run({ $0.issn = "0000-0000"; $0.nextURL = true }, cache: cache)
+        #expect(r.status == 1)
+        #expect(r.stdout.isEmpty)
+        #expect(r.stderr.contains("title-census/0000-0000"))
     }
 
     // spec-example: choose-title / malformed ISSN
@@ -212,6 +316,8 @@ struct TitleCensusTests {
         #expect(report["research"]?.intValue == 2)
         #expect(report["excluded"] == .object([("correction", .int(1))]))
         #expect(report["complete"] == .null)
+        let text = Self.run { $0.akashic = path.path }
+        #expect(text.stdout.contains("complete: unknown"))
     }
 
     // spec-example: choose-title / entries with a skip file
@@ -235,6 +341,51 @@ struct TitleCensusTests {
         #expect(byDOI["10.9999/a7"]?["authors"] == .array([.string("Example Study Group")]))
         #expect(byDOI["10.9999/a8"]?["fields"]?["eid"] == .string("e42"))
         #expect(r.stderr.contains("1 already in the store"))
+    }
+
+    // spec-example: choose-title / a skipped DOI that ends in a closing bracket
+    @Test func `a skipped DOI that ends in a closing bracket`() throws {
+        let dois = ["10.1061/(ASCE)0733-9399(2003)129:1(1)", "10.1000/b2", "10.1000/c3", "10.1000/d4"]
+        let items = dois.enumerated().map { n, doi in
+            JSONValue.object([("DOI", .string(doi.lowercased())), ("title", .array([.string("Title \(n)")])),
+                              ("published", .object([("date-parts", .array([.array([.int(2003)])]))])),
+                              ("container-title", .array([.string("Journal of Examples")]))])
+        }
+        let dir = try Self.temporaryDirectory()
+        let page = dir.appendingPathComponent("page.json")
+        let skip = dir.appendingPathComponent("dry.txt")
+        let out = dir.appendingPathComponent("entries.json")
+        try Data(JSONValue.array(items).dumps().utf8).write(to: page)
+        try Data("⚠ x 的 DOI \(dois[0]) 已在：y\n(see \(dois[1])).\n[\"\(dois[2])\",\n".utf8).write(to: skip)
+        let r = Self.run { $0.files = [page.path]; $0.entries = out.path; $0.skipDOIs = skip.path }
+        #expect(r.status == 0, "\(r.stderr)")
+        let entries = try #require(try readJSONFile(out.path).arrayValue)
+        #expect(entries.compactMap { $0["doi"]?.arrayValue?.first?.stringValue } == ["10.1000/d4"])
+        #expect(r.stderr.contains("3 already in the store"))
+    }
+
+    // spec-example: choose-title / entries into the folder of the saved pages
+    @Test func `entries into the folder of the saved pages`() throws {
+        let cache = try Self.temporaryDirectory()
+        try Self.savePage(cache, "0000-0000", 1, try readJSONFile(Self.fixture))
+        let folder = cache.appendingPathComponent("title-census/0000-0000")
+        let page = folder.appendingPathComponent("page-001.json")
+        let before = try Data(contentsOf: page)
+        let link = try Self.temporaryDirectory().appendingPathComponent("link")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: folder)
+        let unsaved = link.deletingLastPathComponent().appendingPathComponent("unsaved.json").path
+        try FileManager.default.createSymbolicLink(atPath: unsaved, withDestinationPath: "link/page-002.json")
+        for out in [page.path, folder.path + "/all.json", link.path + "/page-001.json", unsaved,
+                    link.path + "/../0000-0000/page-001.json"] {
+            let fromCache = Self.run({ $0.issn = "0000-0000"; $0.entries = out }, cache: cache)
+            let fromFile = Self.run({ $0.files = [Self.fixture]; $0.entries = out }, cache: cache)
+            for r in [fromCache, fromFile] {
+                #expect(r.status == 2, "\(out): \(r.stderr)")
+                #expect(r.stderr.contains("--entries"))
+            }
+            #expect(try Data(contentsOf: page) == before)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["page-001.json"])
     }
 
     @Test func `entries from the store stop`() throws {
