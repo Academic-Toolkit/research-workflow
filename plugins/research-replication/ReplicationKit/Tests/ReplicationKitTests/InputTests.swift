@@ -42,6 +42,15 @@ struct OtherWritersTests {
         #expect { try Cell.read(text) } throws: { "\($0)".contains("第 4 行") }
     }
 
+    @Test("引號裡可以有換行，行號仍照檔案算")
+    func newlineInField() throws {
+        let text = Cell.header + "\n1,\"n = 20\n甲\",coverage,proportion,0.95,3,1000,0.951,,1000\n"
+        let cells = try Cell.read(text)
+        #expect(cells.first?.cell == "n = 20\n甲")
+        #expect(try Cell.read(Cell.csv(cells)) == cells)
+        #expect { try Cell.read(text + "1,b,coverage,proportion,95,3,1000,0.951,,1000\n") } throws: { "\($0)".contains("第 4 行") }
+    }
+
     @Test("引號沒有關就報錯")
     func openQuote() {
         let text = Cell.header + "\n" + Self.row.dropLast(6) + "\"100000\n"
@@ -143,6 +152,15 @@ struct WorkspaceTests {
         let folder = try Folder()
         try folder.addPaper("a-2025") { $0["metrics"] = ["coverage": ["label": "涵蓋率", "absolute": 0, "relative": 0.05, "basis": "x"]] }
         #expect(throws: Never.self) { try Workspace.outputs(root: folder.url) }
+    }
+
+    @Test("只有相對門檻而論文值是 0 時，說出是哪一格")
+    func zeroMargin() throws {
+        let folder = try Folder()
+        let paper = try folder.addPaper("a-2025") { $0["metrics"] = ["coverage": ["label": "涵蓋率", "absolute": 0, "relative": 0.05, "basis": "x"]] }
+        try (Cell.header + "\n1,n = 7,coverage,proportion,0,3,1000,0,,1000\n")
+            .write(to: paper.appendingPathComponent("results/comparison.csv"), atomically: true, encoding: .utf8)
+        #expect { try Workspace.outputs(root: folder.url) } throws: { "\($0)".contains("metrics.coverage") && "\($0)".contains("n = 7") }
     }
 
     @Test("格名與說明有 | 或換行時，表格的欄數不變")

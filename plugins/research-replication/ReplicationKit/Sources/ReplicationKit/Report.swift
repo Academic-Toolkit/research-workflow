@@ -23,6 +23,9 @@ public struct PaperReport: Sendable {
         self.info = info
         self.critical = critical
         comparisons = cells.map { Comparison($0, margin: info.metrics[$0.metric]!, critical: critical) }
+        if let c = comparisons.first(where: { $0.margin == 0 })?.cell {
+            throw FormatError("paper.json 的 metrics.\(c.metric) 只有相對門檻，而「\(c.cell)」的論文值是 0，門檻也就變成 0。請另外設 absolute")
+        }
     }
 
     public func count(_ v: Verdict) -> Int { comparisons.count { $0.verdict == v } }
@@ -34,6 +37,7 @@ public struct PaperReport: Sendable {
     public var markdown: String {
         func f(_ x: Double, _ d: Int = 2) -> String { String(format: "%.\(d)f", x) }
         func g(_ x: Double) -> String { String(format: "%.4g", x) }
+        func g3(_ x: Double) -> String { String(format: "%.3g", x) }
         var out = ["# \(info.short)：和論文表格的比較", "",
                    "由 `replication` 產生，請勿手改。判定方法見[比較方法](\(methodPage))。", ""]
         guard !comparisons.isEmpty else {
@@ -72,10 +76,10 @@ public struct PaperReport: Sendable {
             guard !rows.isEmpty else { continue }
             let shown = v == .discrepant ? rows : Array(rows.prefix(15))
             out += ["", "## \(v.rawValue)（\(rows.count) 格\(shown.count < rows.count ? "，列出 |z| 最大的 \(shown.count) 格" : "")）", "",
-                    "| 表 | 格 | 指標 | 論文 | 我們 | 差 | 差的標準誤 | z | 門檻 |", "|---|---|---|---:|---:|---:|---:|---:|---:|"]
+                    "| 表 | 格 | 指標 | 論文 | 我們 | 差 | 差的標準誤 | z | 差的 90% 區間 | 門檻 |", "|---|---|---|---:|---:|---:|---:|---:|---|---:|"]
             for r in shown {
                 let c = r.cell
-                out.append("| \(c.table.tableText) | \(c.cell.tableText) | \(info.metrics[c.metric]!.label.tableText) | \(f(c.paper, c.digits)) | \(f(c.ours, c.digits + 1)) | \(g(c.difference)) | \(g(c.standardError)) | \(f(c.z, 1)) | \(g(r.margin)) |")
+                out.append("| \(c.table.tableText) | \(c.cell.tableText) | \(info.metrics[c.metric]!.label.tableText) | \(f(c.paper, c.digits)) | \(f(c.ours, c.digits + 1)) | \(g(c.difference)) | \(g(c.standardError)) | \(f(c.z, 1)) | \(g3(c.interval.lowerBound)) 到 \(g3(c.interval.upperBound)) | \(g(r.margin)) |")
             }
         }
         return (out + [""]).joined(separator: "\n")

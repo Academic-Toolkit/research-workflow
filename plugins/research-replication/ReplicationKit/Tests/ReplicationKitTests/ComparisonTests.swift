@@ -61,12 +61,46 @@ struct ComparisonTests {
         #expect(many.verdict == .consistent)
     }
 
-    @Test("比例在中間時，「確定差距很小」用的標準誤和 z 的相同；n 次都沒發生時，上限約是 3/n")
-    func edge() {
-        let middle = cell(.proportion, paper: 0.5, ours: 0.5, digits: 9, paperReps: 1000, reps: 1000)
-        #expect(middle.boundError == middle.standardError)
-        let never = cell(.proportion, paper: 0, ours: 0, digits: 9, paperReps: 1000, reps: 1_000_000_000)
-        #expect(abs(Comparison.equivalence * never.boundError - 0.003) < 0.0002)
+    /// 期望值由 R 照 Newcombe（1998）的方法 10 另外算出：Wilson 區間用 prop.test(correct = FALSE, conf.level = .9)。
+    @Test("比例的差距區間：兩邊各算 Wilson 區間再合併", arguments: [
+        (0.12, 50, 0.05, 20_000, -0.165705, -0.013281),
+        (1.0, 20, 1.0, 20, -0.119158, 0.119158),
+        (0.5, 50, 0.55, 20_000, -0.063432, 0.163431)
+    ])
+    func newcombe(paper: Double, paperReps: Int, ours: Double, reps: Int, low: Double, high: Double) {
+        let i = cell(.proportion, paper: paper, ours: ours, digits: 12, paperReps: paperReps, reps: reps).interval
+        #expect(abs(i.lowerBound - low) < 1e-6 && abs(i.upperBound - high) < 1e-6, "\(i)")
+    }
+
+    /// 合併的比例幾乎等於次數多的那一邊，會低估論文那一邊的誤差。50 次中有 6 次時，真正的比例可能到 .22。
+    @Test("兩邊次數差很多時，不會太容易說差距很小")
+    func unequalReplications() {
+        let margin = Margin(label: "x", absolute: 0.15, relative: nil, basis: "測試")
+        let c = Comparison(cell(.proportion, paper: 0.12, ours: 0.05, digits: 3, paperReps: 50, reps: 20_000), margin: margin, critical: 3)
+        #expect(c.verdict == .inconclusive)
+    }
+
+    /// 真正的差距剛好等於門檻時，說「確定很小」就是說錯，機會應該約 5%。
+    @Test("差距剛好等於門檻時，說錯的機會約 5%", arguments: [(0.20, 50, 0.05, 0.15), (0.03, 500, 0.01, 0.02), (0.015, 1000, 0.005, 0.01)])
+    func errorRate(paper: Double, paperReps: Int, ours: Double, margin: Double) {
+        var rng = SplitMix(state: 11), wrong = 0
+        let m = Margin(label: "x", absolute: margin, relative: nil, basis: "測試"), runs = 4000
+        for _ in 0..<runs {
+            let x = (0..<paperReps).count { _ in rng.uniform() < paper }
+            let printed = (Double(x) / Double(paperReps) * 1000).rounded() / 1000
+            let verdict = Comparison(cell(.proportion, paper: printed, ours: ours, digits: 3, paperReps: paperReps, reps: 20_000), margin: m, critical: 1e9).verdict
+            if verdict == .consistent { wrong += 1 }
+        }
+        #expect(Double(wrong) / Double(runs) < 0.07, "\(wrong)")
+    }
+
+    @Test("受限於論文：只看論文的數字，不受我們這次跑出什麼影響")
+    func limitedDoesNotDependOnOurs() {
+        let margin = Margin(label: "x", absolute: 0.02, relative: nil, basis: "測試")
+        let far = Comparison(cell(.proportion, paper: 0.02, ours: 0.05, digits: 3, paperReps: 200, reps: 200), margin: margin, critical: 3)
+        #expect(far.verdict == .inconclusive && !far.limitedByPaper)
+        let near = Comparison(cell(.proportion, paper: 0.02, ours: 0.028, digits: 3, paperReps: 200, reps: 100_000), margin: margin, critical: 3)
+        #expect(near.verdict == .consistent)
     }
 
     @Test("論文 1,000 次有 7 次、我們 10,000 次都沒有：仍然測得到差距")

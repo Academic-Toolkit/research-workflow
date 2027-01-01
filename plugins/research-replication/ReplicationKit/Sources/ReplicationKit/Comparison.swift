@@ -35,29 +35,50 @@ public struct Cell: Sendable, Equatable {
     }
 
     /// 兩邊單次重複的變異數（假設兩邊是同一個分配）。
-    /// - Parameter edge: 比例最少當成離 0 與 1 這麼遠。
-    private func perReplication(edge: Double = 0) -> Double {
+    private var perReplication: Double {
         switch kind {
         case .exact: return 0
         case .mean: return (mcse ?? .nan) * (mcse ?? .nan) * Double(reps)
         case .proportion:
-            let pooled = (paper * Double(paperReps) + ours * Double(reps)) / Double(paperReps + reps)
-            let p = min(max(pooled, edge), 1 - edge)
+            let p = (paper * Double(paperReps) + ours * Double(reps)) / Double(paperReps + reps)
             return p * (1 - p)
         }
     }
-    /// n 次都沒有發生時，只能說比例低於約 3/n（95%），不能說沒有誤差。
-    private static func edge(_ n: Int) -> Double { min(3 / Double(n), 0.5) }
-    private func error(edge: Double) -> Double {
-        (perReplication(edge: edge) * (1 / Double(paperReps) + 1 / Double(reps)) + roundingVariance).squareRoot()
+    /// 差距的標準誤，用來判斷測不測得到差距。
+    public var standardError: Double {
+        (perReplication * (1 / Double(paperReps) + 1 / Double(reps)) + roundingVariance).squareRoot()
     }
 
-    /// 差距的標準誤，用來判斷測不測得到差距。
-    public var standardError: Double { error(edge: 0) }
-    /// 判斷「確定差距很小」用的標準誤。次數少的那一邊預期發生（或沒發生）不到 3 次時，當成 3 次算，其他時候和 `standardError` 相同。
-    var boundError: Double { error(edge: Self.edge(min(paperReps, reps))) }
-    /// 只來自論文那一邊的誤差。我們的重複次數趨近無限時，`boundError` 不會低於它。
-    var paperError: Double { (perReplication(edge: Self.edge(paperReps)) / Double(paperReps) + roundingVariance).squareRoot() }
+    /// 90% 區間用的常態分位數，也就是單尾 5%。
+    static let quantile = 1.6448536269514722
+
+    /// 差距的 90% 信賴區間，用來判斷能不能確定差距很小。
+    ///
+    /// 比例不用「差 ± 1.645 × 標準誤」：標準誤用合併的比例，是替「兩邊相同」這個假設準備的；兩邊次數差很多時會低估，兩邊都是 0 時
+    /// 更會變成 0。改用 Newcombe（1998）的方法：兩邊各算 Wilson 區間，再合併。
+    public var interval: ClosedRange<Double> {
+        let rounding = Self.quantile * Self.quantile * roundingVariance
+        guard kind == .proportion else {
+            let half = Self.quantile * standardError
+            return difference - half ... difference + half
+        }
+        let p = Self.wilson(paper, paperReps), o = Self.wilson(ours, reps)
+        func width(_ a: Double, _ b: Double) -> Double { (a * a + b * b + rounding).squareRoot() }
+        return difference - width(ours - o.lowerBound, p.upperBound - paper) ... difference + width(o.upperBound - ours, paper - p.lowerBound)
+    }
+    private static func wilson(_ p: Double, _ n: Int) -> ClosedRange<Double> {
+        let a = quantile * quantile / Double(n)
+        let middle = (p + a / 2) / (1 + a), half = quantile * (p * (1 - p) / Double(n) + a / (4 * Double(n))).squareRoot() / (1 + a)
+        return max(0, min(p, middle - half)) ... min(1, max(p, middle + half))
+    }
+
+    /// 我們的重複次數趨近無限時，差距的區間一半有多寬。只由論文那一邊決定，比例時不看我們的結果。
+    var paperHalfWidth: Double {
+        let rounding = Self.quantile * Self.quantile * roundingVariance
+        guard kind == .proportion else { return (Self.quantile * Self.quantile * perReplication / Double(paperReps) + rounding).squareRoot() }
+        let p = Self.wilson(paper, paperReps), below = paper - p.lowerBound, above = p.upperBound - paper
+        return ((below * below + rounding).squareRoot() + (above * above + rounding).squareRoot()) / 2
+    }
     public var difference: Double { ours - paper }
     public var z: Double { difference / standardError }
 }
@@ -90,21 +111,18 @@ public struct Comparison: Sendable {
     /// 精度不足，而且不管我們跑幾次都不可能判成「一致」。多跑仍可能測到差距。
     public let limitedByPaper: Bool
 
-    /// 等效檢定用的單尾 5% 臨界值。
-    static let equivalence = 1.6448536269514722
-
     /// - Parameter critical: 判斷「有差距」的雙尾臨界值，依整篇的格數校正。
     public init(_ cell: Cell, margin: Margin, critical: Double) {
         self.cell = cell
         self.margin = margin.value(paper: cell.paper)
         let detected = abs(cell.z) > critical
-        let within = abs(cell.difference) + Self.equivalence * cell.boundError <= self.margin
+        let within = cell.interval.lowerBound >= -self.margin && cell.interval.upperBound <= self.margin
         switch (detected, within) {
         case (false, true): verdict = .consistent
         case (true, true): verdict = .negligible
         case (false, false): verdict = .inconclusive
         case (true, false): verdict = .discrepant
         }
-        limitedByPaper = verdict == .inconclusive && Self.equivalence * cell.paperError > self.margin
+        limitedByPaper = verdict == .inconclusive && cell.paperHalfWidth > self.margin
     }
 }
