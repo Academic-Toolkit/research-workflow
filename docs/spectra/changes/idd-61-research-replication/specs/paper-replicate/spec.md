@@ -25,7 +25,7 @@ The skill SHALL carry the definitions and templates it needs: `references/method
 
 ### Requirement: Margins are fixed before the simulation runs
 
-The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass. Before the run, the skill SHALL have the reader compare each margin with the error of the paper's number, which no number of new replications removes, and SHALL have the reader choose the number of new replications from the margins.
+The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass. Before the run, the skill SHALL have the reader compare each margin with the error of the paper's number, which no number of new replications removes, and SHALL have the reader choose the number of new replications from the margins. The formula in the skill SHALL be the one the command uses, rounding included, and SHALL cover means as well as proportions. The skill SHALL separate three cases: cells that can never be 一致, cells that can but with a chance below 80%, and cells where more replications reach 3 standard errors.
 
 #### Scenario: A user asks to widen a margin after the run
 
@@ -36,6 +36,14 @@ The skill SHALL lay out nine numbered steps. The step that fixes the margins and
 
 - **WHEN** a margin is less than 3 standard errors of the difference and more replications would change that
 - **THEN** the skill tells the reader to raise the number of replications before the run
+
+##### Example: Margin divided by the part of the error that comes from the paper
+
+| Ratio | What the specification says |
+| --- | --- |
+| below 1.645 | never 一致, whatever the number of new replications |
+| 1.645 to 3 | the chance that is left |
+| above 3 | the number of new replications that reaches 3 |
 
 ##### Example: The nine steps
 

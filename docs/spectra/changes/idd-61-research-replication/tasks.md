@@ -18,4 +18,4 @@
 ## 4. Acceptance
 
 - [ ] 4.1 Run the seven scenarios of the two skills with and without the skill. Verification: the table of results is shown to the maintainer.
-- [ ] 4.2 On Linux, build the tool with `scripts/replication` and run it on the fictional paper. Verification: the report is identical to the one in the repository.
+- [x] 4.2 On Linux, build the tool with `scripts/replication` and run it on the fictional paper. Verification: the report is identical to the one in the repository.

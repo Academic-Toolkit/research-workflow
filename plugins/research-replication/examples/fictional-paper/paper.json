@@ -9,7 +9,7 @@
   "formula": {"status": "passed", "note": "把二項分配的每一種結果直接加總得到真值，模擬的 20 格都在 4 個標準誤之內（formula-check.R）"},
   "sameData": {"status": "notDone", "note": "論文沒有公開程式"},
   "metrics": {
-    "coverage": {"label": "涵蓋率", "absolute": 0.02, "basis": "涵蓋率差 .02 以內，不影響「低於名目的 .95」與「在 .87 以上」這類說法"},
+    "coverage": {"label": "涵蓋率", "absolute": 0.02, "basis": "涵蓋率差 .02 以內，選擇樣本數時不會有不同的決定。「在 .87 以上」這種說法不靠這個門檻，另外用自己的準則判斷：n = 50 的 .877 離 .87 只有 .007"},
     "miss": {"label": "漏失率", "absolute": 0.02, "basis": "和涵蓋率用同一個尺度"},
     "width": {"label": "平均寬度", "absolute": 0.002, "relative": 0.05, "basis": "寬度差 5% 以內，選擇樣本數時不會有不同的決定"}
   },

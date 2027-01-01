@@ -41,7 +41,9 @@ plugins/research-replication/scripts/replication write plugins/research-replicat
 | Linux | 從附的原始碼建置，約一到數分鐘 | [Swift](https://www.swift.org/install) 6.0 以上 |
 | Windows | 同 Linux，在 Git Bash 裡執行。**沒有在 Windows 上測過** | Swift 6.0 以上、Git |
 
-工具放在 `~/.cache/research-replication`（`XDG_CACHE_HOME` 或 `REPLICATION_CACHE` 可以換位置），刪掉之後會重新取得。
+工具放在 `~/.cache/research-replication`（`XDG_CACHE_HOME` 或 `REPLICATION_CACHE` 可以換位置），每個版本、系統與處理器各一份，刪掉之後會重新取得。
+
+下載不成而又不能建置時，它會停下來說明原因，不會略過判定。
 
 ## 不做的事
 
@@ -60,6 +62,8 @@ ReplicationKit/                # 判定工具的原始碼與測試（Swift，沒
 examples/fictional-paper/      # 虛構的論文與完整的重現
 tests/                         # 檢查指令、skill 的文字與示範
 ```
+
+`skills/*/evals/evals.json` 是 skill 的測試情境，比較有 skill 與沒有 skill 的回答。其中兩題用示範的 `PAPER.md`，答案就寫在示範的其他檔案裡。跑之前，從給測試者的副本刪掉 `SPEC.md`、`paper.json`、`results/` 與 `paper/`，只留 `PAPER.md`。
 
 測試從 repo 根目錄跑。`tests` 需要 Swift 6.2 以上；有 R 時會多檢查一項：重跑示範的模擬，結果要相同。
 

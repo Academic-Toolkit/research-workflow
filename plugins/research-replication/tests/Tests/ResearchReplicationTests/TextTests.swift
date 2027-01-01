@@ -61,7 +61,7 @@ struct PaperReplicateTests {
     @Test("門檻在正式模擬之前 commit；事後訂的要標 afterRun；不為了通過而改")
     func margins() throws {
         let four = try section("4. ", of: skill)
-        for word in ["在正式模擬之前 commit", "afterRun", "1.645", "我們要跑幾次", "3 倍"] { #expect(four.contains(word), "\(word)") }
+        for word in ["在正式模擬之前 commit", "afterRun", "1.645", "我們要跑幾次", "3 倍", "10^(−2d)/12", "試跑估", "squash"] { #expect(four.contains(word), "\(word)") }
         #expect(try section("7. ", of: skill).contains("不要為了讓格子通過而改門檻、換種子或挑重複"))
     }
 
@@ -85,6 +85,14 @@ struct PaperReplicateTests {
     }
 }
 
+@Suite("兩個 skill 都要做到的事")
+struct BothSkillsTests {
+    @Test("沒有 TaskCreate 時有替代的做法", arguments: ["paper-replicate", "paper-error-check"])
+    func withoutTaskTools(name: String) throws {
+        #expect(try read("skills/\(name)/SKILL.md").contains(/用 TaskCreate[^\n]*沒有這類工具時/))
+    }
+}
+
 @Suite("判定規則")
 struct MethodTests {
     let method = try! read("skills/paper-replicate/references/method.md")
@@ -104,7 +112,8 @@ struct MethodTests {
         for name in header.split(separator: ",") { #expect(method.contains("`\(name)`"), "\(name)") }
     }
 
-    @Test("範本填好之後工具讀得進去")
+    /// 工具讀不讀得進範本，由 ReplicationKit 的測試檢查。
+    @Test("範本和示範的欄名相同")
     func template() throws {
         let object = try #require(JSONSerialization.jsonObject(with: Data(read("skills/paper-replicate/templates/paper.json").utf8)) as? [String: Any])
         let example = try #require(JSONSerialization.jsonObject(with: Data(read("examples/fictional-paper/paper.json").utf8)) as? [String: Any])
@@ -115,6 +124,11 @@ struct MethodTests {
 @Suite("paper-error-check")
 struct PaperErrorCheckTests {
     let skill = try! read("skills/paper-error-check/SKILL.md")
+
+    @Test("模擬結果和論文完全相同時，先懷疑自己的程式")
+    func exactMatch() throws {
+        #expect(try section("最常說過頭", of: skill).contains("完全一樣"))
+    }
 
     @Test("front matter：名稱，以及什麼時候用、什麼時候不用")
     func frontMatter() throws {
