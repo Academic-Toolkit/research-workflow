@@ -10,7 +10,7 @@ import Testing
 final class Sandbox {
     let root: URL
     var cache: URL { root.appendingPathComponent("快取") }
-    private var bin: URL { root.appendingPathComponent("bin") }
+    var bin: URL { root.appendingPathComponent("bin") }
     private var script: URL { root.appendingPathComponent("plugin 資料夾/scripts/replication") }
     private var log: URL { root.appendingPathComponent("log") }
 
@@ -27,7 +27,7 @@ final class Sandbox {
             try FileManager.default.createSymbolicLink(atPath: bin.appendingPathComponent(name).path, withDestinationPath: real)
         }
         try write(Self.tool, to: root.appendingPathComponent("tool"))
-        try fake("uname", "echo \(system)")
+        try fake("uname", "[ \"$1\" = -m ] && echo arm64 || echo \(system)")
         // 只認 -o。CURL=fail 什麼都沒下載，CURL=partial 寫了一半才斷線，CURL=silent 沒有檔案卻回報成功。
         try fake("curl", """
             for last; do :; done; echo "curl $last" >> "$LOG"
@@ -43,7 +43,7 @@ final class Sandbox {
         if swift {
             try fake("swift", """
                 while [ $# -gt 0 ]; do
-                  case "$1" in --scratch-path) scratch=$2 ;; --show-bin-path) show=1 ;; esac; shift
+                  case "$1" in --scratch-path) scratch=$2 ;; --package-path) printf %s "$2" > "$LOG.package" ;; --show-bin-path) show=1 ;; esac; shift
                 done
                 if [ -n "$show" ]; then echo "$scratch/release"; exit 0; fi
                 echo "swift build" >> "$LOG"
@@ -60,7 +60,7 @@ final class Sandbox {
         try text.write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
     }
-    private func fake(_ name: String, _ body: String) throws {
+    func fake(_ name: String, _ body: String) throws {
         try write("#!/bin/bash\n\(body)\n", to: bin.appendingPathComponent(name))
     }
     private func hashOfTool() throws -> String {
@@ -71,10 +71,12 @@ final class Sandbox {
         return String(try ResearchReplicationTests.run(program, options + [file], environment: environment).out.prefix(64))
     }
 
+    var environment: [String: String] {
+        ["PATH": bin.path, "HOME": root.path, "REPLICATION_CACHE": cache.path, "LOG": log.path,
+         "TOOL": root.appendingPathComponent("tool").path, "TMPDIR": root.path]
+    }
     func run(_ arguments: [String] = ["check", "."], _ extra: [String: String] = [:]) throws -> Output {
-        let environment = ["PATH": bin.path, "HOME": root.path, "REPLICATION_CACHE": cache.path, "LOG": log.path,
-                           "TOOL": root.appendingPathComponent("tool").path, "TMPDIR": root.path]
-        return try ResearchReplicationTests.run(script.path, arguments, environment: environment.merging(extra) { $1 }, in: root)
+        try ResearchReplicationTests.run(script.path, arguments, environment: environment.merging(extra) { $1 }, in: root)
     }
     /// 做過的事：curl 的網址、swift build。
     var actions: [String] { ((try? String(contentsOf: log, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
@@ -82,6 +84,8 @@ final class Sandbox {
     var codesignArguments: [String] {
         get throws { try String(contentsOfFile: log.path + ".codesign", encoding: .utf8).split(separator: "\n").map(String.init) }
     }
+    /// 指令傳給 swift 的原始碼位置。
+    var packagePath: String { get throws { try String(contentsOfFile: log.path + ".package", encoding: .utf8) } }
     /// 快取裡的檔案，不含空資料夾。
     var cached: [String] {
         (FileManager.default.enumerator(atPath: cache.path)?.allObjects as? [String] ?? []).filter {
@@ -142,6 +146,66 @@ struct LauncherTests {
         let r = try s.run(["check"], ["CURL": curl])
         #expect(r.status == 1 && r.out.isEmpty && s.cached.isEmpty, "\(r)")
         #expect(r.err.contains("網路") && r.err.contains("https://www.swift.org/install"))
+    }
+
+    @Test("macOS：下載失敗，Swift 找得到卻建置不了，也說明兩種解法")
+    func brokenSwift() throws {
+        let s = try Sandbox(system: "Darwin", swift: true)
+        let r = try s.run(["check"], ["CURL": "fail", "SWIFT_FAILS": "1"])
+        #expect(r.status == 1 && r.out.isEmpty && s.cached.isEmpty, "\(r)")
+        #expect(r.err.contains("建置失敗") && r.err.contains("網路") && r.err.contains("https://www.swift.org/install"))
+    }
+
+    #if os(macOS)
+    /// 沒裝開發工具的 Mac 也有 /usr/bin/swift，那是 Apple 的轉接程式。
+    @Test("macOS：只有轉接程式而沒有開發工具，當成沒有 Swift", arguments: [true, false])
+    func appleStub(tools: Bool) throws {
+        let s = try Sandbox(system: "Darwin", swift: false)
+        try s.fake("xcode-select", "exit \(tools ? 0 : 2)")
+        let r = try s.run(["check"], ["CURL": "fail", "PATH": s.bin.path + ":/usr/bin", "DEVELOPER_DIR": "/nonexistent"])
+        #expect(r.status == 1 && r.out.isEmpty && r.err.contains("網路") && r.err.contains("https://www.swift.org/install"), "\(r)")
+        #expect(r.err.contains("從原始碼建置，約需") == tools, "\(r)")
+    }
+    #endif
+
+    @Test("每個系統與處理器各有自己的工具，共用快取時不會拿錯")
+    func perSystem() throws {
+        let s = try Sandbox(system: "Darwin", swift: true)
+        _ = try s.run()
+        try s.fake("uname", "[ \"$1\" = -m ] && echo x86_64 || echo Linux")
+        #expect(try s.run().out == "tool:check .\n")
+        #expect(s.actions.count == 2 && s.actions.last == "swift build" && s.cached.count == 2)
+    }
+
+    @Test("快取不能寫、或不知道放哪裡時，說明怎麼換位置")
+    func cacheUnavailable() throws {
+        let s = try Sandbox(system: "Darwin", swift: true)
+        for extra in [["REPLICATION_CACHE": "/dev/null/x"], ["REPLICATION_CACHE": "", "HOME": "", "XDG_CACHE_HOME": ""]] {
+            let r = try s.run(["check"], extra)
+            #expect(r.status == 1 && r.out.isEmpty && r.err.contains("REPLICATION_CACHE") && s.actions.isEmpty, "\(r)")
+        }
+    }
+
+    @Test("使用者設了 CDPATH 也找得到原始碼")
+    func cdpath() throws {
+        let s = try Sandbox(system: "Linux", swift: true)
+        let folder = s.root.appendingPathComponent("plugin 資料夾")
+        let r = try ResearchReplicationTests.run("/bin/bash", ["scripts/replication", "check"], environment: s.environment.merging(["CDPATH": ".:/tmp"]) { $1 }, in: folder)
+        #expect(r.status == 0, "\(r)")
+        #expect(try s.packagePath.hasSuffix("plugin 資料夾/ReplicationKit") && !s.packagePath.contains("\n"))
+    }
+
+    @Test("變數後面緊接中文時要加大括號：macOS 的 bash 3.2 會把中文當成變數名稱的一部分", arguments: ["replication", "release.sh"])
+    func bracedVariables(script: String) throws {
+        #expect(try read("scripts/\(script)").firstMatch(of: /\$[A-Za-z_]+[^\x00-\x7F]/) == nil)
+    }
+
+    @Test("發布腳本讀得到指令裡的簽章條件")
+    func signerForRelease() throws {
+        let release = try read("scripts/release.sh")
+        let command = try #require(release.firstMatch(of: /(?m)^signer=\$\((sed .+)\)$/)?.1)
+        let r = try ResearchReplicationTests.run("/bin/bash", ["-c", "here=scripts; \(command)"], environment: ["PATH": "/usr/bin:/bin"], in: plugin)
+        #expect(r.out.contains("subject.OU") && r.out.contains("\"") && !r.out.contains("'"), "\(r)")
     }
 
     @Test("其他系統：從附的原始碼建置一次，不下載")
