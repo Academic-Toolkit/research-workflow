@@ -6,8 +6,8 @@
 
 ## 2. The skills
 
-- [ ] 2.1 Requirements: The skill works without another project; Margins are fixed before the simulation runs; The method page defines four levels and four verdicts. Write the text tests, then `skills/paper-replicate/`. Verification: the text tests pass.
-- [ ] 2.2 Requirements: Every claim goes through five steps; There are exactly four conclusions; Nothing is sent. Write the text tests, then `skills/paper-error-check/SKILL.md`. Verification: the text tests pass.
+- [x] 2.1 Requirements: The skill works without another project; Margins are fixed before the simulation runs; The method page defines four levels and four verdicts. Write the text tests, then `skills/paper-replicate/`. Verification: the text tests pass.
+- [x] 2.2 Requirements: Every claim goes through five steps; There are exactly four conclusions; Nothing is sent. Write the text tests, then `skills/paper-error-check/SKILL.md`. Verification: the text tests pass.
 - [ ] 2.3 Requirement: The plugin names no real paper as wrong. Verification: the tests pass, and a list kept outside the repository finds no match in the branch and its commit messages.
 
 ## 3. The example and the registration
