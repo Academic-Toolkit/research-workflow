@@ -24,7 +24,8 @@ build=(swift build -c release --arch arm64 --arch x86_64 --product replication -
 "${build[@]}"
 binary="$out/replication-macos"
 cp "$("${build[@]}" --show-bin-path)/replication" "$binary"
-lipo "$binary" -verify_arch arm64 x86_64
+# 一次查一種：有的版本的 lipo 一次給兩種會報錯。
+for arch in arm64 x86_64; do lipo "$binary" -verify_arch "$arch" || { echo "執行檔沒有 $arch" >&2; exit 1; }; done
 
 codesign --force --options runtime --timestamp --sign "$DEVELOPER_ID" "$binary"
 ditto -c -k "$binary" "$binary.zip"
