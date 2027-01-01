@@ -16,3 +16,7 @@ docs/spectra/.vector-search.db*
 
 # SwiftPM build output of the research-grants tests
 /plugins/research-grants/tests/.build/
+
+# SwiftPM build output of research-replication
+/plugins/research-replication/ReplicationKit/.build/
+/plugins/research-replication/tests/.build/
