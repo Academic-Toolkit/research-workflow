@@ -12,7 +12,7 @@ set -euo pipefail
 unset CDPATH  # 設了的話，cd 會多印一行路徑
 
 VERSION=0.1.0
-SHA256=0000000000000000000000000000000000000000000000000000000000000000
+SHA256=2655982d6051cddf484cd0102f2695441a42e57b7568e4f3f059577ec2311d06
 SIGNER='anchor apple generic and certificate leaf[subject.OU] = "6W377FS7BS"'
 
 URL="https://github.com/Academic-Toolkit/research-workflow/releases/download/replication-v$VERSION/replication-macos"
