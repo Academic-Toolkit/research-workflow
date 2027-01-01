@@ -49,6 +49,33 @@ struct ComparisonTests {
         #expect(c.verdict == .inconclusive)
     }
 
+    /// 20 次都成功，只能說真正的比例高於約 .86（95%），不能說沒有誤差。
+    @Test("兩邊都是 0 或都是 1 時仍有誤差：次數少判精度不足，次數多才判一致", arguments: [0.0, 1.0])
+    func boundaryProportion(value: Double) {
+        let margin = Margin(label: "涵蓋率", absolute: 0.02, relative: nil, basis: "測試")
+        let few = Comparison(cell(.proportion, paper: value, ours: value, digits: 3, paperReps: 20, reps: 20), margin: margin, critical: 3)
+        #expect(few.verdict == .inconclusive && few.limitedByPaper)
+        let fewOurs = Comparison(cell(.proportion, paper: value, ours: value, digits: 3, paperReps: 10_000, reps: 20), margin: margin, critical: 3)
+        #expect(fewOurs.verdict == .inconclusive && !fewOurs.limitedByPaper)
+        let many = Comparison(cell(.proportion, paper: value, ours: value, digits: 3, paperReps: 10_000, reps: 100_000), margin: margin, critical: 3)
+        #expect(many.verdict == .consistent)
+    }
+
+    @Test("比例在中間時，「確定差距很小」用的標準誤和 z 的相同；n 次都沒發生時，上限約是 3/n")
+    func edge() {
+        let middle = cell(.proportion, paper: 0.5, ours: 0.5, digits: 9, paperReps: 1000, reps: 1000)
+        #expect(middle.boundError == middle.standardError)
+        let never = cell(.proportion, paper: 0, ours: 0, digits: 9, paperReps: 1000, reps: 1_000_000_000)
+        #expect(abs(Comparison.equivalence * never.boundError - 0.003) < 0.0002)
+    }
+
+    @Test("論文 1,000 次有 7 次、我們 10,000 次都沒有：仍然測得到差距")
+    func rareEventsAreStillDetected() {
+        let c = Comparison(cell(.proportion, paper: 0.007, ours: 0, digits: 3, paperReps: 1000, reps: 10_000),
+                           margin: Margin(label: "x", absolute: 0.05, relative: nil, basis: "測試"), critical: 4.03)
+        #expect(c.verdict == .negligible)
+    }
+
     @Test("精度不足時分辨是哪一邊的重複次數不夠")
     func limitedByPaper() {
         // 論文 100 次的 SE = 0.1，單獨就超過門檻能容許的誤差；我們跑再多次也沒用。

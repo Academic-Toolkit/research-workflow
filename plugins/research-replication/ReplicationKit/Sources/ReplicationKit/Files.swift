@@ -6,8 +6,8 @@ public struct FormatError: Error, CustomStringConvertible {
 }
 
 enum CSV {
-    /// 一列的欄位。欄內可用雙引號包住逗號，兩個雙引號代表一個。
-    static func fields(_ line: Substring) -> [String] {
+    /// 一列的欄位。欄內可用雙引號包住逗號，兩個雙引號代表一個。引號沒有關時回傳 nil。
+    static func fields(_ line: Substring) -> [String]? {
         var out: [String] = [], field = "", quoted = false
         var rest = line[...]
         while let c = rest.popFirst() {
@@ -19,7 +19,7 @@ enum CSV {
             else if c == "," { out.append(field); field = "" }
             else { field.append(c) }
         }
-        return out + [field]
+        return quoted ? nil : out + [field]
     }
     static func quote(_ s: String) -> String {
         s.contains(where: { ",\"\n".contains($0) }) ? "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" : s
@@ -35,11 +35,15 @@ extension Cell {
     public static func read(_ text: String) throws -> [Cell] {
         // Swift 把 \r\n 當成一個字元，不先換掉就切不開。
         let plain = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\u{FEFF}", with: "")
-        let lines = plain.split(separator: "\n", omittingEmptySubsequences: true)
-        guard lines.first.map(CSV.fields)?.joined(separator: ",") == header else { throw FormatError("第 1 行的欄名應為 \(header)") }
-        return try lines.enumerated().dropFirst().map { index, line in
-            let f = CSV.fields(line)
+        // 空行略過，但先編號，行號才和檔案相同。
+        let lines = plain.split(separator: "\n", omittingEmptySubsequences: false).enumerated().filter { !$0.element.isEmpty }
+        guard let first = lines.first, CSV.fields(first.element)?.joined(separator: ",") == header else {
+            throw FormatError("第 \((lines.first?.offset ?? 0) + 1) 行的欄名應為 \(header)")
+        }
+        var seen: [[String]: Int] = [:]
+        return try lines.dropFirst().map { index, line in
             func fail(_ why: String) -> FormatError { FormatError("第 \(index + 1) 行：\(why)") }
+            guard let f = CSV.fields(line) else { throw fail("雙引號沒有關") }
             guard f.count == 10 else { throw fail("應有 10 欄，讀到 \(f.count) 欄") }
             guard let kind = Kind(rawValue: f[3]) else { throw fail("不認得的 kind \(f[3])") }
             func number(_ i: Int) throws -> Double {
@@ -47,6 +51,7 @@ extension Cell {
                 return x
             }
             func count(_ i: Int) throws -> Int {
+                if kind == .exact, ["", "NA"].contains(f[i]) { return 1 }  // 沒有模擬誤差，次數用不到
                 guard let n = Int(f[i]) ?? Double(f[i]).flatMap(Int.init(exactly:)), n > 0 else { throw fail("\(f[i]) 不是正整數") }
                 return n
             }
@@ -59,6 +64,9 @@ extension Cell {
             case .proportion:
                 guard (0...1).contains(cell.paper), (0...1).contains(cell.ours) else { throw fail("比例要寫成 0 到 1") }
             case .exact: break
+            }
+            if let earlier = seen.updateValue(index + 1, forKey: [cell.table, cell.cell, cell.metric]) {
+                throw fail("和第 \(earlier) 行是同一格（表 \(cell.table)、\(cell.cell)、\(cell.metric)）")
             }
             return cell
         }
@@ -107,7 +115,12 @@ public struct PaperInfo: Codable, Sendable {
 extension PaperInfo {
     /// 讀 `paper.json`。缺欄位或填錯時，用欄位的路徑說明，例如 `metrics.coverage.basis`。
     static func read(_ url: URL) throws -> PaperInfo {
-        do { return try JSONDecoder().decode(PaperInfo.self, from: Data(contentsOf: url)) } catch let error as DecodingError {
+        let data = try Data(contentsOf: url)
+        do {
+            let info = try JSONDecoder().decode(PaperInfo.self, from: data)
+            try checkMargins(info.metrics, json: data)
+            return info
+        } catch let error as DecodingError {
             func path(_ keys: [any CodingKey]) -> String { keys.map(\.stringValue).joined(separator: ".") }
             switch error {
             case .keyNotFound(let key, let context): throw FormatError("paper.json 少了 \(path(context.codingPath + [key]))")
@@ -118,6 +131,20 @@ extension PaperInfo {
                 throw FormatError("paper.json 的 \(path(context.codingPath)) 不是認得的值：\(context.debugDescription)")
             default: throw FormatError("paper.json 不是正確的 JSON：\(error)")
             }
+        }
+    }
+
+    /// 門檻的值要合理，欄名不能拼錯：`relative` 拼錯時，解碼只會當成沒有寫。
+    private static func checkMargins(_ metrics: [String: Margin], json: Data) throws {
+        let known: Set = ["label", "absolute", "relative", "basis"]
+        let raw = (try JSONSerialization.jsonObject(with: json) as? [String: Any])?["metrics"] as? [String: [String: Any]] ?? [:]
+        for (key, margin) in metrics.sorted(by: { $0.key < $1.key }) {
+            let path = "paper.json 的 metrics.\(key)"
+            let unknown = Set(raw[key]?.keys.map { $0 } ?? []).subtracting(known).sorted()
+            guard unknown.isEmpty else { throw FormatError("\(path) 有不認得的欄：\(unknown.joined(separator: "、"))") }
+            guard margin.absolute >= 0 else { throw FormatError("\(path).absolute 不能是負的") }
+            guard margin.relative.map({ $0 > 0 }) ?? true else { throw FormatError("\(path).relative 要大於 0；不用相對門檻就不要寫") }
+            guard margin.absolute > 0 || margin.relative != nil else { throw FormatError("\(path) 的門檻是 0，沒有格子能判成「一致」") }
         }
     }
 }
