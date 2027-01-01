@@ -4,6 +4,7 @@
 // 所以意思對不對仍要由人讀。
 
 import Foundation
+import ReplicationKit
 import Testing
 
 /// 二級標題 → 那一節的內容。程式碼區塊裡的 # 不算標題。
@@ -61,7 +62,7 @@ struct PaperReplicateTests {
     @Test("門檻在正式模擬之前 commit；事後訂的要標 afterRun；不為了通過而改")
     func margins() throws {
         let four = try section("4. ", of: skill)
-        for word in ["在正式模擬之前 commit", "afterRun", "1.645", "我們要跑幾次", "3 倍", "10^(−2d)/12", "試跑估", "squash"] { #expect(four.contains(word), "\(word)") }
+        for word in ["在正式模擬之前 commit", "afterRun", "1.645", "我們要跑幾次", "3 倍", "10^(−2d)/12", "試跑估", "squash", "references/chance.R"] { #expect(four.contains(word), "\(word)") }
         #expect(try section("7. ", of: skill).contains("不要為了讓格子通過而改門檻、換種子或挑重複"))
     }
 
@@ -102,6 +103,30 @@ struct MethodTests {
         for word in ["1 公式", "2 同資料對照", "3 表格", "4 結論", "一致", "差距微小", "精度不足", "不一致", "write.csv", "row.names = FALSE"] {
             #expect(method.contains(word), "\(word)")
         }
+    }
+
+    /// 期望值是把兩邊可能的次數一一列出，乘上二項分配的機率，用判定工具逐一判定再加總。
+    @Test("chance.R 和判定工具用同一條規則", .enabled(if: find("Rscript") != nil), arguments: [(0.01, 0.03), (0.05, 0.05)])
+    func chance(p: Double, width: Double) throws {
+        func probability(_ x: Int, of n: Int) -> Double {
+            exp(lgamma(Double(n + 1)) - lgamma(Double(x + 1)) - lgamma(Double(n - x + 1)) + Double(x) * log(p) + Double(n - x) * log(1 - p))
+        }
+        let margin = Margin(label: "x", absolute: width, relative: nil, basis: "x")
+        var expected = 0.0
+        for x in 0...40 {
+            for y in 0...120 {
+                let cell = Cell(table: "1", cell: "a", metric: "m", kind: .proportion, paper: Double(x) / 200, digits: 3,
+                                paperReps: 200, ours: Double(y) / 1000, reps: 1000)
+                if Comparison(cell, margin: margin, critical: .infinity).verdict == .consistent {
+                    expected += probability(x, of: 200) * probability(y, of: 1000)
+                }
+            }
+        }
+        let code = "set.seed(1); source('references/chance.R'); cat(chance(\(p), 200, 1000, 3, \(width)))"
+        let r = try run(#require(find("Rscript")), ["--vanilla", "-e", code], environment: ProcessInfo.processInfo.environment,
+                        in: plugin.appendingPathComponent("skills/paper-replicate"))
+        let found = try #require(Double(r.out), "\(r)")
+        #expect(abs(found - expected) < 0.01 && expected > 0.1 && expected < 0.99, "R \(found)，工具 \(expected)")
     }
 
     @Test("欄位說明和工具讀的欄名相同")

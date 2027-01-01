@@ -6,7 +6,7 @@ Defines the text contract of the `paper-replicate` skill in the research-replica
 
 ### Requirement: The skill works without another project
 
-The skill SHALL carry the definitions and templates it needs: `references/method.md`, `references/discrepancies.md`, `templates/paper.json` and `templates/SPEC.md`. When the project has its own `docs/method.md`, that file SHALL take precedence. When it has none, the skill SHALL direct the reader to ask the user where the replication goes before creating files. The skill SHALL NOT require a particular statistics package or language.
+The skill SHALL carry the definitions and templates it needs: `references/method.md`, `references/discrepancies.md`, `references/chance.R`, `templates/paper.json` and `templates/SPEC.md`. When the project has its own `docs/method.md`, that file SHALL take precedence. When it has none, the skill SHALL direct the reader to ask the user where the replication goes before creating files. The skill SHALL NOT require a particular statistics package or language.
 
 #### Scenario: A project without a method page
 
@@ -25,7 +25,7 @@ The skill SHALL carry the definitions and templates it needs: `references/method
 
 ### Requirement: Margins are fixed before the simulation runs
 
-The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass. Before the run, the skill SHALL have the reader compare each margin with the error of the paper's number, which no number of new replications removes, and SHALL have the reader choose the number of new replications from the margins. The formula in the skill SHALL be the one the command uses, rounding included, and SHALL cover means as well as proportions. The skill SHALL separate three cases: cells that can never be 一致, cells that can but with a chance below 80%, and cells where more replications reach 3 standard errors.
+The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass. Before the run, the skill SHALL have the reader compare each margin with the error of the paper's number, which no number of new replications removes, and SHALL have the reader choose the number of new replications from the margins. The formula in the skill SHALL include rounding and SHALL cover means as well as proportions. For proportions with fewer than ten expected events it is not accurate, and the skill SHALL point to `references/chance.R`, which applies the rule of the command. The skill SHALL separate three cases: cells that can never be 一致, cells that can but with a chance below 80%, and cells where more replications reach 3 standard errors.
 
 #### Scenario: A user asks to widen a margin after the run
 

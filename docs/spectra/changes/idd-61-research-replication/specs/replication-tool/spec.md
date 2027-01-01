@@ -31,7 +31,7 @@ Defines the `replication` command of the research-replication plugin: which fold
 
 The command SHALL compare each cell of the paper's table with the new result. The standard error of the difference SHALL count the simulation error of both sides and the rounding of the printed number. Two questions decide the verdict: whether a difference is detected, with a critical value corrected for the number of cells so that the overall error rate is 5%, and whether the 90% interval of the difference lies inside the margin.
 
-For a proportion close to 0 or 1, the second question SHALL use a larger error: when the side with fewer replications expects fewer than three events (or fewer than three non-events), three are assumed. The first question keeps the usual standard error. A cell SHALL be reported as limited by the paper when no number of new replications can make it 一致; the report SHALL NOT say that more replications cannot change the verdict.
+For a proportion, the interval SHALL be the one of Newcombe (1998): a Wilson interval for each side, combined. The pooled standard error assumes that both sides are equal, so it SHALL be used only for the first question. When the true difference equals the margin, the interval SHALL lie inside the margin in about 5% of the cases. A cell SHALL be reported as limited by the paper only when no number of new replications can make it 一致; for a proportion this SHALL depend on the paper's number alone. The report SHALL NOT say that more replications cannot change the verdict, and SHALL print the interval of each cell that it lists.
 
 #### Scenario: Few replications do not earn agreement
 
@@ -62,7 +62,7 @@ For a proportion close to 0 or 1, the second question SHALL use a larger error: 
 
 ### Requirement: The command reads files written by common tools and names what is wrong
 
-`comparison.csv` SHALL be read when it was written by `write.csv` of R with `row.names = FALSE` (quoted header, `NA` for a missing `mcse`, `1e+05` for 100000) and when it has Windows line endings or a byte order mark. A row that breaks a rule, and a second row for the same table, cell and metric, SHALL stop the command with the number of the line in the file, empty lines included in the count. A missing or wrong field of `paper.json` SHALL stop the command with the path of the field; so SHALL a margin that is negative or zero and a field name of a margin that is not known. No row SHALL be skipped. Cells of the kind `exact` need no counts of replications.
+`comparison.csv` SHALL be read when it was written by `write.csv` of R with `row.names = FALSE` (quoted header, `NA` for a missing `mcse`, `1e+05` for 100000) and when it has Windows line endings or a byte order mark. A row that breaks a rule, and a second row for the same table, cell and metric, SHALL stop the command with the number of the line in the file, empty lines included in the count. A missing or wrong field of `paper.json` SHALL stop the command with the path of the field; so SHALL a margin that is negative or zero, a margin that is only relative for a cell whose number in the paper is 0, and a field name of a margin that is not known. No row SHALL be skipped. Cells of the kind `exact` need no counts of replications.
 
 #### Scenario: A file written by R
 
@@ -77,6 +77,7 @@ For a proportion close to 0 or 1, the second question SHALL use a larger error: 
 | `\r\n` line endings after a byte order mark | read |
 | `paper_reps` is `1.5`, `0`, `-3` or `NA` | refused, message contains 第 2 行 |
 | `paper` is `NA` | refused, message contains 第 2 行 |
+| a line break inside double quotes | read as part of the field |
 | two rows for the same table, cell and metric | refused, message names both lines |
 | a double quote that is not closed | refused, message contains 引號 |
 | `paper.json` without the basis of the margin `coverage` | refused, message contains `metrics.coverage.basis` |
