@@ -1,0 +1,16 @@
+{
+  "name": "research-replication",
+  "version": "0.1.0",
+  "description": "重現論文的模擬研究：在跑之前訂好門檻，重跑之後逐格判定一致、差距微小、精度不足或不一致，並查出落差的原因。說「論文有錯」之前，先用另一個 skill 核對說法。附判定工具與一篇虛構論文的完整示範，不限定統計套件。",
+  "author": {
+    "name": "Che Cheng"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "replication",
+    "reproducibility",
+    "simulation",
+    "statistics"
+  ]
+}

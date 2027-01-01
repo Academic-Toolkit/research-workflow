@@ -168,3 +168,27 @@ struct WholePluginTests {
         }
     }
 }
+
+@Suite("登記")
+struct RegistrationTests {
+    @Test("plugin.json 與 marketplace 的條目相符")
+    func marketplace() throws {
+        func object(_ path: String, in folder: URL) throws -> [String: Any] {
+            try #require(JSONSerialization.jsonObject(with: Data(read(path, in: folder).utf8)) as? [String: Any])
+        }
+        let manifest = try object(".claude-plugin/plugin.json", in: plugin)
+        let entries = try #require(object(".claude-plugin/marketplace.json", in: repository)["plugins"] as? [[String: Any]])
+        let entry = try #require(entries.first { $0["name"] as? String == "research-replication" })
+        #expect(manifest["name"] as? String == "research-replication" && manifest["license"] as? String == "MIT")
+        #expect(entry["source"] as? String == "./plugins/research-replication")
+        #expect(entry["version"] as? String == manifest["version"] as? String)
+    }
+
+    @Test("README 列出這個 plugin，並說明每個系統怎麼取得工具")
+    func readme() throws {
+        let text = try read("README.md", in: repository)
+        #expect(text.contains("](plugins/research-replication) |") && text.contains("/plugin install research-replication@research-workflow"))
+        let own = try read("README.md")
+        for word in ["| macOS", "| Linux", "| Windows", "沒有在 Windows 上測過", "swift.org/install"] { #expect(own.contains(word), "\(word)") }
+    }
+}

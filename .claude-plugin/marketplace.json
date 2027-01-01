@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Research workflow plugins, from meeting records and data analysis to venue submission. Every output traces back to its source: transcripts for meetings, timestamped primary-source snapshots for submission guidelines.",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "manuscript-tools"
@@ -79,6 +79,16 @@
         "name": "Che Cheng"
       },
       "source": "./plugins/research-grants",
+      "category": "productivity"
+    },
+    {
+      "name": "research-replication",
+      "version": "0.1.0",
+      "description": "重現論文的模擬研究：在跑之前訂好門檻，重跑之後逐格判定，並查出落差的原因；說「論文有錯」之前先核對說法。附判定工具與一篇虛構論文的完整示範，不限定統計套件。",
+      "author": {
+        "name": "Che Cheng"
+      },
+      "source": "./plugins/research-replication",
       "category": "productivity"
     }
   ],

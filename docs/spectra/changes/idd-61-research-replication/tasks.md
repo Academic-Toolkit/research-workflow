@@ -12,8 +12,8 @@
 
 ## 3. The example and the registration
 
-- [ ] 3.1 Requirement: A fictional paper shows a complete replication. Write `examples/fictional-paper/`. Verification: `replication check` passes, each verdict appears, and a new run of `simulate.R` leaves `comparison.csv` unchanged.
-- [ ] 3.2 Requirement: The plugin is registered. Write `plugin.json`, the README, the marketplace entry, the row in the repository README and the CI steps. Verification: `claude plugin validate plugins/research-replication` and the tests of the repository pass.
+- [x] 3.1 Requirement: A fictional paper shows a complete replication. Write `examples/fictional-paper/`. Verification: `replication check` passes, each verdict appears, and a new run of `simulate.R` leaves `comparison.csv` unchanged.
+- [x] 3.2 Requirement: The plugin is registered. Write `plugin.json`, the README, the marketplace entry, the row in the repository README and the CI steps. Verification: `claude plugin validate plugins/research-replication` and the tests of the repository pass.
 
 ## 4. Acceptance
 

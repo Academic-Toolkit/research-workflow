@@ -36,3 +36,5 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test --package-path plugins/research-grants/tests
+      - run: swift test --package-path plugins/research-replication/ReplicationKit
+      - run: swift test --package-path plugins/research-replication/tests
