@@ -1,0 +1,23 @@
+{
+  "folder": "fictional-paper",
+  "short": "雲與石（2026，虛構）",
+  "citation": "雲小川、石大海（2026）。小樣本時，比例的 Wald 區間有多可靠。虛構統計期刊, 1(1), 1–3.",
+  "doi": "10.0000/fictional.2026.1",
+  "topic": "比例的 Wald 區間在小樣本時的涵蓋率",
+  "implementation": {"source": "formula", "note": "依式 (1) 獨立實作（simulate.R）"},
+  "marginsSet": "beforeRun",
+  "formula": {"status": "passed", "note": "把二項分配的每一種結果直接加總得到真值，模擬的 20 格都在 4 個標準誤之內（formula-check.R）"},
+  "sameData": {"status": "notDone", "note": "論文沒有公開程式"},
+  "metrics": {
+    "coverage": {"label": "涵蓋率", "absolute": 0.02, "basis": "涵蓋率差 .02 以內，選擇樣本數時不會有不同的決定。「在 .87 以上」這種說法不靠這個門檻，另外用自己的準則判斷：n = 50 的 .877 離 .87 只有 .007"},
+    "miss": {"label": "漏失率", "absolute": 0.02, "basis": "和涵蓋率用同一個尺度"},
+    "width": {"label": "平均寬度", "absolute": 0.002, "relative": 0.05, "basis": "寬度差 5% 以內，選擇樣本數時不會有不同的決定"}
+  },
+  "conclusions": [
+    {"claim": "模擬的樣本數之中，小於 100 的四個涵蓋率都低於 .95（第 3 頁）", "holds": "yes", "evidence": "準則：n = 20、30、50、80 的涵蓋率加 2 個標準誤都小於 .95。最大的是 n = 80 的 .901"},
+    {"claim": "模擬的樣本數之中，30 以上的四個涵蓋率都在 .87 以上（摘要、第 3 頁）", "holds": "no", "evidence": "準則：n = 30、50、80、100 的涵蓋率加 2 個標準誤都不小於 .87。n = 30 是 .815；論文表 1 的 .890 印錯了"},
+    {"claim": "沒有包含真值的區間，多半整個落在真值下方（第 3 頁）", "holds": "yes", "evidence": "準則：五個條件的「整個低於 p」都大於「整個高於 p」。最接近的是 n = 100 的 .056 與 .010"}
+  ],
+  "notCovered": [],
+  "packages": []
+}

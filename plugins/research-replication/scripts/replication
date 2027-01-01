@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# 取得判定工具 replication，再用收到的參數執行它。
+#
+#   scripts/replication write|check [資料夾]
+#
+# macOS：從這個 repo 的 GitHub release 下載下面指定的版本，核對 SHA-256 與簽章之後才執行，不需要 Swift。
+# 其他系統：第一次執行時從附的原始碼（../ReplicationKit）建置，需要 Swift。
+# 工具放在使用者的快取資料夾，每個版本、系統與處理器各一個資料夾；刪掉之後會重新取得。REPLICATION_CACHE 可以換位置。
+#
+# VERSION 與 SHA256 由 scripts/release.sh 更新，兩個要一起改。
+set -euo pipefail
+unset CDPATH  # 設了的話，cd 會多印一行路徑
+
+VERSION=0.1.0
+SHA256=2655982d6051cddf484cd0102f2695441a42e57b7568e4f3f059577ec2311d06
+SIGNER='anchor apple generic and certificate leaf[subject.OU] = "6W377FS7BS"'
+
+URL="https://github.com/Academic-Toolkit/research-workflow/releases/download/replication-v$VERSION/replication-macos"
+SWIFT_HELP="安裝 Swift：https://www.swift.org/install"
+
+CACHE_HELP="可以用 REPLICATION_CACHE 指定另一個能寫入的資料夾。"
+
+say() { echo "replication：$*" >&2; }
+stop() { say "$*"; exit 1; }
+
+cache="${REPLICATION_CACHE:-}"
+if [ -z "$cache" ]; then
+  [ -n "${XDG_CACHE_HOME:-}${HOME:-}" ] || stop "HOME 沒有設定，不知道工具要放在哪裡。$CACHE_HELP"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/research-replication"
+fi
+system=$(uname -s)
+home="$cache/$VERSION-$system-$(uname -m)"
+tool="$home/replication"
+[ -x "$tool" ] && exec "$tool" "$@"
+
+# 先放在暫存資料夾，檢查過才搬到正式的位置，所以中途停下不會留下壞的工具。
+if ! { mkdir -p "$home" && work=$(mktemp -d "$cache/work.XXXXXX"); } 2>/dev/null; then stop "不能寫入 ${cache}。$CACHE_HELP"; fi
+trap 'rm -rf "$work"' EXIT
+
+sha256() { if command -v shasum >/dev/null; then shasum -a 256 "$1"; else sha256sum "$1"; fi; }
+
+download() {
+  say "下載 $VERSION 版"
+  # 不加 --retry：macOS 附的 curl 8.14.1 加了之後，遇到 404 仍以 0 結束。檔案是否存在也另外檢查。
+  curl -fsSL --proto '=https' --connect-timeout 20 -o "$work/replication" "$URL" && [ -s "$work/replication" ] || return 1
+  local found
+  found=$(sha256 "$work/replication")
+  [ "${found%% *}" = "$SHA256" ] || stop "下載的檔案 SHA-256 不符，沒有執行。請到 https://github.com/Academic-Toolkit/research-workflow/issues 回報。"
+  codesign --verify --strict -R="$SIGNER" "$work/replication" 2>/dev/null ||
+    stop "下載的檔案簽章不符，沒有執行。請到 https://github.com/Academic-Toolkit/research-workflow/issues 回報。"
+}
+
+# macOS 沒有裝開發工具時也有 /usr/bin/swift，那只是 Apple 的轉接程式，所以另外看有沒有開發工具。
+has_swift() {
+  local found
+  found=$(command -v swift) || return 1
+  [ "$system:$found" != Darwin:/usr/bin/swift ] || xcode-select -p >/dev/null 2>&1
+}
+
+build() {
+  local source build=()
+  source="$(cd "$(dirname "$0")/.." && pwd)/ReplicationKit"
+  build=(swift build -c release --product replication --package-path "$source" --scratch-path "$work/build")
+  say "第一次使用，從原始碼建置，約需一到數分鐘"
+  "${build[@]}" >&2 || stop "建置失敗，原因在上面。$*"
+  mv "$("${build[@]}" --show-bin-path)/replication" "$work/replication"
+}
+
+if [ "$system" = Darwin ]; then
+  if ! download; then
+    has_swift || stop "下載失敗。請檢查網路再試一次，或安裝 Swift 之後改由原始碼建置。$SWIFT_HELP"
+    say "下載失敗，改由原始碼建置"
+    build "請檢查網路再試一次，能下載就不需要建置；或重新安裝 Swift。$SWIFT_HELP"
+  fi
+else
+  has_swift || stop "這個系統要先安裝 Swift，才能從原始碼建置判定工具。$SWIFT_HELP"
+  build
+fi
+
+chmod 755 "$work/replication"
+mv -f "$work/replication" "$tool"
+rm -rf "$work"
+exec "$tool" "$@"

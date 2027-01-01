@@ -1,0 +1,18 @@
+{
+  "folder": "author-2025",
+  "short": "作者（2025）",
+  "citation": "Author, A. (2025). 題目. 期刊, 1(1), 1–20.",
+  "doi": "10.0000/example",
+  "topic": "主題",
+  "implementation": {"source": "formula", "note": "依論文第幾節的公式獨立實作"},
+  "marginsSet": "beforeRun",
+  "formula": {"status": "notDone", "note": ""},
+  "sameData": {"status": "notDone", "note": ""},
+  "metrics": {
+    "coverage": {"label": "涵蓋率", "absolute": 0.02, "basis": "為什麼取這個值"},
+    "se": {"label": "平均估計標準誤", "absolute": 0.002, "relative": 0.1, "basis": "為什麼取這個值"}
+  },
+  "conclusions": [{"claim": "論文的主張（節次）", "holds": "notChecked", "evidence": "準則：先寫，跑完再補結果"}],
+  "notCovered": [],
+  "packages": []
+}

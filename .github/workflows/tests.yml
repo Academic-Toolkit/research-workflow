@@ -36,3 +36,7 @@ jobs:
         with:
           persist-credentials: false
       - run: swift test --package-path plugins/research-grants/tests
+      - run: swift test --package-path plugins/research-replication/ReplicationKit
+      - run: swift test --package-path plugins/research-replication/tests
+      # Gets the tool as a user on Linux does, then checks that it reproduces the report of the example.
+      - run: plugins/research-replication/scripts/replication check plugins/research-replication/examples/fictional-paper
