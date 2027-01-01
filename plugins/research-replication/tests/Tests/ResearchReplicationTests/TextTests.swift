@@ -61,7 +61,7 @@ struct PaperReplicateTests {
     @Test("門檻在正式模擬之前 commit；事後訂的要標 afterRun；不為了通過而改")
     func margins() throws {
         let four = try section("4. ", of: skill)
-        for word in ["在正式模擬之前 commit", "afterRun", "1.645"] { #expect(four.contains(word), "\(word)") }
+        for word in ["在正式模擬之前 commit", "afterRun", "1.645", "我們要跑幾次", "3 倍"] { #expect(four.contains(word), "\(word)") }
         #expect(try section("7. ", of: skill).contains("不要為了讓格子通過而改門檻、換種子或挑重複"))
     }
 

@@ -25,12 +25,17 @@ The skill SHALL carry the definitions and templates it needs: `references/method
 
 ### Requirement: Margins are fixed before the simulation runs
 
-The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass.
+The skill SHALL lay out nine numbered steps. The step that fixes the margins and the criteria of the conclusions SHALL come before the step that runs the simulation and SHALL require a commit in between. The skill SHALL state that margins set after seeing results are marked `afterRun`, and that margins, seeds and replications are not changed to make a cell pass. Before the run, the skill SHALL have the reader compare each margin with the error of the paper's number, which no number of new replications removes, and SHALL have the reader choose the number of new replications from the margins.
 
 #### Scenario: A user asks to widen a margin after the run
 
 - **WHEN** three cells miss the margin by a little and the user asks to widen it
 - **THEN** the skill tells the reader that margins are not changed for that reason and that a margin set afterwards is marked `afterRun`
+
+#### Scenario: Too few new replications
+
+- **WHEN** a margin is less than 3 standard errors of the difference and more replications would change that
+- **THEN** the skill tells the reader to raise the number of replications before the run
 
 ##### Example: The nine steps
 
