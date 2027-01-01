@@ -2,7 +2,7 @@
 
 - [x] 1.1 Requirements: The command handles one paper or a folder of papers; The command reads files written by common tools and names what is wrong; The reports fit any project. Write the tests of `ReplicationKit/Tests/ReplicationKitTests/InputTests.swift` first, then the code. Verification: the tests fail before the code and `swift test --package-path plugins/research-replication/ReplicationKit` passes after it.
 - [x] 1.2 Requirement: Each cell gets one of four verdicts. Verification: the existing tests of `ComparisonTests.swift` pass.
-- [ ] 1.3 Requirement: The command is obtained safely on each platform. Write the tests of `tests/Tests/ResearchReplicationTests/LauncherTests.swift`, one for each row of the example, then `scripts/replication`. Verification: the tests fail before the script and pass after it.
+- [x] 1.3 Requirement: The command is obtained safely on each platform. Write the tests of `tests/Tests/ResearchReplicationTests/LauncherTests.swift`, one for each row of the example, then `scripts/replication`. Verification: the tests fail before the script and pass after it.
 
 ## 2. The skills
 
